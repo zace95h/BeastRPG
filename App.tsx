@@ -16,6 +16,10 @@ import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
 import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
 import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
 import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
+import wave2Sheet1Url from './wave2_sheet1_cutout.png';
+import wave2Sheet2Url from './wave2_sheet2_cutout.png';
+import wave2Sheet3Url from './wave2_sheet3_cutout.png';
+import wave2Sheet4Url from './wave2_sheet4_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -29,8 +33,9 @@ const SHEETS = [
   sheet1Url, sheet2Url, sheet3Url, sheet4Url,
   evoSheet1Url, evoSheet2Url, evoSheet3Url, evoSheet4Url, evoSheet5Url,
   legendarySheet1Url, legendarySheet2Url,
+  wave2Sheet1Url, wave2Sheet2Url, wave2Sheet3Url, wave2Sheet4Url, /* sheets 11-14: wave 2 */
 ];
-const SPRITE_IMGS: (HTMLImageElement | null)[] = [null, null, null, null, null, null, null, null, null, null, null];
+const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 function preloadSprites(onReady?: () => void) {
   SHEETS.forEach((url, i) => {
     if (!url) return;
@@ -174,22 +179,22 @@ const SPECIES: Record<string, Species> = {
   pyrovex: { id: 'pyrovex', name: 'Pyrovex', type: 'Ember', type2: 'Stone', desc: 'A magma phoenix dragon nesting in the volcanic corner of the hills, reborn in every eruption.', hp: 120, atk: 130, def: 108, spd: 116, moves: ['magmabite', 'flamefang'], body: '#d93a1a', accent: '#5c0f08', belly: '#ffd9c2', feature: 'wings', sheet: 10, col: 0, row: 1, stage: 1, scale: 1.55, evoMove: 'magmaeruption', legendary: true },
   chronowl: { id: 'chronowl', name: 'Chronowl', type: 'Time', type2: 'Shade', desc: 'A timekeeper clockwork owl that winds the hours of the valley and hoots a minute before it happens.', hp: 118, atk: 120, def: 116, spd: 108, moves: ['hootgust', 'moonbeam'], body: '#2e4a7a', accent: '#8a6a1d', belly: '#e8dcc4', feature: 'wings', sheet: 10, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'chronostrike', legendary: true },
   /* ---- wave 2: drawn-sprite species (sheet 99 = procedural sprite) ---- */
-  bramblekit: { id: 'bramblekit', name: 'Bramblekit', type: 'Leaf', desc: 'A thorn-pelted kitten that naps inside bramble bushes and wakes up covered in berries.', hp: 50, atk: 58, def: 50, spd: 60, moves: ['thorn', 'quickjab'], body: '#7ab648', accent: '#3d6b2a', belly: '#f2f7d8', feature: 'ears', sheet: 99, col: 0, row: 0 },
-  thornmane: { id: 'thornmane', name: 'Thornmane', type: 'Leaf', type2: 'Stone', desc: 'Its mane is a living hedge; birds nest in it and pay rent in shiny pebbles.', hp: 72, atk: 82, def: 78, spd: 66, moves: ['thorn', 'rockroll'], body: '#5c9440', accent: '#2f5220', belly: '#eef7cf', feature: 'spikes', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.22 },
-  puddleimp: { id: 'puddleimp', name: 'Puddleimp', type: 'Splash', type2: 'Shade', desc: 'A giggling puddle sprite that only appears in other monsters reflections.', hp: 48, atk: 60, def: 46, spd: 64, moves: ['mudsplash', 'shade'], body: '#4a7ab8', accent: '#24365e', belly: '#cde6f7', feature: 'antenna', sheet: 99, col: 0, row: 0 },
-  mirephantasm: { id: 'mirephantasm', name: 'Mirephantasm', type: 'Splash', type2: 'Shade', desc: 'A misty marsh phantom whose lantern eyes guide lost trainers home, mostly.', hp: 70, atk: 86, def: 68, spd: 78, moves: ['tide', 'umbral'], body: '#35507e', accent: '#16233e', belly: '#a8c8e8', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.22 },
-  embermole: { id: 'embermole', name: 'Embermole', type: 'Ember', type2: 'Stone', desc: 'It digs tunnels so warm that Cinder Hills farmers plant potatoes in them.', hp: 58, atk: 60, def: 62, spd: 36, moves: ['magmabite', 'pebble'], body: '#a85a38', accent: '#5e2c14', belly: '#f7ddc4', feature: 'spikes', sheet: 99, col: 0, row: 0 },
-  calderamole: { id: 'calderamole', name: 'Calderamole', type: 'Ember', type2: 'Stone', desc: 'A walking caldera; its back vents sigh steam when it dreams of deep earth.', hp: 84, atk: 84, def: 88, spd: 44, moves: ['lavaclaw', 'basaltbash'], body: '#8a3d22', accent: '#421a0c', belly: '#ffd9b8', feature: 'spikes', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.26 },
-  gustrel2: { id: 'gustrel2', name: 'Zephyrel', type: 'Gale', desc: 'A ribbon-tailed wind ferret that races falling leaves and always wins.', hp: 46, atk: 56, def: 44, spd: 72, moves: ['reeddart', 'quickjab'], body: '#bfe8dd', accent: '#2e8b7a', belly: '#ffffff', feature: 'longears', sheet: 99, col: 0, row: 0 },
-  cycloferret: { id: 'cycloferret', name: 'Cycloferret', type: 'Gale', type2: 'Spark', desc: 'It sleeps curled inside a personal dust devil that never quite touches the ground.', hp: 66, atk: 80, def: 62, spd: 96, moves: ['cyclone', 'voltbite'], body: '#8fd8c8', accent: '#1c6b5a', belly: '#f2fffb', feature: 'longears', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.2 },
-  frosthare: { id: 'frosthare', name: 'Frosthare', type: 'Frost', desc: 'A snow hare whose ears frost over with patterns that predict tomorrow weather.', hp: 48, atk: 58, def: 46, spd: 70, moves: ['frost', 'quickjab'], body: '#e8f4fb', accent: '#6aa8cf', belly: '#ffffff', feature: 'longears', sheet: 99, col: 0, row: 0 },
-  blizzabbit: { id: 'blizzabbit', name: 'Blizzabbit', type: 'Frost', type2: 'Gale', desc: 'Every hop kicks up a miniature blizzard; summit hikers follow its tracks downhill.', hp: 68, atk: 82, def: 64, spd: 94, moves: ['icicle', 'cyclone'], body: '#cde9f7', accent: '#3d7ab8', belly: '#ffffff', feature: 'longears', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.2 },
-  voltmole2: { id: 'voltmole2', name: 'Sparkit', type: 'Spark', desc: 'A static-charged kitten that sneezes tiny lightning and apologizes with purrs.', hp: 46, atk: 62, def: 44, spd: 68, moves: ['zap', 'quickjab'], body: '#f7d154', accent: '#b87a14', belly: '#fff6d8', feature: 'ears', sheet: 99, col: 0, row: 0 },
-  ampercat: { id: 'ampercat', name: 'Ampercat', type: 'Spark', type2: 'Shade', desc: 'Its fur stands in a permanent mohawk of crackling blue arcs.', hp: 66, atk: 88, def: 62, spd: 90, moves: ['voltbite', 'umbral'], body: '#e8b83d', accent: '#3b4a7a', belly: '#fff3c4', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.2 },
-  coralpup: { id: 'coralpup', name: 'Coralpup', type: 'Splash', type2: 'Leaf', desc: 'A reef puppy that grows a new coral spot for every friend it makes.', hp: 54, atk: 56, def: 58, spd: 48, moves: ['coral', 'bubble'], body: '#f79b8a', accent: '#c94f3d', belly: '#ffe9e0', feature: 'fins', sheet: 99, col: 0, row: 0 },
-  reefhound: { id: 'reefhound', name: 'Reefhound', type: 'Splash', type2: 'Leaf', desc: 'A loyal reef guardian whose coral antlers bloom when the tide comes in.', hp: 78, atk: 80, def: 82, spd: 62, moves: ['coral', 'tide'], body: '#e87a5e', accent: '#8a2f22', belly: '#fff0e6', feature: 'horns', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.24 },
-  duskmoth2: { id: 'duskmoth2', name: 'Velvetine', type: 'Shade', type2: 'Gale', desc: 'A velvet dusk moth that drinks moonlight and dusts the forest silver.', hp: 48, atk: 60, def: 46, spd: 62, moves: ['moonbeam', 'gust'], body: '#8a6ab8', accent: '#45306e', belly: '#e6dcf7', feature: 'wings', sheet: 99, col: 0, row: 0 },
-  umbramoth: { id: 'umbramoth', name: 'Umbramoth', type: 'Shade', type2: 'Gale', desc: 'Its wingbeats hush every sound in the Whisperwood for exactly one heartbeat.', hp: 68, atk: 86, def: 64, spd: 84, moves: ['umbral', 'cyclone'], body: '#5e4396', accent: '#241640', belly: '#cbbde8', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 2, scale: 1.22 },
+  bramblekit: { id: 'bramblekit', name: 'Bramblekit', type: 'Leaf', desc: 'A thorn-pelted kitten that naps inside bramble bushes and wakes up covered in berries.', hp: 50, atk: 58, def: 50, spd: 60, moves: ['thorn', 'quickjab'], body: '#7ab648', accent: '#3d6b2a', belly: '#f2f7d8', feature: 'ears', sheet: 11, col: 0, row: 0 },
+  thornmane: { id: 'thornmane', name: 'Thornmane', type: 'Leaf', type2: 'Stone', desc: 'Its mane is a living hedge; birds nest in it and pay rent in shiny pebbles.', hp: 72, atk: 82, def: 78, spd: 66, moves: ['thorn', 'rockroll'], body: '#5c9440', accent: '#2f5220', belly: '#eef7cf', feature: 'spikes', sheet: 11, col: 1, row: 0, stage: 2, scale: 1.22 },
+  puddleimp: { id: 'puddleimp', name: 'Puddleimp', type: 'Splash', type2: 'Shade', desc: 'A giggling puddle sprite that only appears in other monsters reflections.', hp: 48, atk: 60, def: 46, spd: 64, moves: ['mudsplash', 'shade'], body: '#4a7ab8', accent: '#24365e', belly: '#cde6f7', feature: 'antenna', sheet: 13, col: 0, row: 0 },
+  mirephantasm: { id: 'mirephantasm', name: 'Mirephantasm', type: 'Splash', type2: 'Shade', desc: 'A misty marsh phantom whose lantern eyes guide lost trainers home, mostly.', hp: 70, atk: 86, def: 68, spd: 78, moves: ['tide', 'umbral'], body: '#35507e', accent: '#16233e', belly: '#a8c8e8', feature: 'wings', sheet: 13, col: 1, row: 0, stage: 2, scale: 1.22 },
+  embermole: { id: 'embermole', name: 'Embermole', type: 'Ember', type2: 'Stone', desc: 'It digs tunnels so warm that Cinder Hills farmers plant potatoes in them.', hp: 58, atk: 60, def: 62, spd: 36, moves: ['magmabite', 'pebble'], body: '#a85a38', accent: '#5e2c14', belly: '#f7ddc4', feature: 'spikes', sheet: 14, col: 0, row: 0 },
+  calderamole: { id: 'calderamole', name: 'Calderamole', type: 'Ember', type2: 'Stone', desc: 'A walking caldera; its back vents sigh steam when it dreams of deep earth.', hp: 84, atk: 84, def: 88, spd: 44, moves: ['lavaclaw', 'basaltbash'], body: '#8a3d22', accent: '#421a0c', belly: '#ffd9b8', feature: 'spikes', sheet: 14, col: 1, row: 0, stage: 2, scale: 1.26 },
+  gustrel2: { id: 'gustrel2', name: 'Zephyrel', type: 'Gale', desc: 'A ribbon-tailed wind ferret that races falling leaves and always wins.', hp: 46, atk: 56, def: 44, spd: 72, moves: ['reeddart', 'quickjab'], body: '#bfe8dd', accent: '#2e8b7a', belly: '#ffffff', feature: 'longears', sheet: 12, col: 0, row: 0 },
+  cycloferret: { id: 'cycloferret', name: 'Cycloferret', type: 'Gale', type2: 'Spark', desc: 'It sleeps curled inside a personal dust devil that never quite touches the ground.', hp: 66, atk: 80, def: 62, spd: 96, moves: ['cyclone', 'voltbite'], body: '#8fd8c8', accent: '#1c6b5a', belly: '#f2fffb', feature: 'longears', sheet: 12, col: 1, row: 0, stage: 2, scale: 1.2 },
+  frosthare: { id: 'frosthare', name: 'Frosthare', type: 'Frost', desc: 'A snow hare whose ears frost over with patterns that predict tomorrow weather.', hp: 48, atk: 58, def: 46, spd: 70, moves: ['frost', 'quickjab'], body: '#e8f4fb', accent: '#6aa8cf', belly: '#ffffff', feature: 'longears', sheet: 14, col: 0, row: 1 },
+  blizzabbit: { id: 'blizzabbit', name: 'Blizzabbit', type: 'Frost', type2: 'Gale', desc: 'Every hop kicks up a miniature blizzard; summit hikers follow its tracks downhill.', hp: 68, atk: 82, def: 64, spd: 94, moves: ['icicle', 'cyclone'], body: '#cde9f7', accent: '#3d7ab8', belly: '#ffffff', feature: 'longears', sheet: 14, col: 1, row: 1, stage: 2, scale: 1.2 },
+  voltmole2: { id: 'voltmole2', name: 'Sparkit', type: 'Spark', desc: 'A static-charged kitten that sneezes tiny lightning and apologizes with purrs.', hp: 46, atk: 62, def: 44, spd: 68, moves: ['zap', 'quickjab'], body: '#f7d154', accent: '#b87a14', belly: '#fff6d8', feature: 'ears', sheet: 11, col: 0, row: 1 },
+  ampercat: { id: 'ampercat', name: 'Ampercat', type: 'Spark', type2: 'Shade', desc: 'Its fur stands in a permanent mohawk of crackling blue arcs.', hp: 66, atk: 88, def: 62, spd: 90, moves: ['voltbite', 'umbral'], body: '#e8b83d', accent: '#3b4a7a', belly: '#fff3c4', feature: 'ears', sheet: 11, col: 1, row: 1, stage: 2, scale: 1.2 },
+  coralpup: { id: 'coralpup', name: 'Coralpup', type: 'Splash', type2: 'Leaf', desc: 'A reef puppy that grows a new coral spot for every friend it makes.', hp: 54, atk: 56, def: 58, spd: 48, moves: ['coral', 'bubble'], body: '#f79b8a', accent: '#c94f3d', belly: '#ffe9e0', feature: 'fins', sheet: 13, col: 0, row: 1 },
+  reefhound: { id: 'reefhound', name: 'Reefhound', type: 'Splash', type2: 'Leaf', desc: 'A loyal reef guardian whose coral antlers bloom when the tide comes in.', hp: 78, atk: 80, def: 82, spd: 62, moves: ['coral', 'tide'], body: '#e87a5e', accent: '#8a2f22', belly: '#fff0e6', feature: 'horns', sheet: 13, col: 1, row: 1, stage: 2, scale: 1.24 },
+  duskmoth2: { id: 'duskmoth2', name: 'Velvetine', type: 'Shade', type2: 'Gale', desc: 'A velvet dusk moth that drinks moonlight and dusts the forest silver.', hp: 48, atk: 60, def: 46, spd: 62, moves: ['moonbeam', 'gust'], body: '#8a6ab8', accent: '#45306e', belly: '#e6dcf7', feature: 'wings', sheet: 12, col: 0, row: 1 },
+  umbramoth: { id: 'umbramoth', name: 'Umbramoth', type: 'Shade', type2: 'Gale', desc: 'Its wingbeats hush every sound in the Whisperwood for exactly one heartbeat.', hp: 68, atk: 86, def: 64, spd: 84, moves: ['umbral', 'cyclone'], body: '#5e4396', accent: '#241640', belly: '#cbbde8', feature: 'wings', sheet: 12, col: 1, row: 1, stage: 2, scale: 1.22 },
 };
 const SHRINE_LEGENDARIES = ['solmira', 'nyxalor', 'terrathos', 'aurorune', 'voltris', 'sakuriel', 'pyrovex', 'chronowl'];
 /* Evolution chains: starters evolve at Lv16 and Lv36; the other twelve
@@ -1188,9 +1193,21 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
   const img = SPRITE_IMGS[species.sheet];
   const ready = !!img && img.complete && img.naturalWidth > 0;
   const sc = scale ?? 1;
+  /* Idle animation for every sprite: winged/Gale species hover, the rest
+     breathe and bob. Timing is hashed from the species id so a whole
+     party never moves in sync. */
+  const hash = [...species.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const flies = species.feature === 'wings' || species.type === 'Gale' || species.type2 === 'Gale';
+  const idleStyle = fainted || silhouette ? undefined : {
+    animation: `${flies ? 'bv-hover' : 'bv-idle'} ${(1.9 + (hash % 10) / 12).toFixed(2)}s ease-in-out ${(-(hash % 17) / 10).toFixed(1)}s infinite`,
+    transformOrigin: '50% 92%',
+    ['--bv-sc' as string]: sc,
+    ['--bv-flip' as string]: flip ? -1 : 1,
+  } as React.CSSProperties;
   if (!ready) {
     return (
       <div className={className} style={{
+        ...idleStyle,
         transform: `scale(${sc})`,
         /* Silhouette wins over shiny; fainted grayscale is applied by
            the fallback itself, so shiny tint only shows while healthy. */
@@ -1208,12 +1225,18 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
   const srcW = crop.w / 2;
   const srcH = crop.h / 2;
   return (
+    <>
+    <style>{`
+      @keyframes bv-idle { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(0deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(calc(var(--bv-sc,1)*1.015),calc(var(--bv-sc,1)*.985)) translateY(-2.5%) rotate(-1.2deg)} }
+      @keyframes bv-hover { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(1.5deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(-7%) rotate(-1.5deg)} }
+    `}</style>
     <div role="img" aria-label={silhouette ? 'Unknown monster' : species.name} className={className}
       style={{
         backgroundImage: `url(${SHEETS[species.sheet]})`,
         backgroundSize: `${100 / srcW}% ${100 / srcH}%`,
         backgroundPosition: `${(srcX / (1 - srcW)) * 100}% ${(srcY / (1 - srcH)) * 100}%`,
         backgroundRepeat: 'no-repeat',
+        ...idleStyle,
         transform: `${flip ? 'scaleX(-1) ' : ''}scale(${sc})`,
         filter: silhouette
           ? 'brightness(0) opacity(.6) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
@@ -1223,6 +1246,7 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
         opacity: fainted ? 0.45 : 1,
         transition: 'opacity .5s ease, filter .3s ease',
       }} />
+    </>
   );
 }
 

@@ -732,17 +732,91 @@ function makeWanderers(): Wanderer[] {
 
 /* ---------------- records API ---------------- */
 
-async function api(action: string, args: Record<string, unknown>) {
-  const res = await fetch('actions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ action, args }),
+/* Supabase accounts: email/password login, one cloud save per account.
+   Publishable key is public by design; row-level security protects saves. */
+const SB_URL = 'https://wzlhqlwqmoopzeaiheaf.supabase.co';
+const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
+const SB_SESSION_KEY = 'beast-rpg-supabase-session-v1';
+type SbSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
+function sbLoadSession(): SbSession | null {
+  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); return v && v.access_token && v.user ? v : null; } catch { return null; }
+}
+function sbStoreSession(v: SbSession | null) {
+  if (v) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SB_SESSION_KEY);
+}
+async function sbFetch(path: string, init: RequestInit = {}, token?: string) {
+  const res = await fetch(SB_URL + path, {
+    ...init,
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
   });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json || json.error) {
-    throw new Error((json && json.error) || `Request failed (${res.status})`);
+  const text = await res.text();
+  let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Request failed (${res.status})`);
+  return data;
+}
+async function sbEnsureSession(): Promise<SbSession | null> {
+  const cur = sbLoadSession(); if (!cur) return null;
+  const exp = cur.expires_at || 0;
+  if (exp > Date.now() / 1000 + 60) return cur;
+  try {
+    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: cur.refresh_token }) });
+    const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    sbStoreSession(next); return next;
+  } catch { sbStoreSession(null); return null; }
+}
+async function sbAuth(mode: 'login' | 'signup', email: string, password: string): Promise<SbSession | null> {
+  const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+  const data = await sbFetch(path, { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (data && data.access_token && data.user) {
+    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    sbStoreSession(session); return session;
   }
-  return json.data;
+  return null; /* email confirmation still on */
+}
+async function sbSignOut() {
+  const cur = sbLoadSession();
+  if (cur) { try { await sbFetch('/auth/v1/logout', { method: 'POST' }, cur.access_token); } catch { /* ignore */ } }
+  sbStoreSession(null);
+}
+function localLegacyProfiles(): any[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
+    return (Array.isArray(rows) ? rows : []).map((r: any) => ({ ...r, id: `local:${r.id}` }));
+  } catch { return []; }
+}
+async function api(action: string, args: Record<string, any>) {
+  const session = await sbEnsureSession();
+  if (!session) throw new Error('Not logged in');
+  if (action === 'records.list') {
+    const rows = await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}&select=user_id,trainer_name,save,created_at,updated_at`, {}, session.access_token);
+    const cloud = (rows || []).filter((r: any) => r.save && Array.isArray(r.save.party) && r.save.party.length)
+      .map((r: any) => ({ id: r.user_id, value: r.save, created_at: r.created_at, updated_at: r.updated_at }));
+    /* Offer pre-account device saves for migration only until a cloud save exists. */
+    return { records: cloud.length ? cloud : localLegacyProfiles() };
+  }
+  if (action === 'records.create' || action === 'records.replace') {
+    const now = new Date().toISOString();
+    const rows = await sbFetch('/rest/v1/game_saves?on_conflict=user_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify({ user_id: session.user.id, trainer_name: args.value.trainerName || null, save: args.value, updated_at: now }),
+    }, session.access_token);
+    const r = Array.isArray(rows) ? rows[0] : rows;
+    return { id: session.user.id, value: (r && r.save) || args.value, created_at: r && r.created_at, updated_at: now };
+  }
+  if (action === 'records.delete') {
+    if (String(args.id).startsWith('local:')) {
+      const realId = String(args.id).slice(6);
+      try {
+        const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
+        localStorage.setItem('monster-rpg-profiles-v1', JSON.stringify(rows.filter((r: any) => r.id !== realId)));
+      } catch { /* ignore */ }
+      return { deleted: true };
+    }
+    await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}`, { method: 'DELETE' }, session.access_token);
+    return { deleted: true };
+  }
+  throw new Error('Unknown action ' + action);
 }
 
 type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
@@ -1188,6 +1262,10 @@ const SPAWN = { x: 10.5, y: 47.5 };
 
 export default function App() {
   const [loadingSave, setLoadingSave] = useState(true);
+  const [sbUser, setSbUser] = useState<{ id: string; email?: string } | null>(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const [profilesError, setProfilesError] = useState('');
   const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter'>('login');
@@ -1245,6 +1323,8 @@ export default function App() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [badge, setBadge] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [nearbyTrainerId, setNearbyTrainerId] = useState<string | null>(null);
+  const nearbyTrainerRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
@@ -1601,7 +1681,10 @@ export default function App() {
     setLoadingSave(true);
     setProfilesError('');
     try {
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500));
+      const session = await sbEnsureSession();
+      setSbUser(session ? session.user : null);
+      if (!session) { setProfiles([]); return; }
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 9000));
       const data: any = await Promise.race([
         api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
       ]);
@@ -1615,6 +1698,23 @@ export default function App() {
     } finally {
       setLoadingSave(false);
     }
+  }
+  async function handleAuth(mode: 'login' | 'signup') {
+    const email = authEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
+    if (authPassword.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
+    setAuthBusy(true); setStatus('');
+    try {
+      const session = await sbAuth(mode, email, authPassword);
+      if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
+      setSbUser(session.user); setAuthPassword('');
+      await loadProfiles();
+    } catch (e: any) {
+      setStatus(e && e.message ? String(e.message) : 'Could not log in. Check your email and password.');
+    } finally { setAuthBusy(false); }
+  }
+  async function handleSignOutAccount() {
+    await sbSignOut(); setSbUser(null); setProfiles([]); setAuthFlow('login'); setStatus('');
   }
   useEffect(() => {
     preloadSprites();
@@ -1836,7 +1936,7 @@ export default function App() {
       enterWorld(SPAWN);
       showNotice('The valley has opened up — you woke up in Bramblevale Town with your party and items intact.');
     }
-    if (!nameOverride) {
+    if (!nameOverride && !profile.id.startsWith('local:')) {
       /* Baseline for autosave change-detection, taken once the loaded
          state has rendered into the refs — logging in alone does not
          rewrite the profile. A rename skips this so it autosaves. */
@@ -1981,7 +2081,7 @@ export default function App() {
     setAutosaveStatus('idle'); setLastSavedTime('');
     setLogoutArmed(false); setStatus('');
     setAuthFlow('login');
-    void loadProfiles();
+    await sbSignOut(); setSbUser(null); setProfiles([]);
   }
   async function deleteProfile() {
     if (!deleteTarget) return;
@@ -2193,12 +2293,6 @@ export default function App() {
             logs.push(`You found ${coinsEarned} coins!`);
           }
           applyWinRewards(battle, logs);
-          trackDaily('battleWin');
-          if (battle.kind === 'trainer' || battle.kind === 'gym') trackDaily('trainerWin', 3);
-          else trackDaily('wildWin');
-          trackDaily('coins', coinsEarned);
-          bumpCounters(battle.kind === 'trainer' || battle.kind === 'gym'
-            ? { coinsEarned, trainerWins: 1 } : { coinsEarned, wildWins: 1 });
           phase = 'done'; result = 'won';
         }
       } else {
@@ -2369,7 +2463,6 @@ export default function App() {
       return;
     }
     changeInventory(itemId, -1);
-    trackDaily('itemUse');
     const r = resolveEnemyTurn(party, battle.playerIndex, enemy, newBoosts);
     logs.push(...r.logs);
     setParty(r.party);
@@ -2500,6 +2593,8 @@ export default function App() {
       if (d <= max && (!best || d < best.d)) best = { ...it, d };
     };
     for (const npc of NPCS) {
+      /* Unbeaten trainers use the Battle button only, no Talk prompt on top of it. */
+      if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) continue;
       consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
         key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
       });
@@ -2666,15 +2761,12 @@ export default function App() {
             return;
           }
         }
-        if (now > trainerCooldownRef.current) {
-          const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
-            && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.1);
-          if (trainer) {
-            trainerCooldownRef.current = now + 9000;
-            talkToNpc(trainer);
-            return;
-          }
-        }
+        /* Nearby trainer: show a non-blocking battle prompt only.
+           Movement stays free, walking away dismisses it. */
+        const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
+          && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.6);
+        const tid = trainer ? trainer.id : null;
+        if (tid !== nearbyTrainerRef.current) { nearbyTrainerRef.current = tid; setNearbyTrainerId(tid); }
       }
 
       /* wanderers */
@@ -3870,13 +3962,13 @@ export default function App() {
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
-  function recordPurchase(label: string, price: string) {
+  function recordPurchase(label: string, price: string, id?: string) {
     setPurchaseHistory((h) => [{
-      id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: id || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(), label, price,
     }, ...h].slice(0, 30));
   }
-  function grantOffer(offer: CheckoutOffer) {
+  function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
     if (offer.gems) setGems((g) => g + (offer.gems || 0));
     if (offer.id === 'starterPack') {
       setGems((g) => g + 300);
@@ -3890,18 +3982,73 @@ export default function App() {
         lastClaimDay: p.lastClaimDay,
       }));
     }
-    recordPurchase(offer.label, `${offer.price} (demo)`);
+    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
   }
-  function payDemo() {
-    if (!checkout || checkout.stage !== 'pay') return;
-    const offer = checkout.offer;
-    setCheckout({ ...checkout, stage: 'processing' });
-    setTimeout(() => {
-      grantOffer(offer);
-      setCheckout((c) => (c && c.offer.id === offer.id ? { ...c, stage: 'success' } : c));
-      scheduleSaveSoon();
-    }, 1400);
+  async function startStripeCheckout(offer: CheckoutOffer) {
+    const session = await sbEnsureSession();
+    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); showNotice('Log in first — purchases are tied to your account.'); return; }
+    setCheckout({ offer, stage: 'processing', method: 'Stripe' });
+    try {
+      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is not set up yet.');
+      window.location.href = data.url;
+    } catch (e: any) {
+      setCheckout(null);
+      setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
+      showNotice(`Could not start checkout: ${e?.message || 'unknown error'}`);
+    }
   }
+  function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
+  const stripeCheckedRef = useRef(false);
+  const claimedStripeRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!started || guestMode || stripeCheckedRef.current) return;
+    const q = new URLSearchParams(window.location.search);
+    const sid = q.get('session_id');
+    if (q.get('stripe') === 'cancelled') { window.history.replaceState({}, '', window.location.pathname); showNotice('Checkout cancelled — nothing was charged.'); return; }
+    if (q.get('stripe') !== 'success' || !sid) return;
+    stripeCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/verify-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: sid }) });
+        const data = await res.json().catch(() => ({}));
+        window.history.replaceState({}, '', window.location.pathname);
+        if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
+        claimedStripeRef.current.add(sid);
+        const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
+        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
+      } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+  const pendingCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!started || guestMode || pendingCheckedRef.current) return;
+    pendingCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
+        let granted = 0;
+        for (const item of list) {
+          if (claimedStripeRef.current.has(item.sessionId)) continue;
+          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
+          const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
+          if (!offer) continue;
+          claimedStripeRef.current.add(item.sessionId);
+          grantOffer(offer, item.sessionId); granted++;
+        }
+        if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
+      } catch { /* webhook table not set up yet */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
   function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
       setStoreMsg('Party is already at the demo maximum of 8 slots.');
@@ -4060,7 +4207,6 @@ export default function App() {
       trackDaily('levelUp', awarded.mon.level - mon.level);
       const newParty = party.map((m, i) => i === index ? awarded.mon : m);
       changeInventory(itemId, -1);
-      trackDaily('itemUse');
       setParty(newParty);
       const msg = awarded.logs.join(' ');
       setStatus(msg); showNotice(msg);
@@ -4248,21 +4394,26 @@ export default function App() {
             {loadingSave ? 'Connecting to Bramblevale...'
               : authFlow === 'create' ? 'Create your trainer account'
               : authFlow === 'starter' ? 'Choose your first partner'
-              : 'Trainer profiles'}
+              : sbUser ? 'Your trainer' : 'Log in'}
           </h1>
           {loadingSave ? (
             <div className="mmo-panel-solid anim-pop mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
               <Loader2 className="animate-spin text-[#7ec8f7]" size={38} />
-              <p className="font-black">Loading trainer profiles...</p>
+              <p className="font-black">Loading your account...</p>
             </div>
           ) : authFlow !== 'starter' ? (
             <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
               <section className="mmo-panel-solid px-5 py-5">
                 <p className="text-sm font-semibold leading-snug text-white/80">
-                  Trainer profiles are saved slots on this shared game link — there is no password,
-                  so anyone with the link can open any profile. Your progress autosaves to the
-                  profile you log in with.
+                  {sbUser
+                    ? `Signed in as ${sbUser.email || 'your account'}. Your trainer autosaves to the cloud, so you can play on any device.`
+                    : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
                 </p>
+                {sbUser && (
+                  <button type="button" className="btn btn-soft mt-3 !min-h-[38px] text-sm" onClick={() => void handleSignOutAccount()}>
+                    Sign out
+                  </button>
+                )}
                 {profilesError && (
                   <div className="mt-4 rounded-2xl border border-[#ffb199]/60 bg-[#e63b2e]/20 px-4 py-3">
                     <p className="wrap-anywhere text-sm font-bold text-[#ffd9d2]">{profilesError}</p>
@@ -4276,7 +4427,33 @@ export default function App() {
                     </div>
                   </div>
                 )}
-                {authFlow === 'create' ? (
+{!sbUser ? (
+                  <div className="mt-4">
+                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
+                    <input id="auth-email" type="email" value={authEmail} autoComplete="email"
+                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }}
+                      placeholder="you@example.com"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
+                    <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
+                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !authBusy) void handleAuth('login'); }}
+                      placeholder="At least 6 characters"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleAuth('login')}>
+                        <Play size={18} /> {authBusy ? 'Please wait...' : 'Log in'}
+                      </button>
+                      <button type="button" className="btn btn-teal" disabled={authBusy} onClick={() => void handleAuth('signup')}>
+                        <UserPlus size={18} /> Create account
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={playGuest}>
+                        Play as guest (not saved)
+                      </button>
+                    </div>
+                  </div>
+                ) : authFlow === 'create' ? (
                   <div className="mt-4">
                     <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
                     <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
@@ -4285,7 +4462,7 @@ export default function App() {
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <p className="mt-1.5 text-[13px] font-bold text-white/65">
-                      3–16 characters: letters, numbers, underscores. No password — pick a name, not a secret.
+                      3–16 characters: letters, numbers, underscores. This is your in-game trainer name.
                     </p>
                     {(createNameError || status) && (
                       <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">
@@ -4301,7 +4478,7 @@ export default function App() {
                         <UserPlus size={18} /> Create account · choose starter
                       </button>
                       <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
-                        Back to profiles
+                        Back
                       </button>
                     </div>
                   </div>
@@ -4323,7 +4500,7 @@ export default function App() {
                         const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
                         const legends = legendaryCaughtCount(v);
                         return (
-                          <article key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
@@ -4345,12 +4522,12 @@ export default function App() {
                               </p>
                               <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
                             </div>
-                            <div className="flex shrink-0 flex-col gap-1.5">
-                              <button type="button" className="btn btn-primary !min-h-[42px] !px-3.5" onClick={() => openProfile(profile)}>
-                                <Play size={16} /> Log in
+                            <div className="col-span-2 flex gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] flex-1 !px-3.5" onClick={() => openProfile(profile)}>
+                                <Play size={16} /> {profile.id.startsWith('local:') ? 'Move to account & play' : 'Play'}
                               </button>
                               <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
-                                className="btn btn-soft !min-h-[36px] !px-3 text-sm"
+                                className="btn btn-soft !min-h-[42px] !px-3 text-sm"
                                 onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
                                 <Trash2 size={15} /> Delete
                               </button>
@@ -4360,7 +4537,7 @@ export default function App() {
                       })}
                       {profiles.length === 0 && !profilesError && (
                         <p className="py-3 text-center text-sm font-bold text-white/70">
-                          No trainer profiles yet — create the first one below.
+                          No trainer on this account yet — create one below. A save from this device will appear here to move into your account.
                         </p>
                       )}
                       {profiles.length > 0 && filteredProfiles.length === 0 && (
@@ -4370,9 +4547,11 @@ export default function App() {
                       )}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
-                        <UserPlus size={18} /> Create account / New trainer
-                      </button>
+                      {!profiles.some((p) => !p.id.startsWith('local:')) && (
+                        <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
+                          <UserPlus size={18} /> New trainer
+                        </button>
+                      )}
                       <button type="button" className="btn btn-soft" onClick={playGuest}>
                         <Play size={17} /> Play offline (not saved)
                       </button>
@@ -4650,10 +4829,10 @@ export default function App() {
             </div>
 
             {/* battle log */}
-            <div className="mmo-panel absolute left-1/2 top-[7.5rem] z-20 w-[min(540px,94vw)] -translate-x-1/2 px-4 py-2 text-center sm:top-4" aria-live="polite">
+            <div className="mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
-                <p key={i} className="wrap-anywhere text-[15px] font-bold leading-snug"
+                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
                   style={i === 0 && enemy.shiny
                     ? { color: '#ffd54d' }
                     : i === 0 && battle.rarity && battle.rarity !== 'base'
@@ -4849,9 +5028,9 @@ export default function App() {
                   </span>
                 </p>
                 <button type="button" onClick={() => openStore()}
-                  aria-label="Open demo gem store preview"
+                  aria-label="Open gem store"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">DEMO</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
@@ -5006,7 +5185,7 @@ export default function App() {
             )}
 
             {/* interact prompt */}
-            {prompt && !dialogue && (
+            {prompt && !dialogue && !nearbyTrainerId && (
               <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
@@ -5020,6 +5199,21 @@ export default function App() {
                 {notice}
               </p>
             )}
+
+            {/* nearby trainer prompt (non-blocking) */}
+            {nearbyTrainerId && !dialogue && !panel && !storeOpen && !shrinePopup && (() => {
+              const npc = NPCS.find((n) => n.id === nearbyTrainerId);
+              if (!npc || flags[`trainer_${npc.id}`]) return null;
+              return (
+                <div className="anim-pop absolute inset-x-0 bottom-[11rem] z-30 mx-auto w-max max-w-[92vw] sm:bottom-48">
+                  <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
+                    onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
+                    <Swords size={18} /> Battle {npc.name}
+                  </button>
+                  <p className="mt-1 text-center text-xs font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">or just walk away</p>
+                </div>
+              );
+            })()}
 
             {/* dialogue */}
             {dialogue && (
@@ -5288,7 +5482,7 @@ export default function App() {
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">DEMO / PREVIEW</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
@@ -5298,8 +5492,7 @@ export default function App() {
                     </button>
                   </div>
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
-                    DEMO / PREVIEW — no real money. Nothing here can be bought for real;
-                    checkout is a mock screen and never asks for card details.
+                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
                     {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
@@ -5340,8 +5533,8 @@ export default function App() {
                           <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                             aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
-                            onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
-                            {bundle.price} · Demo
+                            onClick={() => void startStripeCheckout(bundle)}>
+                            {bundle.price}
                           </button>
                         </div>
                       ))}
@@ -5478,8 +5671,8 @@ export default function App() {
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button type="button" className="btn btn-gold !min-h-[42px]"
                                 aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
-                                onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
-                                {offer.price} · Demo
+                                onClick={() => void startStripeCheckout(offer)}>
+                                {offer.price}
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
@@ -5625,16 +5818,16 @@ export default function App() {
                           onClick={() => setCheckout({ ...checkout, method })}>
                           <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
                           {method}
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">NOT REAL</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
                         </button>
                       ))}
                     </div>
                     <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
                       <span>Total due today</span>
-                      <span className="text-[#7ee2c0]">£0.00 real · {checkout.offer.price} pretend</span>
+                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
                     </div>
                     <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
-                      Pay {checkout.offer.price} (Demo)
+                      Pay {checkout.offer.price} with Stripe (test)
                     </button>
                     <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
                       Cancel
@@ -5644,7 +5837,7 @@ export default function App() {
                 {checkout.stage === 'processing' && (
                   <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
                     <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
-                    <p className="font-display text-lg font-bold">Pretending to process…</p>
+                    <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
                     <p className="text-sm font-semibold text-white/70">
                       Talking to absolutely no payment provider. No money is moving.
                     </p>

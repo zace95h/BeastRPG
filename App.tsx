@@ -3758,12 +3758,10 @@ export default function App() {
     }
     recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
   }
-  async function payDemo() {
-    if (!checkout || checkout.stage !== 'pay') return;
-    const offer = checkout.offer;
+  async function startStripeCheckout(offer: CheckoutOffer) {
     const session = await sbEnsureSession();
-    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); return; }
-    setCheckout({ ...checkout, stage: 'processing' });
+    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); showNotice('Log in first — purchases are tied to your account.'); return; }
+    setCheckout({ offer, stage: 'processing', method: 'Stripe' });
     try {
       const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
       const data = await res.json().catch(() => ({}));
@@ -3772,8 +3770,10 @@ export default function App() {
     } catch (e: any) {
       setCheckout(null);
       setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
+      showNotice(`Could not start checkout: ${e?.message || 'unknown error'}`);
     }
   }
+  function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
   const stripeCheckedRef = useRef(false);
   useEffect(() => {
     if (!started || guestMode || stripeCheckedRef.current) return;
@@ -5117,7 +5117,7 @@ export default function App() {
                           <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                             aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
-                            onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
+                            onClick={() => void startStripeCheckout(bundle)}>
                             {bundle.price}
                           </button>
                         </div>
@@ -5255,7 +5255,7 @@ export default function App() {
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button type="button" className="btn btn-gold !min-h-[42px]"
                                 aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
-                                onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
+                                onClick={() => void startStripeCheckout(offer)}>
                                 {offer.price}
                               </button>
                               {offer.id === 'monthlyPass' && (

@@ -5,17 +5,17 @@ import {
   MessageCircle, Minus, PawPrint, Play, Plus, RefreshCw, Save, ScrollText, Search, Send, Sparkles,
   Store, Swords, Trash2, Trophy, UserPlus, X,
 } from 'lucide-react';
-import sheet1Url from './725bb0bd767d8cc8-monsters_sheet1_cutout.png';
-import sheet2Url from './c388e1ab23924420-monsters_sheet2_cutout.png';
-import sheet3Url from './fd49ecec12868558-monsters_sheet3_cutout.png';
-import sheet4Url from './08e40b85e139f512-monsters_sheet4_cutout.png';
-import evoSheet1Url from './5b50237f897535c4-evo_sheet1_cutout.png';
-import evoSheet2Url from './4c8a9f2da4163c5a-evo_sheet2_cutout.png';
-import evoSheet3Url from './4767f8b450e23a6e-evo_sheet3_cutout.png';
-import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
-import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
-import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
-import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
+import sheet1Url from 'container:///mnt/data/src/assets/725bb0bd767d8cc8-monsters_sheet1_cutout.png';
+import sheet2Url from 'container:///mnt/data/src/assets/c388e1ab23924420-monsters_sheet2_cutout.png';
+import sheet3Url from 'container:///mnt/data/src/assets/fd49ecec12868558-monsters_sheet3_cutout.png';
+import sheet4Url from 'container:///mnt/data/src/assets/08e40b85e139f512-monsters_sheet4_cutout.png';
+import evoSheet1Url from 'container:///mnt/data/src/assets/5b50237f897535c4-evo_sheet1_cutout.png';
+import evoSheet2Url from 'container:///mnt/data/src/assets/4c8a9f2da4163c5a-evo_sheet2_cutout.png';
+import evoSheet3Url from 'container:///mnt/data/src/assets/4767f8b450e23a6e-evo_sheet3_cutout.png';
+import evoSheet4Url from 'container:///mnt/data/src/assets/7b56ace8e7ba25b0-evo_sheet4_cutout.png';
+import evoSheet5Url from 'container:///mnt/data/src/assets/bb9aab32f69563bc-evo_sheet5_cutout.png';
+import legendarySheet1Url from 'container:///mnt/data/src/assets/052f98452441d937-legendary_sheet1_cutout.png';
+import legendarySheet2Url from 'container:///mnt/data/src/assets/17452799cfa12f00-legendary_sheet2_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -424,7 +424,10 @@ function zoneAt(x: number, y: number): string {
   if (x >= 24 && y >= 36) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
+const ALL_ZONES = ['Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds'];
 const ZONE_FLAG: Record<string, string> = {
+  'Bramblevale Town': 'visited_town',
+  'Sunpetal Route': 'visited_route',
   'Whisperwood Forest': 'visited_forest',
   'Mirror Lake': 'visited_lake',
   'Pebblebrook Village': 'visited_village',
@@ -729,91 +732,17 @@ function makeWanderers(): Wanderer[] {
 
 /* ---------------- records API ---------------- */
 
-/* Supabase accounts: email/password login, one cloud save per account.
-   Publishable key is public by design; row-level security protects saves. */
-const SB_URL = 'https://wzlhqlwqmoopzeaiheaf.supabase.co';
-const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
-const SB_SESSION_KEY = 'beast-rpg-supabase-session-v1';
-type SbSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
-function sbLoadSession(): SbSession | null {
-  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); return v && v.access_token && v.user ? v : null; } catch { return null; }
-}
-function sbStoreSession(v: SbSession | null) {
-  if (v) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SB_SESSION_KEY);
-}
-async function sbFetch(path: string, init: RequestInit = {}, token?: string) {
-  const res = await fetch(SB_URL + path, {
-    ...init,
-    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
+async function api(action: string, args: Record<string, unknown>) {
+  const res = await fetch('actions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, args }),
   });
-  const text = await res.text();
-  let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Request failed (${res.status})`);
-  return data;
-}
-async function sbEnsureSession(): Promise<SbSession | null> {
-  const cur = sbLoadSession(); if (!cur) return null;
-  const exp = cur.expires_at || 0;
-  if (exp > Date.now() / 1000 + 60) return cur;
-  try {
-    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: cur.refresh_token }) });
-    const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
-    sbStoreSession(next); return next;
-  } catch { sbStoreSession(null); return null; }
-}
-async function sbAuth(mode: 'login' | 'signup', email: string, password: string): Promise<SbSession | null> {
-  const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-  const data = await sbFetch(path, { method: 'POST', body: JSON.stringify({ email, password }) });
-  if (data && data.access_token && data.user) {
-    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
-    sbStoreSession(session); return session;
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.error) {
+    throw new Error((json && json.error) || `Request failed (${res.status})`);
   }
-  return null; /* email confirmation still on */
-}
-async function sbSignOut() {
-  const cur = sbLoadSession();
-  if (cur) { try { await sbFetch('/auth/v1/logout', { method: 'POST' }, cur.access_token); } catch { /* ignore */ } }
-  sbStoreSession(null);
-}
-function localLegacyProfiles(): any[] {
-  try {
-    const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
-    return (Array.isArray(rows) ? rows : []).map((r: any) => ({ ...r, id: `local:${r.id}` }));
-  } catch { return []; }
-}
-async function api(action: string, args: Record<string, any>) {
-  const session = await sbEnsureSession();
-  if (!session) throw new Error('Not logged in');
-  if (action === 'records.list') {
-    const rows = await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}&select=user_id,trainer_name,save,created_at,updated_at`, {}, session.access_token);
-    const cloud = (rows || []).filter((r: any) => r.save && Array.isArray(r.save.party) && r.save.party.length)
-      .map((r: any) => ({ id: r.user_id, value: r.save, created_at: r.created_at, updated_at: r.updated_at }));
-    /* Offer pre-account device saves for migration only until a cloud save exists. */
-    return { records: cloud.length ? cloud : localLegacyProfiles() };
-  }
-  if (action === 'records.create' || action === 'records.replace') {
-    const now = new Date().toISOString();
-    const rows = await sbFetch('/rest/v1/game_saves?on_conflict=user_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: JSON.stringify({ user_id: session.user.id, trainer_name: args.value.trainerName || null, save: args.value, updated_at: now }),
-    }, session.access_token);
-    const r = Array.isArray(rows) ? rows[0] : rows;
-    return { id: session.user.id, value: (r && r.save) || args.value, created_at: r && r.created_at, updated_at: now };
-  }
-  if (action === 'records.delete') {
-    if (String(args.id).startsWith('local:')) {
-      const realId = String(args.id).slice(6);
-      try {
-        const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
-        localStorage.setItem('monster-rpg-profiles-v1', JSON.stringify(rows.filter((r: any) => r.id !== realId)));
-      } catch { /* ignore */ }
-      return { deleted: true };
-    }
-    await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}`, { method: 'DELETE' }, session.access_token);
-    return { deleted: true };
-  }
-  throw new Error('Unknown action ' + action);
+  return json.data;
 }
 
 type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
@@ -831,6 +760,10 @@ type SavedGame = {
   gemBoosts?: GemBoostState;
   purchaseHistory?: PurchaseRecord[];
   monthlyPass?: { until: number; lastClaimDay: string };
+  /* Daily Quests + Achievements (absent on old saves — safe defaults). */
+  dailyQuests?: DailyQuestState;
+  counters?: LifetimeCounters;
+  claimedAchievements?: string[];
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
@@ -942,6 +875,75 @@ const FAKE_CHAT: ChatMsg[] = [
   { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: 'grinding caphopper in the forest if anyone wants to join' },
   { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
 ];
+
+/* ---------------- Daily Quests + Achievements ----------------
+   Daily set is chosen deterministically from the player's local calendar
+   date, so every player sees the same 3 quests and they rotate daily.
+   Every quest is always completable: the trainer quest also accepts
+   3 wild wins, and wild battles drop coins for the coins quest. */
+type DailyQuestDef = { id: string; label: string; event: string; target: number; coins?: number; gems?: number; icon: string };
+type DailyQuestState = { date: string; progress: Record<string, number>; claimed: string[]; zonesVisited: string[] };
+type LifetimeCounters = {
+  catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
+  shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number;
+};
+const emptyCounters = (): LifetimeCounters => ({
+  catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
+  shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0,
+});
+function localDateKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const freshDaily = (date = localDateKey()): DailyQuestState => ({ date, progress: {}, claimed: [], zonesVisited: [] });
+function sanitizeDaily(v?: Partial<DailyQuestState> | null): DailyQuestState {
+  const today = localDateKey();
+  if (!v || v.date !== today) return freshDaily(today);
+  return {
+    date: today,
+    progress: Object.fromEntries(Object.entries(v.progress || {})
+      .filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0)
+      .map(([k, n]) => [k, Math.floor(n as number)])),
+    claimed: Array.isArray(v.claimed) ? v.claimed.filter((x) => typeof x === 'string') : [],
+    zonesVisited: Array.isArray(v.zonesVisited) ? v.zonesVisited.filter((x) => typeof x === 'string') : [],
+  };
+}
+const DAILY_CATCH_ZONES = ['Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills'];
+const DAILY_POOL: DailyQuestDef[] = [
+  { id: 'catch3', label: 'Catch 3 wild monsters', event: 'catch', target: 3, coins: 400, icon: '🔴' },
+  { id: 'wildWin3', label: 'Win 3 wild battles', event: 'wildWin', target: 3, coins: 450, icon: '⚔️' },
+  { id: 'trainerWin', label: 'Win a trainer/gym battle — or 3 wild battles', event: 'trainerWin', target: 3, gems: 8, icon: '🏅' },
+  { id: 'heal1', label: 'Heal at a heal center 1 time', event: 'heal', target: 1, coins: 300, icon: '💖' },
+  { id: 'zones2', label: 'Visit 2 different zones', event: 'zone', target: 2, gems: 5, icon: '🗺️' },
+  { id: 'levelUp5', label: 'Gain 5 levels total (any monsters)', event: 'levelUp', target: 5, gems: 8, icon: '⬆️' },
+  { id: 'catchZone', label: 'Catch a monster in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
+  { id: 'coins500', label: 'Earn 500 coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
+  { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
+  { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
+  { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
+  { id: 'catch5', label: 'Catch 5 wild monsters', event: 'catch', target: 5, gems: 10, icon: '✨' },
+];
+function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
+  let seed = 2166136261;
+  for (let i = 0; i < dateKey.length; i++) { seed ^= dateKey.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+  const rng = () => {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+    seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
+  };
+  const zone = DAILY_CATCH_ZONES[Math.floor(rng() * DAILY_CATCH_ZONES.length)];
+  const pool = DAILY_POOL.map((d) => (d.id === 'catchZone'
+    ? { ...d, id: `catchZone:${zone}`, label: `Catch a monster in ${zone}`, event: `catchZone:${zone}` }
+    : d));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 3);
+}
+const rewardLabel = (r: { coins?: number; gems?: number }) =>
+  [r.coins ? `🪙 ${r.coins}` : '', r.gems ? `💎 ${r.gems}` : ''].filter(Boolean).join(' + ');
+const zonesVisitedCount = (flags: Record<string, boolean>) =>
+  ALL_ZONES.filter((z) => flags[ZONE_FLAG[z]]).length;
 
 /* ---------------- sprites (original SVG creatures) ---------------- */
 
@@ -1186,10 +1188,6 @@ const SPAWN = { x: 10.5, y: 47.5 };
 
 export default function App() {
   const [loadingSave, setLoadingSave] = useState(true);
-  const [sbUser, setSbUser] = useState<{ id: string; email?: string } | null>(null);
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const [profilesError, setProfilesError] = useState('');
   const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter'>('login');
@@ -1221,6 +1219,11 @@ export default function App() {
   const [gemBoosts, setGemBoosts] = useState<GemBoostState>(() => emptyGemBoosts());
   const [purchaseHistory, setPurchaseHistory] = useState<PurchaseRecord[]>([]);
   const [monthlyPass, setMonthlyPass] = useState<{ until: number; lastClaimDay: string }>({ until: 0, lastClaimDay: '' });
+  const [dailyQuests, setDailyQuests] = useState<DailyQuestState>(() => freshDaily());
+  const [counters, setCounters] = useState<LifetimeCounters>(() => emptyCounters());
+  const [claimedAchievements, setClaimedAchievements] = useState<string[]>([]);
+  const [questTab, setQuestTab] = useState<'quests' | 'daily' | 'awards'>('quests');
+  const [questNotice, setQuestNotice] = useState('');
   const [storeOpen, setStoreOpen] = useState(false);
   const [storeTab, setStoreTab] = useState<'gems' | 'cosmetics' | 'boosts' | 'special'>('gems');
   const [storeMsg, setStoreMsg] = useState('');
@@ -1242,8 +1245,6 @@ export default function App() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [badge, setBadge] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
-  const [nearbyTrainerId, setNearbyTrainerId] = useState<string | null>(null);
-  const nearbyTrainerRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
@@ -1302,8 +1303,12 @@ export default function App() {
   const startedRef = useRef(false);
   const guestRef = useRef(false);
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
-  const saveStateRef = useRef({ party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass });
-  saveStateRef.current = { party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass };
+  const saveStateRef = useRef({ party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements });
+  saveStateRef.current = { party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements };
+  const dailyRef = useRef(dailyQuests);
+  const countersRef = useRef(counters);
+  const questNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevClaimableRef = useRef<Set<string> | null>(null);
   const lastSavedJsonRef = useRef('');
   const lastSavedPosRef = useRef({ ...SPAWN });
   const saveInFlightRef = useRef(false);
@@ -1334,6 +1339,108 @@ export default function App() {
     setNotice(text);
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = setTimeout(() => setNotice(''), 3400);
+  }
+  /* Non-blocking quest/achievement banner (also visible in battle). */
+  function showQuestNotice(text: string) {
+    setQuestNotice((prev) => (prev && !prev.includes(text) ? `${prev} · ${text}` : text));
+    if (questNoticeTimerRef.current) clearTimeout(questNoticeTimerRef.current);
+    questNoticeTimerRef.current = setTimeout(() => setQuestNotice(''), 4500);
+  }
+  function updateDaily(next: DailyQuestState) { dailyRef.current = next; setDailyQuests(next); }
+  function updateCounters(next: LifetimeCounters) { countersRef.current = next; setCounters(next); }
+  function bumpCounters(patch: Partial<LifetimeCounters>) {
+    const next = { ...countersRef.current };
+    (Object.keys(patch) as (keyof LifetimeCounters)[]).forEach((k) => { next[k] += patch[k] || 0; });
+    updateCounters(next);
+  }
+  /* Event hook for daily progress. Only today's counters move; a stale
+     date (midnight crossed while playing) resets before incrementing. */
+  function trackDaily(event: string, amount = 1) {
+    if (amount <= 0) return;
+    const today = localDateKey();
+    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
+    const defs = dailyQuestsForDate(today);
+    const progress = { ...base.progress };
+    let changed = base !== dailyRef.current;
+    for (const def of defs) {
+      /* Trainer quest fallback: a wild win counts 1 of 3, a trainer/gym
+         win (tracked with amount 3) completes it at once. */
+      const inc = def.event === event ? amount
+        : event === 'wildWin' && def.event === 'trainerWin' ? 1 : 0;
+      if (!inc) continue;
+      const before = progress[def.id] || 0;
+      const after = Math.min(def.target, before + inc);
+      if (after !== before) {
+        progress[def.id] = after;
+        changed = true;
+        if (after >= def.target && !base.claimed.includes(def.id)) {
+          showQuestNotice(`✅ Daily quest complete: ${def.label} — claim ${rewardLabel(def)} in the Daily tab!`);
+        }
+      }
+    }
+    if (changed) updateDaily({ ...base, progress });
+  }
+  function trackDailyZone(zone: string) {
+    const today = localDateKey();
+    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
+    if (base.zonesVisited.includes(zone)) { if (base !== dailyRef.current) updateDaily(base); return; }
+    const zonesVisited = [...base.zonesVisited, zone];
+    updateDaily({ ...base, zonesVisited });
+    trackDaily('zone', 1);
+  }
+  function grantReward(coins: number, gemsAmt: number) {
+    if (coins) setMoney((m) => m + coins);
+    if (gemsAmt) setGems((g) => g + gemsAmt);
+  }
+  function claimDaily(id: string) {
+    const today = localDateKey();
+    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
+    const def = dailyQuestsForDate(today).find((d) => d.id === id);
+    if (!def || base.claimed.includes(id) || (base.progress[id] || 0) < def.target) return;
+    const claimed = [...base.claimed, id];
+    updateDaily({ ...base, claimed });
+    grantReward(def.coins || 0, def.gems || 0);
+    const allClaimed = dailyQuestsForDate(today).every((d) => claimed.includes(d.id));
+    showQuestNotice(allClaimed && !claimed.includes('bonusChest')
+      ? `🎁 Daily reward claimed: ${rewardLabel(def)}! Bonus chest (+💎 25) is ready in the Daily tab!`
+      : `🎁 Daily reward claimed: ${rewardLabel(def)}!`);
+    scheduleSaveSoon();
+  }
+  function claimDailyBonus() {
+    const today = localDateKey();
+    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
+    if (base.claimed.includes('bonusChest')) return;
+    if (!dailyQuestsForDate(today).every((d) => base.claimed.includes(d.id))) return;
+    updateDaily({ ...base, claimed: [...base.claimed, 'bonusChest'] });
+    grantReward(0, 25);
+    showQuestNotice('🎁 Bonus chest claimed: +💎 25!');
+    scheduleSaveSoon();
+  }
+  function claimAchievement(id: string, name: string, coins: number, gemsAmt: number, complete: boolean) {
+    if (!complete || claimedAchievements.includes(id)) return;
+    setClaimedAchievements((c) => (c.includes(id) ? c : [...c, id]));
+    grantReward(coins, gemsAmt);
+    showQuestNotice(`🏆 Achievement claimed: ${name} (${rewardLabel({ coins, gems: gemsAmt })})!`);
+    scheduleSaveSoon();
+  }
+  /* Seed lifetime counters from an existing save so veterans get credit. */
+  function seedCounters(v: SavedGame, dexState: DexState, loadedFlags: Record<string, boolean>, loadedBadge: boolean): LifetimeCounters {
+    const stored = v.counters || emptyCounters();
+    const num = (n?: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
+    const trainers = Object.keys(TRAINERS).filter((id) => loadedFlags[`trainer_${id}`]);
+    const derivedCoins = trainers.reduce((sum, id) => sum + TRAINERS[id].reward, 0) + (loadedBadge ? 600 : 0);
+    return {
+      catches: Math.max(num(stored.catches), Math.max(0, dexState.caught.length - 1)),
+      wildWins: num(stored.wildWins),
+      trainerWins: Math.max(num(stored.trainerWins), trainers.length + (loadedBadge ? 1 : 0)),
+      heals: num(stored.heals),
+      evolutions: Math.max(num(stored.evolutions), dexState.evolved.length),
+      shiniesCaught: Math.max(num(stored.shiniesCaught), dexState.shinyCaught.length),
+      legendariesCaught: Math.max(num(stored.legendariesCaught),
+        dexState.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length),
+      coinsEarned: Math.max(num(stored.coinsEarned), derivedCoins),
+      zonesVisited: Math.max(num(stored.zonesVisited), zonesVisitedCount(loadedFlags)),
+    };
   }
   /* Fake players react in chat when a legendary is met or caught. */
   function announceLegend(event: 'encounter' | 'caught', speciesId: string) {
@@ -1426,6 +1533,7 @@ export default function App() {
     const wasShiny = !!party.find((m) => m.uid === job.uid)?.shiny;
     markDex('evolved', [job.toId], wasShiny);
     markDex('caught', [job.toId], wasShiny);
+    bumpCounters({ evolutions: 1 });
   }
   const currentEvo = evoQueue[0] || null;
   const currentEvoKey = currentEvo ? `${currentEvo.uid}:${currentEvo.fromId}->${currentEvo.toId}:${currentEvo.level}` : '';
@@ -1493,10 +1601,7 @@ export default function App() {
     setLoadingSave(true);
     setProfilesError('');
     try {
-      const session = await sbEnsureSession();
-      setSbUser(session ? session.user : null);
-      if (!session) { setProfiles([]); return; }
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 9000));
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500));
       const data: any = await Promise.race([
         api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
       ]);
@@ -1510,23 +1615,6 @@ export default function App() {
     } finally {
       setLoadingSave(false);
     }
-  }
-  async function handleAuth(mode: 'login' | 'signup') {
-    const email = authEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
-    if (authPassword.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
-    setAuthBusy(true); setStatus('');
-    try {
-      const session = await sbAuth(mode, email, authPassword);
-      if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
-      setSbUser(session.user); setAuthPassword('');
-      await loadProfiles();
-    } catch (e: any) {
-      setStatus(e && e.message ? String(e.message) : 'Could not log in. Check your email and password.');
-    } finally { setAuthBusy(false); }
-  }
-  async function handleSignOutAccount() {
-    await sbSignOut(); setSbUser(null); setProfiles([]); setAuthFlow('login'); setStatus('');
   }
   useEffect(() => {
     preloadSprites();
@@ -1563,6 +1651,7 @@ export default function App() {
     roamerPresenceRef.current = rollRoamerPresence();
     roamerHiddenRef.current.clear();
     markVisited(zoneRef.current);
+    trackDailyZone(zoneRef.current);
     setLocation(zoneRef.current);
     lastTileRef.current = '';
     setBattle(null); setPanel(null); setShrinePopup(null); setLogoutArmed(false); setStatus('');
@@ -1594,6 +1683,8 @@ export default function App() {
     setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0); setPickerItem(null); setShopMsg('');
     setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
     setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
+    updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
+    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setFlags({}); setBadge(false); setShrinePopup(null);
     setDex(initialDex);
@@ -1614,6 +1705,7 @@ export default function App() {
         potions: 3, inventory: starterInventory(), xpBoostLeft: 0,
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
+        dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [],
         flags: {}, badge: false, worldVersion: 2, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
@@ -1662,6 +1754,9 @@ export default function App() {
       inventory: { ...s.inventory }, xpBoostLeft: s.xpBoostLeft,
       gems: s.gems, cosmeticsOwned: s.cosmeticsOwned, cosmeticsEquipped: s.cosmeticsEquipped,
       gemBoosts: s.gemBoosts, purchaseHistory: s.purchaseHistory.slice(0, 30), monthlyPass: s.monthlyPass,
+      dailyQuests: sanitizeDaily(s.dailyQuests),
+      counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
+      claimedAchievements: s.claimedAchievements,
       flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
       trainerName: s.trainerName || undefined,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
@@ -1715,13 +1810,21 @@ export default function App() {
     setFlags(v.flags || {}); setBadge(!!v.badge);
     const partyIds = loadedParty.map((m) => m.speciesId);
     const partyShinyIds = loadedParty.filter((m) => m.shiny).map((m) => m.speciesId);
-    setDex({
+    const loadedDex: DexState = {
       seen: Array.from(new Set([...(v.dex?.seen || []), ...partyIds])),
       caught: Array.from(new Set([...(v.dex?.caught || []), ...partyIds])),
       evolved: Array.from(new Set(v.dex?.evolved || [])),
       shinySeen: Array.from(new Set([...(v.dex?.shinySeen || []), ...partyShinyIds])),
       shinyCaught: Array.from(new Set([...(v.dex?.shinyCaught || []), ...partyShinyIds])),
-    });
+    };
+    setDex(loadedDex);
+    /* Daily quests reset if the saved date is not today; counters seed
+       from dex/flags/badge so veteran saves get achievement credit. */
+    updateDaily(sanitizeDaily(v.dailyQuests));
+    updateCounters(seedCounters(v, loadedDex, v.flags || {}, !!v.badge));
+    setClaimedAchievements(Array.isArray(v.claimedAchievements)
+      ? v.claimedAchievements.filter((x) => typeof x === 'string') : []);
+    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setDexShinyIds([]);
     evoCancelledRef.current.clear();
     setDialogue(null);
@@ -1733,7 +1836,7 @@ export default function App() {
       enterWorld(SPAWN);
       showNotice('The valley has opened up — you woke up in Bramblevale Town with your party and items intact.');
     }
-    if (!nameOverride && !profile.id.startsWith('local:')) {
+    if (!nameOverride) {
       /* Baseline for autosave change-detection, taken once the loaded
          state has rendered into the refs — logging in alone does not
          rewrite the profile. A rename skips this so it autosaves. */
@@ -1819,7 +1922,7 @@ export default function App() {
     const t = setTimeout(() => { void performSave(); }, 2500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass]);
+  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements]);
   /* Periodic autosave so player position is kept while exploring. */
   useEffect(() => {
     if (!started || guestMode) return;
@@ -1869,6 +1972,8 @@ export default function App() {
     setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0);
     setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
     setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
+    updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
+    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setPickerItem(null); setShopMsg(''); setShopQty({});
     setFlags({}); setBadge(false);
@@ -1876,7 +1981,7 @@ export default function App() {
     setAutosaveStatus('idle'); setLastSavedTime('');
     setLogoutArmed(false); setStatus('');
     setAuthFlow('login');
-    await sbSignOut(); setSbUser(null); setProfiles([]);
+    void loadProfiles();
   }
   async function deleteProfile() {
     if (!deleteTarget) return;
@@ -1907,6 +2012,7 @@ export default function App() {
      is marked in startBattle; a catch keeps the evolved form in party,
      and a caught starter stage 2 still evolves to its final at Lv36. */
   function startEncounter(speciesId: string, level: number, rarity: RarityTier, zone: string, shiny = rollShiny()) {
+    trackDaily('encounter');
     const name = SPECIES[speciesId].name;
     if (rarity === 'legendary') announceLegend('encounter', speciesId);
     if (shiny) announceShiny('encounter', speciesId);
@@ -2071,6 +2177,7 @@ export default function App() {
         const gemXpBoost = gemBoosts.xp2xUntil > Date.now();
         if (gemXpBoost) logs.push('⭐ 2× XP boost (demo store) doubled the XP!');
         const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
+        trackDaily('levelUp', awarded.mon.level - newParty[newActive].level);
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
         if (battle.enemyIndex + 1 < enemyTeam.length) {
           newEnemyIndex = battle.enemyIndex + 1;
@@ -2078,7 +2185,20 @@ export default function App() {
         } else {
           logs.push(battle.kind === 'legendary' ? `The legendary ${speciesOf(foe).name} fainted and dissolved into light...`
             : battle.kind === 'wild' ? 'You won the battle!' : `You defeated ${battle.title}!`);
+          const coinsEarned = battle.kind === 'trainer' && battle.trainerId
+            ? TRAINERS[battle.trainerId].reward
+            : battle.kind === 'gym' ? 600 : 15 + foe.level * 5;
+          if (battle.kind === 'wild' || battle.kind === 'legendary') {
+            setMoney((m) => m + coinsEarned);
+            logs.push(`You found ${coinsEarned} coins!`);
+          }
           applyWinRewards(battle, logs);
+          trackDaily('battleWin');
+          if (battle.kind === 'trainer' || battle.kind === 'gym') trackDaily('trainerWin', 3);
+          else trackDaily('wildWin');
+          trackDaily('coins', coinsEarned);
+          bumpCounters(battle.kind === 'trainer' || battle.kind === 'gym'
+            ? { coinsEarned, trainerWins: 1 } : { coinsEarned, wildWins: 1 });
           phase = 'done'; result = 'won';
         }
       } else {
@@ -2104,6 +2224,7 @@ export default function App() {
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} coins at the shop.`] }); return; }
     if (party.length >= partyCap) { setBattle({ ...battle, log: [`Your party is full (${partyCap} monsters).`] }); return; }
     changeInventory(itemId, -1);
+    trackDaily('itemUse');
     const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy;
     const chance = catchChanceForItem(item);
     setBattle({ ...battle, phase: 'busy', log: [`You threw a ${item.name} at ${speciesOf(enemy).name}...`] });
@@ -2112,6 +2233,13 @@ export default function App() {
         /* Catch rate is identical for shinies; the flag carries over. */
         const caught = { ...capturedEnemy };
         markDex('caught', [caught.speciesId], !!caught.shiny);
+        trackDaily('catch');
+        trackDaily(`catchZone:${zoneAt(posRef.current.x, posRef.current.y)}`);
+        bumpCounters({
+          catches: 1,
+          shiniesCaught: caught.shiny ? 1 : 0,
+          legendariesCaught: speciesOf(caught).legendary ? 1 : 0,
+        });
         if (caught.shiny) announceShiny('caught', caught.speciesId);
         if (speciesOf(caught).legendary) {
           announceLegend('caught', caught.speciesId);
@@ -2176,6 +2304,7 @@ export default function App() {
       return;
     }
     changeInventory(item.id, -1);
+    trackDaily('itemUse');
     const newHp = item.revive ? Math.max(1, Math.floor(maxHp(target) / 2))
       : item.fullHeal ? maxHp(target)
       : Math.min(maxHp(target), target.hp + (item.heal || 0));
@@ -2210,6 +2339,7 @@ export default function App() {
         return;
       }
       changeInventory(itemId, -1);
+      trackDaily('itemUse');
       scheduleSaveSoon();
       setBattle(null);
       showNotice(`💨 Smoke Pellet! You slipped away from ${speciesOf(enemy).name}.`);
@@ -2239,6 +2369,7 @@ export default function App() {
       return;
     }
     changeInventory(itemId, -1);
+    trackDaily('itemUse');
     const r = resolveEnemyTurn(party, battle.playerIndex, enemy, newBoosts);
     logs.push(...r.logs);
     setParty(r.party);
@@ -2326,6 +2457,8 @@ export default function App() {
 
   /* ---------- overworld interactions ---------- */
   function healParty() {
+    trackDaily('heal');
+    bumpCounters({ heals: 1 });
     setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
   }
@@ -2367,8 +2500,6 @@ export default function App() {
       if (d <= max && (!best || d < best.d)) best = { ...it, d };
     };
     for (const npc of NPCS) {
-      /* Unbeaten trainers use the Battle button only, no Talk prompt on top of it. */
-      if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) continue;
       consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
         key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
       });
@@ -2525,7 +2656,7 @@ export default function App() {
 
         const zone = zoneAt(pos.x, pos.y);
         if (zone !== zoneRef.current) {
-          zoneRef.current = zone; setLocation(zone); showToast(zone); markVisited(zone);
+          zoneRef.current = zone; setLocation(zone); showToast(zone); markVisited(zone); trackDailyZone(zone);
         }
         const tileKey = `${Math.floor(pos.x)},${Math.floor(pos.y)}`;
         if (tileKey !== lastTileRef.current) {
@@ -2535,12 +2666,15 @@ export default function App() {
             return;
           }
         }
-        /* Nearby trainer: show a non-blocking battle prompt only.
-           Movement stays free, walking away dismisses it. */
-        const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
-          && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.6);
-        const tid = trainer ? trainer.id : null;
-        if (tid !== nearbyTrainerRef.current) { nearbyTrainerRef.current = tid; setNearbyTrainerId(tid); }
+        if (now > trainerCooldownRef.current) {
+          const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
+            && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.1);
+          if (trainer) {
+            trainerCooldownRef.current = now + 9000;
+            talkToNpc(trainer);
+            return;
+          }
+        }
       }
 
       /* wanderers */
@@ -3736,13 +3870,13 @@ export default function App() {
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
-  function recordPurchase(label: string, price: string, id?: string) {
+  function recordPurchase(label: string, price: string) {
     setPurchaseHistory((h) => [{
-      id: id || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(), label, price,
     }, ...h].slice(0, 30));
   }
-  function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
+  function grantOffer(offer: CheckoutOffer) {
     if (offer.gems) setGems((g) => g + (offer.gems || 0));
     if (offer.id === 'starterPack') {
       setGems((g) => g + 300);
@@ -3756,73 +3890,18 @@ export default function App() {
         lastClaimDay: p.lastClaimDay,
       }));
     }
-    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
+    recordPurchase(offer.label, `${offer.price} (demo)`);
   }
-  async function startStripeCheckout(offer: CheckoutOffer) {
-    const session = await sbEnsureSession();
-    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); showNotice('Log in first — purchases are tied to your account.'); return; }
-    setCheckout({ offer, stage: 'processing', method: 'Stripe' });
-    try {
-      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is not set up yet.');
-      window.location.href = data.url;
-    } catch (e: any) {
-      setCheckout(null);
-      setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
-      showNotice(`Could not start checkout: ${e?.message || 'unknown error'}`);
-    }
+  function payDemo() {
+    if (!checkout || checkout.stage !== 'pay') return;
+    const offer = checkout.offer;
+    setCheckout({ ...checkout, stage: 'processing' });
+    setTimeout(() => {
+      grantOffer(offer);
+      setCheckout((c) => (c && c.offer.id === offer.id ? { ...c, stage: 'success' } : c));
+      scheduleSaveSoon();
+    }, 1400);
   }
-  function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
-  const stripeCheckedRef = useRef(false);
-  const claimedStripeRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    if (!started || guestMode || stripeCheckedRef.current) return;
-    const q = new URLSearchParams(window.location.search);
-    const sid = q.get('session_id');
-    if (q.get('stripe') === 'cancelled') { window.history.replaceState({}, '', window.location.pathname); showNotice('Checkout cancelled — nothing was charged.'); return; }
-    if (q.get('stripe') !== 'success' || !sid) return;
-    stripeCheckedRef.current = true;
-    void (async () => {
-      try {
-        const session = await sbEnsureSession(); if (!session) return;
-        const res = await fetch('/api/verify-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: sid }) });
-        const data = await res.json().catch(() => ({}));
-        window.history.replaceState({}, '', window.location.pathname);
-        if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
-        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
-        claimedStripeRef.current.add(sid);
-        const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
-        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
-      } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode]);
-  const pendingCheckedRef = useRef(false);
-  useEffect(() => {
-    if (!started || guestMode || pendingCheckedRef.current) return;
-    pendingCheckedRef.current = true;
-    void (async () => {
-      try {
-        const session = await sbEnsureSession(); if (!session) return;
-        const res = await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
-        if (!res.ok) return;
-        const data = await res.json().catch(() => ({}));
-        const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
-        let granted = 0;
-        for (const item of list) {
-          if (claimedStripeRef.current.has(item.sessionId)) continue;
-          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
-          const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
-          if (!offer) continue;
-          claimedStripeRef.current.add(item.sessionId);
-          grantOffer(offer, item.sessionId); granted++;
-        }
-        if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
-      } catch { /* webhook table not set up yet */ }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode]);
   function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
       setStoreMsg('Party is already at the demo maximum of 8 slots.');
@@ -3948,6 +4027,7 @@ export default function App() {
     }
     if (item.xpIncense) {
       changeInventory(itemId, -1);
+      trackDaily('itemUse');
       setXpBoostLeft((n) => n + 3);
       const msg = `🪔 XP Incense lit — the next ${xpBoostLeft + 3} XP awards are doubled!`;
       setStatus(msg); showNotice(msg);
@@ -3966,6 +4046,7 @@ export default function App() {
         : item.fullHeal ? maxHp(mon)
         : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
       changeInventory(itemId, -1);
+      trackDaily('itemUse');
       setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp } : m));
       const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
       setStatus(msg); showNotice(msg);
@@ -3976,8 +4057,10 @@ export default function App() {
       if (mon.level >= 100) return fail(`${name} is already level 100.`);
       const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
       const awarded = awardXp(mon, amount);
+      trackDaily('levelUp', awarded.mon.level - mon.level);
       const newParty = party.map((m, i) => i === index ? awarded.mon : m);
       changeInventory(itemId, -1);
+      trackDaily('itemUse');
       setParty(newParty);
       const msg = awarded.logs.join(' ');
       setStatus(msg); showNotice(msg);
@@ -3994,6 +4077,7 @@ export default function App() {
       if (!evo) return fail(`${name} has no further form to evolve into.`);
       if (evoQueue.some((j) => j.uid === mon.uid)) return fail(`${name} is already about to evolve!`);
       changeInventory(itemId, -1);
+      trackDaily('itemUse');
       setPickerItem(null);
       setPanel(null);
       setEvoQueue((q) => [...q, { uid: mon.uid, fromId, toId: evo.to, level: mon.level, fromStone: true }]);
@@ -4088,6 +4172,62 @@ export default function App() {
     },
   ];
 
+  /* ---------- Daily Quests + Achievements (derived for render) ---------- */
+  const todayKey = localDateKey();
+  const todaysDailyDefs = dailyQuestsForDate(todayKey);
+  const effectiveDaily = dailyQuests.date === todayKey ? dailyQuests : freshDaily(todayKey);
+  const shrinesDiscovered = SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length;
+  const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
+  const achievements = [
+    { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild monster', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
+    { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
+    { id: 'dex25', name: 'Dex Ranger', desc: 'Catch 25 species (Dex)', icon: '📚', current: dex.caught.length, target: 25, coins: 0, gems: 15 },
+    { id: 'dex40', name: 'Dex Master', desc: 'Catch 40 species (Dex)', icon: '👑', current: dex.caught.length, target: 40, coins: 0, gems: 40 },
+    { id: 'catches25', name: 'Seasoned Catcher', desc: 'Catch 25 monsters total', icon: '🎯', current: counters.catches, target: 25, coins: 800, gems: 0 },
+    { id: 'party6', name: 'Full Party', desc: 'Have 6 monsters in your party', icon: '🎒', current: party.length, target: 6, coins: 500, gems: 0 },
+    { id: 'firstEvo', name: 'First Evolution', desc: 'Evolve a monster', icon: '🦋', current: Math.max(counters.evolutions, dex.evolved.length), target: 1, coins: 400, gems: 0 },
+    { id: 'evo5', name: 'Evolution Expert', desc: 'Evolve 5 monsters', icon: '🌟', current: counters.evolutions, target: 5, coins: 0, gems: 15 },
+    { id: 'trainer1', name: 'Trainer Tamer', desc: 'Beat 1 route trainer', icon: '⚔️', current: trainersBeaten, target: 1, coins: 400, gems: 0 },
+    { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
+    { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 6 route trainers', icon: '🏅', current: trainersBeaten, target: 6, coins: 0, gems: 20 },
+    { id: 'badge', name: 'Sunpetal Champion', desc: 'Win the Sunpetal Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
+    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 7 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 7, coins: 0, gems: 15 },
+    { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
+    { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
+    { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
+    { id: 'legendary5', name: 'Legend Keeper', desc: 'Catch 5 legendary monsters', icon: '🌌', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 5, coins: 0, gems: 50 },
+    { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny monster', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
+    { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny monster', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
+    { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any monster', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
+    { id: 'level40', name: 'Vale Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
+    { id: 'coins10000', name: 'Coin Tycoon', desc: 'Earn 10,000 coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
+    { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
+    { id: 'heals10', name: 'Regular Patient', desc: 'Heal at a center 10 times', icon: '💖', current: counters.heals, target: 10, coins: 400, gems: 0 },
+  ].map((a) => ({ ...a, complete: a.current >= a.target, claimed: claimedAchievements.includes(a.id) }));
+  const bonusReady = todaysDailyDefs.every((d) => effectiveDaily.claimed.includes(d.id))
+    && !effectiveDaily.claimed.includes('bonusChest');
+  const claimableCount = todaysDailyDefs.filter((d) =>
+    (effectiveDaily.progress[d.id] || 0) >= d.target && !effectiveDaily.claimed.includes(d.id)).length
+    + (bonusReady ? 1 : 0)
+    + achievements.filter((a) => a.complete && !a.claimed).length;
+  const claimableAchievementIds = achievements.filter((a) => a.complete && !a.claimed).map((a) => a.id).join(',');
+  /* Toast only achievements newly crossed during play: the first
+     claimable set after login is recorded silently (badge shows count). */
+  useEffect(() => {
+    if (!started) { prevClaimableRef.current = null; return; }
+    const ids = claimableAchievementIds ? claimableAchievementIds.split(',') : [];
+    if (prevClaimableRef.current === null) { prevClaimableRef.current = new Set(ids); return; }
+    const fresh = ids.filter((id) => !prevClaimableRef.current!.has(id));
+    if (fresh.length) {
+      const a = achievements.find((x) => x.id === fresh[0]);
+      showQuestNotice(fresh.length === 1
+        ? `🏆 Achievement ready to claim: ${a?.name} (${rewardLabel({ coins: a?.coins, gems: a?.gems })}) — see the Awards tab!`
+        : `🏆 ${fresh.length} achievements ready to claim — see the Awards tab!`);
+    }
+    prevClaimableRef.current = new Set(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, claimableAchievementIds]);
+
   const filteredProfiles = profiles.filter((p) =>
     profileDisplayName(p).toLowerCase().includes(searchQuery.trim().toLowerCase()));
   const createNameError = newTrainerName ? validateTrainerName(newTrainerName, profiles) : '';
@@ -4108,26 +4248,21 @@ export default function App() {
             {loadingSave ? 'Connecting to Bramblevale...'
               : authFlow === 'create' ? 'Create your trainer account'
               : authFlow === 'starter' ? 'Choose your first partner'
-              : sbUser ? 'Your trainer' : 'Log in'}
+              : 'Trainer profiles'}
           </h1>
           {loadingSave ? (
             <div className="mmo-panel-solid anim-pop mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
               <Loader2 className="animate-spin text-[#7ec8f7]" size={38} />
-              <p className="font-black">Loading your account...</p>
+              <p className="font-black">Loading trainer profiles...</p>
             </div>
           ) : authFlow !== 'starter' ? (
             <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
               <section className="mmo-panel-solid px-5 py-5">
                 <p className="text-sm font-semibold leading-snug text-white/80">
-                  {sbUser
-                    ? `Signed in as ${sbUser.email || 'your account'}. Your trainer autosaves to the cloud, so you can play on any device.`
-                    : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
+                  Trainer profiles are saved slots on this shared game link — there is no password,
+                  so anyone with the link can open any profile. Your progress autosaves to the
+                  profile you log in with.
                 </p>
-                {sbUser && (
-                  <button type="button" className="btn btn-soft mt-3 !min-h-[38px] text-sm" onClick={() => void handleSignOutAccount()}>
-                    Sign out
-                  </button>
-                )}
                 {profilesError && (
                   <div className="mt-4 rounded-2xl border border-[#ffb199]/60 bg-[#e63b2e]/20 px-4 py-3">
                     <p className="wrap-anywhere text-sm font-bold text-[#ffd9d2]">{profilesError}</p>
@@ -4141,33 +4276,7 @@ export default function App() {
                     </div>
                   </div>
                 )}
-{!sbUser ? (
-                  <div className="mt-4">
-                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
-                    <input id="auth-email" type="email" value={authEmail} autoComplete="email"
-                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }}
-                      placeholder="you@example.com"
-                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
-                    <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
-                    <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
-                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && !authBusy) void handleAuth('login'); }}
-                      placeholder="At least 6 characters"
-                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
-                    {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleAuth('login')}>
-                        <Play size={18} /> {authBusy ? 'Please wait...' : 'Log in'}
-                      </button>
-                      <button type="button" className="btn btn-teal" disabled={authBusy} onClick={() => void handleAuth('signup')}>
-                        <UserPlus size={18} /> Create account
-                      </button>
-                      <button type="button" className="btn btn-soft" onClick={playGuest}>
-                        Play as guest (not saved)
-                      </button>
-                    </div>
-                  </div>
-                ) : authFlow === 'create' ? (
+                {authFlow === 'create' ? (
                   <div className="mt-4">
                     <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
                     <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
@@ -4176,7 +4285,7 @@ export default function App() {
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <p className="mt-1.5 text-[13px] font-bold text-white/65">
-                      3–16 characters: letters, numbers, underscores. This is your in-game trainer name.
+                      3–16 characters: letters, numbers, underscores. No password — pick a name, not a secret.
                     </p>
                     {(createNameError || status) && (
                       <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">
@@ -4192,7 +4301,7 @@ export default function App() {
                         <UserPlus size={18} /> Create account · choose starter
                       </button>
                       <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
-                        Back
+                        Back to profiles
                       </button>
                     </div>
                   </div>
@@ -4214,7 +4323,7 @@ export default function App() {
                         const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
                         const legends = legendaryCaughtCount(v);
                         return (
-                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                          <article key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
@@ -4236,12 +4345,12 @@ export default function App() {
                               </p>
                               <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
                             </div>
-                            <div className="col-span-2 flex gap-1.5">
-                              <button type="button" className="btn btn-primary !min-h-[42px] flex-1 !px-3.5" onClick={() => openProfile(profile)}>
-                                <Play size={16} /> {profile.id.startsWith('local:') ? 'Move to account & play' : 'Play'}
+                            <div className="flex shrink-0 flex-col gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] !px-3.5" onClick={() => openProfile(profile)}>
+                                <Play size={16} /> Log in
                               </button>
                               <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
-                                className="btn btn-soft !min-h-[42px] !px-3 text-sm"
+                                className="btn btn-soft !min-h-[36px] !px-3 text-sm"
                                 onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
                                 <Trash2 size={15} /> Delete
                               </button>
@@ -4251,7 +4360,7 @@ export default function App() {
                       })}
                       {profiles.length === 0 && !profilesError && (
                         <p className="py-3 text-center text-sm font-bold text-white/70">
-                          No trainer on this account yet — create one below. A save from this device will appear here to move into your account.
+                          No trainer profiles yet — create the first one below.
                         </p>
                       )}
                       {profiles.length > 0 && filteredProfiles.length === 0 && (
@@ -4261,11 +4370,9 @@ export default function App() {
                       )}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {!profiles.some((p) => !p.id.startsWith('local:')) && (
-                        <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
-                          <UserPlus size={18} /> New trainer
-                        </button>
-                      )}
+                      <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
+                        <UserPlus size={18} /> Create account / New trainer
+                      </button>
                       <button type="button" className="btn btn-soft" onClick={playGuest}>
                         <Play size={17} /> Play offline (not saved)
                       </button>
@@ -4543,10 +4650,10 @@ export default function App() {
             </div>
 
             {/* battle log */}
-            <div className="mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
+            <div className="mmo-panel absolute left-1/2 top-[7.5rem] z-20 w-[min(540px,94vw)] -translate-x-1/2 px-4 py-2 text-center sm:top-4" aria-live="polite">
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
-                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
+                <p key={i} className="wrap-anywhere text-[15px] font-bold leading-snug"
                   style={i === 0 && enemy.shiny
                     ? { color: '#ffd54d' }
                     : i === 0 && battle.rarity && battle.rarity !== 'base'
@@ -4682,6 +4789,13 @@ export default function App() {
           </div>
         )}
 
+        {/* quest / achievement banner (non-blocking, also in battle) */}
+        {questNotice && (
+          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute left-1/2 top-[7.5rem] z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8] sm:top-3" aria-live="polite">
+            {questNotice}
+          </p>
+        )}
+
         {/* ---------- HUD ---------- */}
         {!battle && (
           <>
@@ -4735,9 +4849,9 @@ export default function App() {
                   </span>
                 </p>
                 <button type="button" onClick={() => openStore()}
-                  aria-label="Open gem store"
+                  aria-label="Open demo gem store preview"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">DEMO</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
@@ -4770,23 +4884,114 @@ export default function App() {
 
             {/* quest tracker */}
             {questOpen && (
-              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-48 px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-56" aria-label="Quests">
+              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-[13.75rem] max-w-[calc(100vw-1rem)] px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-64" aria-label="Quests">
                 <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em] text-[#ffd54d]">
                   <ScrollText size={13} /> QUESTS
+                  {claimableCount > 0 && (
+                    <span className="ml-auto rounded-full border border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-2 py-px text-[10px] font-black tracking-normal text-white shadow-[0_0_10px_rgba(255,106,77,.8)]">
+                      {claimableCount} to claim!
+                    </span>
+                  )}
                 </p>
-                <ul className="mt-1.5 grid gap-1.5">
-                  {objectives.map((o) => (
-                    <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
-                      {o.done
-                        ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
-                        : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
-                      <span className="min-w-0">
-                        <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
-                        <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
-                      </span>
-                    </li>
+                <div className="mt-2 flex gap-1" role="tablist" aria-label="Quest tracker tabs">
+                  {([['quests', 'Quests'], ['daily', 'Daily'], ['awards', 'Awards']] as const).map(([tab, label]) => (
+                    <button key={tab} type="button" role="tab" aria-selected={questTab === tab}
+                      onClick={() => setQuestTab(tab)}
+                      className={`flex-1 rounded-lg border px-1 py-1.5 text-[12px] font-black transition active:scale-95 ${
+                        questTab === tab
+                          ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]'
+                          : 'border-white/25 bg-white/10 text-white/75 hover:brightness-150'}`}>
+                      {label}
+                    </button>
                   ))}
-                </ul>
+                </div>
+                {questTab === 'quests' && (
+                  <ul className="mt-2 grid gap-1.5">
+                    {objectives.map((o) => (
+                      <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
+                        {o.done
+                          ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
+                          : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
+                        <span className="min-w-0">
+                          <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
+                          <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {questTab === 'daily' && (
+                  <div className="mt-2 grid gap-2">
+                    {todaysDailyDefs.map((d) => {
+                      const cur = Math.min(d.target, effectiveDaily.progress[d.id] || 0);
+                      const claimed = effectiveDaily.claimed.includes(d.id);
+                      const done = cur >= d.target;
+                      return (
+                        <div key={d.id} className={`rounded-xl border px-2.5 py-2 ${claimed ? 'border-white/15 bg-white/5 opacity-70' : done ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
+                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
+                            <span aria-hidden="true">{d.icon}</span> {d.label}
+                          </p>
+                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${cur} of ${d.target}`}>
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#57c84c] to-[#a5f29b]" style={{ width: `${(cur / d.target) * 100}%` }} />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{cur}/{d.target}</span>
+                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(d)}</span>
+                            {claimed
+                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                              : done
+                                ? <button type="button" onClick={() => claimDaily(d.id)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
+                                : <span className="ml-auto text-[11px] font-black text-white/50">In progress</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className={`rounded-xl border px-2.5 py-2 ${effectiveDaily.claimed.includes('bonusChest') ? 'border-white/15 bg-white/5 opacity-70' : bonusReady ? 'border-[#ffd54d] bg-[#f5b921]/20 shadow-[0_0_12px_rgba(255,213,77,.45)]' : 'border-dashed border-white/30 bg-white/5'}`}>
+                      <p className="text-[13px] font-black leading-tight">🎁 Bonus chest <span className="text-[#ffd54d]">💎 25</span></p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-white/65">Claim all 3 daily quests</span>
+                        {effectiveDaily.claimed.includes('bonusChest')
+                          ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                          : bonusReady
+                            ? <button type="button" onClick={claimDailyBonus} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim chest</button>
+                            : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-bold leading-snug text-white/60">
+                      Resets at midnight (your local time). Same 3 quests for every trainer today.
+                      {guestMode ? ' Guest mode: progress is not saved.' : ''}
+                    </p>
+                  </div>
+                )}
+                {questTab === 'awards' && (
+                  <div className="mt-2 grid max-h-[46dvh] gap-2 overflow-y-auto pr-1">
+                    {guestMode && (
+                      <p className="text-[11px] font-bold leading-snug text-[#ffb199]">Guest mode: achievement progress is not saved.</p>
+                    )}
+                    {[...achievements]
+                      .sort((a, b) => (a.claimed ? 2 : a.complete ? 0 : 1) - (b.claimed ? 2 : b.complete ? 0 : 1))
+                      .map((a) => (
+                        <div key={a.id} className={`rounded-xl border px-2.5 py-2 ${a.claimed ? 'border-white/15 bg-white/5 opacity-70' : a.complete ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
+                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
+                            <span aria-hidden="true">{a.complete || a.claimed ? a.icon : '🔒'}</span> {a.name}
+                          </p>
+                          <p className="wrap-anywhere text-[11px] font-bold leading-snug text-white/65">{a.desc}</p>
+                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${Math.min(a.current, a.target)} of ${a.target}`}>
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#f5b921] to-[#ffe082]" style={{ width: `${Math.min(100, (a.current / a.target) * 100)}%` }} />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{Math.min(a.current, a.target).toLocaleString()}/{a.target.toLocaleString()}</span>
+                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(a)}</span>
+                            {a.claimed
+                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                              : a.complete
+                                ? <button type="button" onClick={() => claimAchievement(a.id, a.name, a.coins, a.gems, a.complete)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
+                                : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
               </aside>
             )}
 
@@ -4801,7 +5006,7 @@ export default function App() {
             )}
 
             {/* interact prompt */}
-            {prompt && !dialogue && !nearbyTrainerId && (
+            {prompt && !dialogue && (
               <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
@@ -4815,21 +5020,6 @@ export default function App() {
                 {notice}
               </p>
             )}
-
-            {/* nearby trainer prompt (non-blocking) */}
-            {nearbyTrainerId && !dialogue && !panel && !storeOpen && !shrinePopup && (() => {
-              const npc = NPCS.find((n) => n.id === nearbyTrainerId);
-              if (!npc || flags[`trainer_${npc.id}`]) return null;
-              return (
-                <div className="anim-pop absolute inset-x-0 bottom-[11rem] z-30 mx-auto w-max max-w-[92vw] sm:bottom-48">
-                  <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
-                    onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
-                    <Swords size={18} /> Battle {npc.name}
-                  </button>
-                  <p className="mt-1 text-center text-xs font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">or just walk away</p>
-                </div>
-              );
-            })()}
 
             {/* dialogue */}
             {dialogue && (
@@ -4986,8 +5176,13 @@ export default function App() {
               <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
                 <Save size={20} />
               </button>
-              <button type="button" className="menu-btn" aria-label="Toggle quest tracker" title="Quests" onClick={() => setQuestOpen((o) => !o)}>
+              <button type="button" className="menu-btn relative" aria-label={claimableCount > 0 ? `Toggle quest tracker, ${claimableCount} rewards to claim` : 'Toggle quest tracker'} title="Quests" onClick={() => setQuestOpen((o) => !o)}>
                 <ScrollText size={20} />
+                {claimableCount > 0 && (
+                  <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-1 text-[11px] font-black leading-none text-white shadow-[0_0_10px_rgba(255,106,77,.85)]">
+                    {claimableCount}
+                  </span>
+                )}
               </button>
               <button type="button" className="menu-btn" aria-label="Toggle chat" title="Chat" onClick={() => setChatOpen((o) => !o)}>
                 <MessageCircle size={20} />
@@ -5093,7 +5288,7 @@ export default function App() {
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">DEMO / PREVIEW</span>
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
@@ -5103,7 +5298,8 @@ export default function App() {
                     </button>
                   </div>
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
-                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
+                    DEMO / PREVIEW — no real money. Nothing here can be bought for real;
+                    checkout is a mock screen and never asks for card details.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
                     {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
@@ -5144,8 +5340,8 @@ export default function App() {
                           <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                             aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
-                            onClick={() => void startStripeCheckout(bundle)}>
-                            {bundle.price}
+                            onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
+                            {bundle.price} · Demo
                           </button>
                         </div>
                       ))}
@@ -5282,8 +5478,8 @@ export default function App() {
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button type="button" className="btn btn-gold !min-h-[42px]"
                                 aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
-                                onClick={() => void startStripeCheckout(offer)}>
-                                {offer.price}
+                                onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
+                                {offer.price} · Demo
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
@@ -5429,16 +5625,16 @@ export default function App() {
                           onClick={() => setCheckout({ ...checkout, method })}>
                           <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
                           {method}
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">NOT REAL</span>
                         </button>
                       ))}
                     </div>
                     <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
                       <span>Total due today</span>
-                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
+                      <span className="text-[#7ee2c0]">£0.00 real · {checkout.offer.price} pretend</span>
                     </div>
                     <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
-                      Pay {checkout.offer.price} with Stripe (test)
+                      Pay {checkout.offer.price} (Demo)
                     </button>
                     <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
                       Cancel
@@ -5448,7 +5644,7 @@ export default function App() {
                 {checkout.stage === 'processing' && (
                   <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
                     <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
-                    <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
+                    <p className="font-display text-lg font-bold">Pretending to process…</p>
                     <p className="text-sm font-semibold text-white/70">
                       Talking to absolutely no payment provider. No money is moving.
                     </p>
@@ -5861,6 +6057,7 @@ export default function App() {
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
+                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
                     <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>

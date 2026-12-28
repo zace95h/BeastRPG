@@ -4,6 +4,7 @@
 @tailwind utilities;
 
 :root {
+  --safe-area-inset-top: 0px;
   --bg: #79c7ee;
   --surface: #fffaf0;
   --surface-2: #f7ecd2;

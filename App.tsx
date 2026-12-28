@@ -432,6 +432,21 @@ function zoneAt(x: number, y: number): string {
   return 'Bramblevale Town';
 }
 const ALL_ZONES = ['Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
+/* Day/night + weather: weather rotates every 3 game hours on a fixed
+   daily pattern (1 game minute = 1 real second, full day = 24 min).
+   Night is 18:00-06:00. Both change wild spawn pools. */
+type Weather = 'Sunny' | 'Rain' | 'Storm' | 'Fog' | 'Snow';
+const WEATHER_PATTERN: Weather[] = ['Fog', 'Sunny', 'Sunny', 'Rain', 'Sunny', 'Storm', 'Snow', 'Rain'];
+const weatherAtMinute = (min: number): Weather => WEATHER_PATTERN[Math.floor(((min % 1440) + 1440) % 1440 / 180)];
+const isNightMinute = (min: number) => { const h = Math.floor(min / 60) % 24; return h >= 18 || h < 6; };
+const WEATHER_ICON: Record<Weather, string> = { Sunny: '☀️', Rain: '🌧️', Storm: '⛈️', Fog: '🌫️', Snow: '❄️' };
+const NIGHT_POOL = ['astrhoot', 'noctivane', 'caphopper'];
+const WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
+  Rain: ['lagoonix', 'shellume', 'chillipen'],
+  Storm: ['nimbwool', 'astrhoot', 'noctivane'],
+  Fog: ['astrhoot', 'noctivane', 'petalume'],
+  Snow: ['chillipen', 'crystafawn', 'shellume'],
+};
 const ZONE_FLAG: Record<string, string> = {
   'Bramblevale Town': 'visited_town',
   'Sunpetal Route': 'visited_route',
@@ -2180,6 +2195,17 @@ export default function App() {
       startEncounter(shrine.speciesId, shrine.level, 'legendary', zone);
       return;
     }
+    /* Day/night + weather spawns: at night Shade types prowl; rain draws
+       Splash types out, storms stir Spark types, fog and snow bring their
+       own visitors. Special pool takes 35% of encounters when active. */
+    const nowMin = clockMinRef.current;
+    const weather = weatherAtMinute(nowMin);
+    const specialPool = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
+    if (specialPool && Math.random() < 0.35) {
+      const speciesId = pick(specialPool);
+      startEncounter(speciesId, randLevel([table.min + 1, table.max + 2]), 'base', zone);
+      return;
+    }
     const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
     const entries = eligibleSpawnWeights(zone);
     const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
@@ -2642,7 +2668,7 @@ export default function App() {
     const zone = zoneAt(posRef.current.x, posRef.current.y);
     setTimeout(() => {
       setDialogue(null);
-      const biteChance = useBait ? 1 : 0.78;
+      const biteChance = useBait ? 1 : weatherAtMinute(clockMinRef.current) === 'Rain' ? 0.95 : 0.78;
       if (Math.random() > biteChance) { showNotice('🎣 Not even a nibble... cast again!'); return; }
       trackDaily('fish'); bumpCounters({ fish: 1 });
       const rareMult = useBait ? 2 : 1;
@@ -4770,7 +4796,7 @@ export default function App() {
                   <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
                   <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
                   <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
-                  <li>Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
+                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
                   <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 75 (~50%), Stage 2 50 (~33%), Final form 25 (~17%) where each stage is eligible.</li>
@@ -4804,6 +4830,17 @@ export default function App() {
               }} />
           </>
         )}
+
+{!battle && (() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins);
+          if (w === 'Sunny') return null;
+          const bg = w === 'Rain' || w === 'Storm'
+            ? 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,220,255,.35) 18px 20px, transparent 20px 36px)'
+            : w === 'Snow'
+            ? 'radial-gradient(circle, rgba(255,255,255,.85) 1.5px, transparent 2.5px)'
+            : 'linear-gradient(180deg, rgba(230,238,245,.38), rgba(230,238,245,.18))';
+          return <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
+            style={{ background: bg, backgroundSize: w === 'Snow' ? '90px 90px' : undefined, opacity: w === 'Storm' ? 0.9 : 0.65 }} />;
+        })()}
 
         {/* ---------- battle scene ---------- */}
         {battle && enemy && activeMon && (
@@ -5141,7 +5178,9 @@ export default function App() {
               </div>
               <div className="mmo-panel mt-1.5 px-2.5 py-1 text-center">
                 <p className="font-display text-[13px] font-bold leading-tight">{location}</p>
-                <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{clock}</p>
+                {(() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins); return (
+                  <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{isNightMinute(mins) ? '🌙' : '☀️'} {clock} · {WEATHER_ICON[w]} {w}</p>
+                ); })()}
               </div>
             </div>
 

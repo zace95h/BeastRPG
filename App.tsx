@@ -2279,6 +2279,8 @@ export default function App() {
       if (d <= max && (!best || d < best.d)) best = { ...it, d };
     };
     for (const npc of NPCS) {
+      /* Unbeaten trainers use the Battle button only, no Talk prompt on top of it. */
+      if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) continue;
       consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
         key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
       });
@@ -4623,7 +4625,7 @@ export default function App() {
             )}
 
             {/* interact prompt */}
-            {prompt && !dialogue && (
+            {prompt && !dialogue && !nearbyTrainerId && (
               <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">

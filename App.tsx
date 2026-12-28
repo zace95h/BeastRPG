@@ -3775,6 +3775,7 @@ export default function App() {
   }
   function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
   const stripeCheckedRef = useRef(false);
+  const claimedStripeRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!started || guestMode || stripeCheckedRef.current) return;
     const q = new URLSearchParams(window.location.search);
@@ -3789,10 +3790,36 @@ export default function App() {
         const data = await res.json().catch(() => ({}));
         window.history.replaceState({}, '', window.location.pathname);
         if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
-        if (purchaseHistory.some((p) => p.id === sid)) { showNotice('That purchase was already added to your account.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
+        claimedStripeRef.current.add(sid);
         const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
         if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
       } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+  const pendingCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!started || guestMode || pendingCheckedRef.current) return;
+    pendingCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
+        let granted = 0;
+        for (const item of list) {
+          if (claimedStripeRef.current.has(item.sessionId)) continue;
+          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
+          const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
+          if (!offer) continue;
+          claimedStripeRef.current.add(item.sessionId);
+          grantOffer(offer, item.sessionId); granted++;
+        }
+        if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
+      } catch { /* webhook table not set up yet */ }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, guestMode]);
@@ -4708,9 +4735,9 @@ export default function App() {
                   </span>
                 </p>
                 <button type="button" onClick={() => openStore()}
-                  aria-label="Open demo gem store preview"
+                  aria-label="Open gem store"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">DEMO</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">

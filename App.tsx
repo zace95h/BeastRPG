@@ -271,12 +271,13 @@ const ppMax = (moveId: string) => (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId
 
 /* ---------------- items / shop catalog ---------------- */
 
-type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts';
+type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts' | 'tools';
 const ITEM_CATEGORIES: { id: ItemCategory; label: string }[] = [
   { id: 'balls', label: 'Balls' },
   { id: 'healing', label: 'Healing' },
   { id: 'battle', label: 'Battle' },
   { id: 'boosts', label: 'Evolution/Boosts' },
+  { id: 'tools', label: 'Tools' },
 ];
 type ItemDef = {
   id: string; name: string; cat: ItemCategory; price: number; emoji: string; color: string;
@@ -284,7 +285,7 @@ type ItemDef = {
   ballMult?: number; typeBoost?: string; guaranteed?: boolean;
   heal?: number; revive?: boolean; fullHeal?: boolean; cure?: boolean;
   boostStat?: 'atk' | 'def' | 'spd' | 'acc'; ppRestore?: boolean; escape?: boolean;
-  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean;
+  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean; keyItem?: boolean; bait?: boolean;
 };
 const ITEMS: Record<string, ItemDef> = {
   valeBall: { id: 'valeBall', name: 'Vale Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
@@ -310,6 +311,8 @@ const ITEMS: Record<string, ItemDef> = {
   levelBonbon: { id: 'levelBonbon', name: 'Level-Up Bonbon', cat: 'boosts', price: 2500, emoji: '🍭', color: '#b388eb', levelUp: true, desc: 'A rare bonbon that raises one monster by a whole level.' },
   valeStone: { id: 'valeStone', name: 'Vale Evolution Stone', cat: 'boosts', price: 3000, emoji: '💎', color: '#3fa7e8', evoStone: true, desc: 'Triggers evolution right away for a monster that still has a form to grow into — no level needed. Refunded if you cancel the evolution.' },
   xpIncense: { id: 'xpIncense', name: 'XP Incense', cat: 'boosts', price: 700, emoji: '🪔', color: '#e89b0c', xpIncense: true, desc: 'Light it to double the next 3 XP awards your party earns in battle.' },
+  valeRod: { id: 'valeRod', name: 'Vale Fishing Rod', cat: 'tools', price: 500, emoji: '🎣', color: '#2e86c9', keyItem: true, sellable: false, desc: 'Key item. Stand by any water — Mirror Lake, the river — and press E to cast. Splash monsters you cannot find in grass bite here!' },
+  sweetBait: { id: 'sweetBait', name: 'Sweet Bait', cat: 'tools', price: 60, emoji: '🪱', color: '#c9577b', bait: true, desc: 'Used automatically when fishing: guarantees a bite and doubles the chance of a rare catch. One per cast.' },
 };
 const ITEM_LIST = Object.values(ITEMS);
 const sellPriceOf = (item: ItemDef) => Math.floor(item.price / 2);
@@ -391,7 +394,7 @@ const SIGNS: Record<string, string> = {
   '18,46': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. Sunpetal Route east, Whisperwood Forest north.',
   '25,46': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
   '12,18': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
-  '34,18': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Legend says a deep-sea leviathan, Pelagorath, rarely surfaces in the shore reeds.',
+  '34,18': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
   '61,18': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
   '67,27': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
   '80,14': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
@@ -703,7 +706,7 @@ const NPCS: Npc[] = [
   { id: 'fern', name: 'Ranger Fern', x: 21.5, y: 19.5, color: '#2f7a3d', hair: '#1f4a26', kind: 'trainer', lines: ['Whisperwood tests every traveler. Show me you belong among these trees!'] },
   { id: 'sable', name: 'Trainer Sable', x: 16.5, y: 27.5, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
   { id: 'marina', name: 'Trainer Marina', x: 33.5, y: 25.5, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
-  { id: 'fisher', name: 'Fisher Aldo', x: 61.5, y: 21.5, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Pebblebrook Village is just east — heal up there before the hills.'] },
+  { id: 'fisher', name: 'Fisher Aldo', x: 61.5, y: 21.5, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Buy a Vale Fishing Rod at the shop, stand by the water and press E to cast — Tidellume and Lagoonaga bite here, and something huge stirs in the deep... Sweet Bait guarantees a bite!'] },
   { id: 'noor', name: 'Noor', x: 66.5, y: 28.5, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
   { id: 'boulder', name: 'Trainer Boulder', x: 78.5, y: 46.5, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
   { id: 'miner', name: 'Miner Gus', x: 86.5, y: 49.5, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
@@ -975,11 +978,11 @@ type DailyQuestDef = { id: string; label: string; event: string; target: number;
 type DailyQuestState = { date: string; progress: Record<string, number>; claimed: string[]; zonesVisited: string[] };
 type LifetimeCounters = {
   catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
-  shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number;
+  shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number; fish: number;
 };
 const emptyCounters = (): LifetimeCounters => ({
   catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
-  shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0,
+  shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0, fish: 0,
 });
 function localDateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1010,6 +1013,7 @@ const DAILY_POOL: DailyQuestDef[] = [
   { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
   { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
   { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
+  { id: 'fish2', label: 'Hook 2 monsters while fishing', event: 'fish', target: 2, coins: 450, icon: '🎣' },
   { id: 'catch5', label: 'Catch 5 wild monsters', event: 'catch', target: 5, gems: 10, icon: '✨' },
 ];
 function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
@@ -1536,6 +1540,7 @@ export default function App() {
         dexState.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length),
       coinsEarned: Math.max(num(stored.coinsEarned), derivedCoins),
       zonesVisited: Math.max(num(stored.zonesVisited), zonesVisitedCount(loadedFlags)),
+      fish: num((stored as Partial<LifetimeCounters>).fish),
     };
   }
   /* Fake players react in chat when a legendary is met or caught. */
@@ -2619,6 +2624,44 @@ export default function App() {
     }
   }
   type Interactable = { key: string; label: string; run: () => void };
+  function nearWater(): boolean {
+    const p = posRef.current;
+    for (let ty = Math.floor(p.y) - 2; ty <= Math.floor(p.y) + 2; ty++)
+      for (let tx = Math.floor(p.x) - 2; tx <= Math.floor(p.x) + 2; tx++)
+        if (tileAt(tx, ty) === 'W' && Math.hypot(p.x - (tx + 0.5), p.y - (ty + 0.5)) <= 2.2) return true;
+    return false;
+  }
+  function goFishing() {
+    if (!(inventory.valeRod > 0)) {
+      setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Vale Fishing Rod for 500 coins — Fisher Aldo swears by it!' });
+      return;
+    }
+    const useBait = inventory.sweetBait > 0;
+    if (useBait) changeInventory('sweetBait', -1);
+    setDialogue({ name: '🎣 Fishing', text: useBait ? 'You bait the hook with Sweet Bait and cast... plip. Something is circling!' : 'You cast your line... plip. The bobber drifts on the ripples.' });
+    const zone = zoneAt(posRef.current.x, posRef.current.y);
+    setTimeout(() => {
+      setDialogue(null);
+      const biteChance = useBait ? 1 : 0.78;
+      if (Math.random() > biteChance) { showNotice('🎣 Not even a nibble... cast again!'); return; }
+      trackDaily('fish'); bumpCounters({ fish: 1 });
+      const rareMult = useBait ? 2 : 1;
+      const roll = Math.random();
+      if (zone === 'Mirror Lake' && roll < 0.01 * rareMult && !flags.legend_caught_pelagorath) {
+        startEncounter('pelagorath', 50, 'legendary', zone); return;
+      }
+      const pools: Record<string, { common: string[]; rare: string[]; min: number; max: number }> = {
+        'Mirror Lake': { common: ['shellume', 'lagoonix', 'chillipen'], rare: ['tidellume', 'lagoonaga'], min: 10, max: 16 },
+        'Sunpetal Route': { common: ['lagoonix', 'shellume'], rare: ['tidellume'], min: 7, max: 12 },
+        'Pebblebrook Village': { common: ['lagoonix', 'shellume', 'chillipen'], rare: ['lagoonaga'], min: 12, max: 18 },
+      };
+      const pool = pools[zone] || pools['Sunpetal Route'];
+      const isRare = Math.random() < 0.18 * rareMult;
+      const speciesId = pick(isRare ? pool.rare : pool.common);
+      const level = randLevel([pool.min, pool.max]) + (isRare ? 4 : 0);
+      startEncounter(speciesId, level, isRare ? 'stage2' : 'base', zone);
+    }, 1300);
+  }
   function findInteractable(): Interactable | null {
     const p = posRef.current;
     let best: (Interactable & { d: number }) | null = null;
@@ -2649,6 +2692,9 @@ export default function App() {
           : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Examine ancient shrine',
         run: () => openShrine(shrine),
       });
+    }
+    if (nearWater()) {
+      consider(0.4, 1, { key: 'fish', label: inventory.valeRod > 0 ? '🎣 Fish here' : '🎣 Fish (need a rod)', run: goFishing });
     }
     for (const [k, text] of Object.entries(SIGNS)) {
       const [sx, sy] = k.split(',').map(Number);
@@ -4384,6 +4430,8 @@ export default function App() {
     { id: 'level40', name: 'Vale Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
     { id: 'coins10000', name: 'Coin Tycoon', desc: 'Earn 10,000 coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
     { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
+    { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
+    { id: 'fish25', name: 'Master Angler', desc: 'Hook 25 monsters while fishing', icon: '🐟', current: counters.fish || 0, target: 25, coins: 0, gems: 20 },
     { id: 'heals10', name: 'Regular Patient', desc: 'Heal at a center 10 times', icon: '💖', current: counters.heals, target: 10, coins: 400, gems: 0 },
   ].map((a) => ({ ...a, complete: a.current >= a.target, claimed: claimedAchievements.includes(a.id) }));
   const bonusReady = todaysDailyDefs.every((d) => effectiveDaily.claimed.includes(d.id))
@@ -6023,7 +6071,7 @@ export default function App() {
                       return (
                         <div key={cat.id} className="mt-4">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
-                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : '💎'} {cat.label}
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : '💎'} {cat.label}
                           </h3>
                           {owned.length === 0 ? (
                             <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
@@ -6048,7 +6096,7 @@ export default function App() {
                                       </button>
                                     ) : (
                                       <span className="shrink-0 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-white/65">
-                                        {item.cat === 'balls' ? 'Throw in battle' : 'Battle only'}
+                                        {item.cat === 'balls' ? 'Throw in battle' : item.cat === 'tools' ? 'Use by water' : 'Battle only'}
                                       </span>
                                     )}
                                   </div>

@@ -3736,13 +3736,13 @@ export default function App() {
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
-  function recordPurchase(label: string, price: string) {
+  function recordPurchase(label: string, price: string, id?: string) {
     setPurchaseHistory((h) => [{
-      id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: id || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(), label, price,
     }, ...h].slice(0, 30));
   }
-  function grantOffer(offer: CheckoutOffer) {
+  function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
     if (offer.gems) setGems((g) => g + (offer.gems || 0));
     if (offer.id === 'starterPack') {
       setGems((g) => g + 300);
@@ -3756,18 +3756,46 @@ export default function App() {
         lastClaimDay: p.lastClaimDay,
       }));
     }
-    recordPurchase(offer.label, `${offer.price} (demo)`);
+    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
   }
-  function payDemo() {
+  async function payDemo() {
     if (!checkout || checkout.stage !== 'pay') return;
     const offer = checkout.offer;
+    const session = await sbEnsureSession();
+    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); return; }
     setCheckout({ ...checkout, stage: 'processing' });
-    setTimeout(() => {
-      grantOffer(offer);
-      setCheckout((c) => (c && c.offer.id === offer.id ? { ...c, stage: 'success' } : c));
-      scheduleSaveSoon();
-    }, 1400);
+    try {
+      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is not set up yet.');
+      window.location.href = data.url;
+    } catch (e: any) {
+      setCheckout(null);
+      setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
+    }
   }
+  const stripeCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!started || guestMode || stripeCheckedRef.current) return;
+    const q = new URLSearchParams(window.location.search);
+    const sid = q.get('session_id');
+    if (q.get('stripe') === 'cancelled') { window.history.replaceState({}, '', window.location.pathname); showNotice('Checkout cancelled — nothing was charged.'); return; }
+    if (q.get('stripe') !== 'success' || !sid) return;
+    stripeCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/verify-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: sid }) });
+        const data = await res.json().catch(() => ({}));
+        window.history.replaceState({}, '', window.location.pathname);
+        if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid)) { showNotice('That purchase was already added to your account.'); return; }
+        const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
+        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
+      } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
   function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
       setStoreMsg('Party is already at the demo maximum of 8 slots.');
@@ -4159,7 +4187,7 @@ export default function App() {
                         const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
                         const legends = legendaryCaughtCount(v);
                         return (
-                          <article key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
@@ -4181,12 +4209,12 @@ export default function App() {
                               </p>
                               <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
                             </div>
-                            <div className="flex shrink-0 flex-col gap-1.5">
-                              <button type="button" className="btn btn-primary !min-h-[42px] !px-3.5" onClick={() => openProfile(profile)}>
+                            <div className="col-span-2 flex gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] flex-1 !px-3.5" onClick={() => openProfile(profile)}>
                                 <Play size={16} /> {profile.id.startsWith('local:') ? 'Move to account & play' : 'Play'}
                               </button>
                               <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
-                                className="btn btn-soft !min-h-[36px] !px-3 text-sm"
+                                className="btn btn-soft !min-h-[42px] !px-3 text-sm"
                                 onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
                                 <Trash2 size={15} /> Delete
                               </button>
@@ -5038,7 +5066,7 @@ export default function App() {
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">DEMO / PREVIEW</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
@@ -5048,8 +5076,7 @@ export default function App() {
                     </button>
                   </div>
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
-                    DEMO / PREVIEW — no real money. Nothing here can be bought for real;
-                    checkout is a mock screen and never asks for card details.
+                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
                     {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
@@ -5091,7 +5118,7 @@ export default function App() {
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                             aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
                             onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
-                            {bundle.price} · Demo
+                            {bundle.price}
                           </button>
                         </div>
                       ))}
@@ -5229,7 +5256,7 @@ export default function App() {
                               <button type="button" className="btn btn-gold !min-h-[42px]"
                                 aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
                                 onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
-                                {offer.price} · Demo
+                                {offer.price}
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
@@ -5375,16 +5402,16 @@ export default function App() {
                           onClick={() => setCheckout({ ...checkout, method })}>
                           <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
                           {method}
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">NOT REAL</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
                         </button>
                       ))}
                     </div>
                     <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
                       <span>Total due today</span>
-                      <span className="text-[#7ee2c0]">£0.00 real · {checkout.offer.price} pretend</span>
+                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
                     </div>
                     <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
-                      Pay {checkout.offer.price} (Demo)
+                      Pay {checkout.offer.price} with Stripe (test)
                     </button>
                     <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
                       Cancel
@@ -5394,7 +5421,7 @@ export default function App() {
                 {checkout.stage === 'processing' && (
                   <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
                     <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
-                    <p className="font-display text-lg font-bold">Pretending to process…</p>
+                    <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
                     <p className="text-sm font-semibold text-white/70">
                       Talking to absolutely no payment provider. No money is moving.
                     </p>

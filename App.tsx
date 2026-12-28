@@ -1,0 +1,5692 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Backpack, BookOpen, CheckCircle2,
+  Circle, CircleDot, Coins, FlaskConical, Heart, HelpCircle, Loader2, LogOut, Map as MapIcon,
+  MessageCircle, Minus, PawPrint, Play, Plus, RefreshCw, Save, ScrollText, Search, Send, Sparkles,
+  Store, Swords, Trash2, Trophy, UserPlus, X,
+} from 'lucide-react';
+import sheet1Url from './725bb0bd767d8cc8-monsters_sheet1_cutout.png';
+import sheet2Url from './c388e1ab23924420-monsters_sheet2_cutout.png';
+import sheet3Url from './fd49ecec12868558-monsters_sheet3_cutout.png';
+import sheet4Url from './08e40b85e139f512-monsters_sheet4_cutout.png';
+import evoSheet1Url from './5b50237f897535c4-evo_sheet1_cutout.png';
+import evoSheet2Url from './4c8a9f2da4163c5a-evo_sheet2_cutout.png';
+import evoSheet3Url from './4767f8b450e23a6e-evo_sheet3_cutout.png';
+import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
+import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
+import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
+import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
+
+/* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
+   sheet + quadrant (col,row); DOM sprites slice via background-position and
+   canvas sprites via drawImage source-rect = that quarter of the sheet.
+   Sheet 1 bottom-right quadrant is deliberately never referenced.
+   All 11 compressed sheets are bundled, so every species — base forms
+   (sheets 0-3), evolved and final forms plus Solarix/Pelagorath
+   (sheets 4-8), and the shrine legendaries (sheets 9-10) — renders its
+   real sprite. The SVG creature is only a loading/error fallback. */
+const SHEETS = [
+  sheet1Url, sheet2Url, sheet3Url, sheet4Url,
+  evoSheet1Url, evoSheet2Url, evoSheet3Url, evoSheet4Url, evoSheet5Url,
+  legendarySheet1Url, legendarySheet2Url,
+];
+const SPRITE_IMGS: (HTMLImageElement | null)[] = [null, null, null, null, null, null, null, null, null, null, null];
+function preloadSprites(onReady?: () => void) {
+  SHEETS.forEach((url, i) => {
+    if (!url) return;
+    if (SPRITE_IMGS[i]) { if (SPRITE_IMGS[i]!.complete && onReady) onReady(); return; }
+    const img = new Image();
+    img.onload = () => { if (onReady) onReady(); };
+    img.src = url;
+    SPRITE_IMGS[i] = img;
+  });
+}
+
+/* ---------------- data ---------------- */
+
+type MoveDef = { name: string; type: string; power: number; acc: number; fx?: string };
+const MOVES: Record<string, MoveDef> = {
+  tackle: { name: 'Tackle', type: 'Plain', power: 38, acc: 100 },
+  quickjab: { name: 'Quick Jab', type: 'Plain', power: 34, acc: 100 },
+  ember: { name: 'Ember Puff', type: 'Ember', power: 46, acc: 95 },
+  flamefang: { name: 'Flame Fang', type: 'Ember', power: 58, acc: 90 },
+  vine: { name: 'Vine Snap', type: 'Leaf', power: 46, acc: 95 },
+  spore: { name: 'Spore Burst', type: 'Leaf', power: 56, acc: 88 },
+  bubble: { name: 'Bubble Jet', type: 'Splash', power: 46, acc: 95 },
+  tide: { name: 'Tide Slap', type: 'Splash', power: 58, acc: 90 },
+  zap: { name: 'Static Zap', type: 'Spark', power: 46, acc: 95 },
+  voltbite: { name: 'Volt Bite', type: 'Spark', power: 58, acc: 90 },
+  pebble: { name: 'Pebble Toss', type: 'Stone', power: 48, acc: 92 },
+  rockroll: { name: 'Rock Roll', type: 'Stone', power: 60, acc: 86 },
+  gust: { name: 'Gust Wing', type: 'Gale', power: 46, acc: 95 },
+  cyclone: { name: 'Cyclone Spin', type: 'Gale', power: 58, acc: 88 },
+  shade: { name: 'Shade Nip', type: 'Shade', power: 50, acc: 94 },
+  umbral: { name: 'Umbral Claw', type: 'Shade', power: 60, acc: 88 },
+  frost: { name: 'Frost Breath', type: 'Frost', power: 48, acc: 94 },
+  icicle: { name: 'Icicle Jab', type: 'Frost', power: 60, acc: 88 },
+  coral: { name: 'Coral Spike', type: 'Splash', power: 54, acc: 92 },
+  thorn: { name: 'Thorn Rush', type: 'Leaf', power: 56, acc: 90 },
+  fernlash: { name: 'Fern Lash', type: 'Leaf', power: 54, acc: 92 },
+  hootgust: { name: 'Hoot Gust', type: 'Gale', power: 54, acc: 92 },
+  mudsplash: { name: 'Mud Splash', type: 'Splash', power: 52, acc: 94 },
+  reeddart: { name: 'Reed Dart', type: 'Gale', power: 52, acc: 94 },
+  magmabite: { name: 'Magma Bite', type: 'Ember', power: 60, acc: 88 },
+  basaltbash: { name: 'Basalt Bash', type: 'Stone', power: 62, acc: 86 },
+  glintshard: { name: 'Glint Shard', type: 'Frost', power: 58, acc: 90 },
+  petaldance: { name: 'Petal Dance', type: 'Gale', power: 56, acc: 92 },
+  moonbeam: { name: 'Moonbeam', type: 'Shade', power: 58, acc: 92 },
+  solflare: { name: 'Sol Flare', type: 'Ember', power: 60, acc: 90 },
+  steelhorn: { name: 'Steel Horn', type: 'Stone', power: 60, acc: 90 },
+  crystalprance: { name: 'Crystal Prance', type: 'Frost', power: 58, acc: 92 },
+  stormwool: { name: 'Storm Wool', type: 'Spark', power: 56, acc: 92 },
+  lavaclaw: { name: 'Lava Claw', type: 'Ember', power: 58, acc: 92 },
+  tidewyrm: { name: 'Lagoon Spiral', type: 'Splash', power: 58, acc: 92 },
+  pyrewhirl: { name: 'Pyre Whirl', type: 'Ember', power: 72, acc: 92 },
+  solarinferno: { name: 'Solar Inferno', type: 'Ember', power: 88, acc: 86 },
+  verdantquake: { name: 'Verdant Quake', type: 'Leaf', power: 74, acc: 90 },
+  eldergrove: { name: 'Eldergrove Slam', type: 'Leaf', power: 88, acc: 86 },
+  tidalsurge: { name: 'Tidal Surge', type: 'Splash', power: 74, acc: 90 },
+  aegistide: { name: 'Aegis Tide', type: 'Splash', power: 88, acc: 86 },
+  umbralwing: { name: 'Umbral Wing', type: 'Shade', power: 76, acc: 90 },
+  graniteslam: { name: 'Granite Slam', type: 'Stone', power: 76, acc: 88 },
+  rosestorm: { name: 'Rose Storm', type: 'Gale', power: 74, acc: 92 },
+  glaciallance: { name: 'Glacial Lance', type: 'Frost', power: 76, acc: 90 },
+  eruptionclaw: { name: 'Eruption Claw', type: 'Ember', power: 78, acc: 88 },
+  tempestram: { name: 'Tempest Ram', type: 'Spark', power: 76, acc: 90 },
+  galaxynova: { name: 'Galaxy Nova', type: 'Shade', power: 78, acc: 88 },
+  mycelicrown: { name: 'Myceli Crown', type: 'Leaf', power: 74, acc: 92 },
+  solaroar: { name: 'Solar Roar', type: 'Ember', power: 78, acc: 90 },
+  aegicharge: { name: 'Aegi Charge', type: 'Stone', power: 78, acc: 88 },
+  abyssalspiral: { name: 'Abyssal Spiral', type: 'Splash', power: 78, acc: 90 },
+  prismaburst: { name: 'Prisma Burst', type: 'Frost', power: 78, acc: 90 },
+  phoenixflare: { name: 'Phoenix Flare', type: 'Ember', power: 92, acc: 88 },
+  leviathansurge: { name: 'Leviathan Surge', type: 'Splash', power: 92, acc: 88 },
+  celestialjudgment: { name: 'Celestial Judgment', type: 'Celestial', power: 104, acc: 90, fx: 'Golden rings of light crash down from the heavens!' },
+  voidcollapse: { name: 'Void Collapse', type: 'Void', power: 104, acc: 90, fx: 'A galaxy-black rift tears open and implodes!' },
+  tectonicwrath: { name: 'Tectonic Wrath', type: 'Earth', power: 106, acc: 88, fx: 'The whole hillside rises up and slams down!' },
+  auroraveil: { name: 'Aurora Veil', type: 'Aurora', power: 100, acc: 92, fx: 'Ribbons of aurora light freeze the air solid!' },
+  tempestfang: { name: 'Tempest Fang', type: 'Spark', power: 102, acc: 90, fx: 'A thunderhead bites down with fangs of lightning!' },
+  bloomrequiem: { name: 'Bloom Requiem', type: 'Life', power: 100, acc: 92, fx: 'A storm of blossoms blooms and withers in one breath!' },
+  magmaeruption: { name: 'Magma Eruption', type: 'Ember', power: 106, acc: 88, fx: 'The ground splits and a volcano erupts beneath the foe!' },
+  chronostrike: { name: 'Chrono Strike', type: 'Time', power: 102, acc: 90, fx: 'Clock hands spin backwards — the blow lands before it is thrown!' },
+};
+const TYPE_POWER: Record<string, string> = {
+  Ember: 'flamefang', Leaf: 'spore', Splash: 'tide', Spark: 'voltbite',
+  Stone: 'rockroll', Gale: 'cyclone', Shade: 'umbral', Frost: 'icicle', Plain: 'tackle',
+  Celestial: 'celestialjudgment', Void: 'voidcollapse', Earth: 'tectonicwrath',
+  Aurora: 'auroraveil', Life: 'bloomrequiem', Time: 'chronostrike',
+};
+
+type Species = {
+  id: string; name: string; type: string; type2?: string; desc: string;
+  hp: number; atk: number; def: number; spd: number;
+  moves: [string, string]; body: string; accent: string; belly: string; feature: string;
+  sheet: number; col: number; row: number;
+  stage?: number; scale?: number; evoMove?: string; legendary?: boolean;
+  /* Optional tighter crop inside the quadrant (fractions of the quadrant),
+     used where a quadrant carries a background rectangle to exclude. */
+  crop?: { x: number; y: number; w: number; h: number };
+};
+const SPECIES: Record<string, Species> = {
+  cindervix: { id: 'cindervix', name: 'Cindervix', type: 'Ember', desc: 'A flame-maned fox kit whose nine ember tails sparkle when it is happy.', hp: 46, atk: 58, def: 44, spd: 58, moves: ['ember', 'tackle'], body: '#f08a3c', accent: '#c64b21', belly: '#ffe3c2', feature: 'ears', sheet: 0, col: 0, row: 0 },
+  sproutodon: { id: 'sproutodon', name: 'Sproutodon', type: 'Leaf', desc: 'A gentle sprout dinosaur that naps in sunbeams to grow its leafy crest.', hp: 56, atk: 52, def: 58, spd: 40, moves: ['vine', 'tackle'], body: '#6db856', accent: '#2f7a3d', belly: '#eef7cf', feature: 'leafcap', sheet: 0, col: 1, row: 0 },
+  shellume: { id: 'shellume', name: 'Shellume', type: 'Splash', desc: 'A cheerful bubble turtle that carries a crown of soap-pearl bubbles.', hp: 52, atk: 54, def: 54, spd: 46, moves: ['bubble', 'tackle'], body: '#5fb8d9', accent: '#2e86c9', belly: '#e3f6fd', feature: 'shell', sheet: 0, col: 0, row: 1 },
+  noctivane: { id: 'noctivane', name: 'Noctivane', type: 'Shade', desc: 'A violet shadow bat that giggles from the Whisperwood canopy at dusk.', hp: 46, atk: 60, def: 44, spd: 64, moves: ['shade', 'gust'], body: '#7a3fd1', accent: '#3b1a6a', belly: '#cbbde8', feature: 'wings', sheet: 1, col: 0, row: 0 },
+  pebblepaw: { id: 'pebblepaw', name: 'Pebblepaw', type: 'Stone', desc: 'A loyal rock-golem puppy with moss between its warm stone plates.', hp: 60, atk: 56, def: 66, spd: 34, moves: ['pebble', 'tackle'], body: '#b08968', accent: '#6f4e28', belly: '#e8ded0', feature: 'ears', sheet: 1, col: 1, row: 0 },
+  petalume: { id: 'petalume', name: 'Petalume', type: 'Gale', desc: 'A pink fairy moth whose petal wings scatter sweet-smelling dust.', hp: 46, atk: 54, def: 44, spd: 62, moves: ['petaldance', 'gust'], body: '#f29bb4', accent: '#d9577b', belly: '#ffe9ef', feature: 'wings', sheet: 1, col: 0, row: 1 },
+  chillipen: { id: 'chillipen', name: 'Chillipen', type: 'Frost', desc: 'A scarf-wearing ice penguin chick crowned with tiny blue crystals.', hp: 50, atk: 54, def: 50, spd: 48, moves: ['frost', 'bubble'], body: '#3fb8c9', accent: '#2e86c9', belly: '#ffffff', feature: 'wings', sheet: 1, col: 1, row: 1 },
+  magmaclaw: { id: 'magmaclaw', name: 'Magmaclaw', type: 'Ember', desc: 'A lava crab whose cracked shell glows brighter the happier it gets.', hp: 56, atk: 62, def: 58, spd: 38, moves: ['lavaclaw', 'pebble'], body: '#d93a1a', accent: '#7c150c', belly: '#ffd9c2', feature: 'spikes', sheet: 2, col: 0, row: 0 },
+  nimbwool: { id: 'nimbwool', name: 'Nimbwool', type: 'Spark', desc: 'A cloud sheep whose wool crackles with tiny friendly thunderstorms.', hp: 52, atk: 56, def: 52, spd: 46, moves: ['stormwool', 'zap'], body: '#f7ead0', accent: '#8fb8d9', belly: '#ffffff', feature: 'ears', sheet: 2, col: 1, row: 0 },
+  astrhoot: { id: 'astrhoot', name: 'Astrhoot', type: 'Shade', desc: 'A starry owl whose feathers hold a whole pocket-sized night sky.', hp: 50, atk: 60, def: 48, spd: 56, moves: ['moonbeam', 'hootgust'], body: '#2e4a9a', accent: '#16265c', belly: '#cdd9ff', feature: 'wings', sheet: 2, col: 0, row: 1 },
+  caphopper: { id: 'caphopper', name: 'Caphopper', type: 'Leaf', desc: 'A mushroom-capped frog that shelters smaller monsters from the rain.', hp: 56, atk: 54, def: 54, spd: 42, moves: ['spore', 'mudsplash'], body: '#4cbf5c', accent: '#2f7a3d', belly: '#eef7cf', feature: 'leafcap', sheet: 2, col: 1, row: 1 },
+  solcub: { id: 'solcub', name: 'Solcub', type: 'Ember', desc: 'A sun lion cub whose flame mane rises and sets with its mood.', hp: 50, atk: 64, def: 46, spd: 58, moves: ['solflare', 'ember'], body: '#f2b33d', accent: '#e4572e', belly: '#fff3c4', feature: 'tail', sheet: 3, col: 0, row: 0 },
+  alloyhorn: { id: 'alloyhorn', name: 'Alloyhorn', type: 'Stone', desc: 'A polished metal beetle that rings like a bell when it charges.', hp: 58, atk: 62, def: 72, spd: 36, moves: ['steelhorn', 'basaltbash'], body: '#aeb6be', accent: '#5f6670', belly: '#e8eef2', feature: 'horns', sheet: 3, col: 1, row: 0 },
+  lagoonix: { id: 'lagoonix', name: 'Lagoonix', type: 'Splash', desc: 'An aqua seahorse dragon that curls its tail around lake reeds to sleep.', hp: 52, atk: 62, def: 50, spd: 60, moves: ['tidewyrm', 'bubble'], body: '#2ec9c0', accent: '#1668b8', belly: '#d8f5e8', feature: 'fins', sheet: 3, col: 0, row: 1 },
+  crystafawn: { id: 'crystafawn', name: 'Crystafawn', type: 'Frost', desc: 'A crystal deer whose amethyst antlers chime softly in summit winds.', hp: 54, atk: 64, def: 54, spd: 66, moves: ['crystalprance', 'glintshard'], body: '#9a5fe8', accent: '#5b2a9a', belly: '#e9dcff', feature: 'horns', sheet: 3, col: 1, row: 1 },
+  /* ---- evolved forms: sheets 4-8 are the supplied 2x2 evo sheets ---- */
+  pyrovix: { id: 'pyrovix', name: 'Pyrovix', type: 'Ember', type2: 'Gale', desc: 'Its ember tails now stream like ribbons of fire when it dashes.', hp: 62, atk: 76, def: 60, spd: 76, moves: ['flamefang', 'gust'], body: '#f06a2c', accent: '#a83212', belly: '#ffe3c2', feature: 'ears', sheet: 4, col: 0, row: 0, stage: 2, scale: 1.18, evoMove: 'pyrewhirl' },
+  verdanodon: { id: 'verdanodon', name: 'Verdanodon', type: 'Leaf', type2: 'Stone', desc: 'A sturdy grove guardian whose back plates sprout whole flower beds.', hp: 72, atk: 70, def: 76, spd: 54, moves: ['spore', 'pebble'], body: '#4c9a4c', accent: '#245c2e', belly: '#eef7cf', feature: 'leafcap', sheet: 4, col: 1, row: 0, stage: 2, scale: 1.18, evoMove: 'verdantquake' },
+  tidellume: { id: 'tidellume', name: 'Tidellume', type: 'Splash', type2: 'Stone', desc: 'Its shell rings with pearl bubbles that chime like harbour bells.', hp: 68, atk: 72, def: 72, spd: 62, moves: ['tide', 'pebble'], body: '#3fa7d9', accent: '#1e6aa8', belly: '#e3f6fd', feature: 'shell', sheet: 4, col: 0, row: 1, stage: 2, scale: 1.18, evoMove: 'tidalsurge' },
+  umbrivane: { id: 'umbrivane', name: 'Umbrivane', type: 'Shade', type2: 'Gale', desc: 'A dusk-winged shadow whose wings fold the evening around itself.', hp: 62, atk: 80, def: 60, spd: 84, moves: ['umbral', 'cyclone'], body: '#6a32b8', accent: '#2c1254', belly: '#cbbde8', feature: 'wings', sheet: 4, col: 1, row: 1, stage: 2, scale: 1.18, evoMove: 'umbralwing' },
+  granipaw: { id: 'granipaw', name: 'Granipaw', type: 'Stone', desc: 'A granite golem hound whose mossy shoulders carry tiny wildflowers.', hp: 78, atk: 74, def: 86, spd: 46, moves: ['rockroll', 'tackle'], body: '#9a7a5c', accent: '#5c3f22', belly: '#e8ded0', feature: 'ears', sheet: 5, col: 0, row: 0, stage: 2, scale: 1.18, evoMove: 'graniteslam' },
+  rosalume: { id: 'rosalume', name: 'Rosalume', type: 'Gale', type2: 'Leaf', desc: 'A petal-winged queen moth that perfumes whole meadows as she passes.', hp: 62, atk: 74, def: 60, spd: 82, moves: ['petaldance', 'vine'], body: '#ef7fa8', accent: '#b83a66', belly: '#ffe9ef', feature: 'wings', sheet: 5, col: 1, row: 0, stage: 2, scale: 1.18, evoMove: 'rosestorm' },
+  glacialier: { id: 'glacialier', name: 'Glacialier', type: 'Frost', type2: 'Stone', desc: 'An ice penguin knight sworn to guard the coldest lake shores.', hp: 66, atk: 74, def: 70, spd: 64, moves: ['icicle', 'bubble'], body: '#2ea8c9', accent: '#1e6aa8', belly: '#ffffff', feature: 'wings', sheet: 5, col: 0, row: 1, stage: 2, scale: 1.18, evoMove: 'glaciallance' },
+  erupticlaw: { id: 'erupticlaw', name: 'Erupticlaw', type: 'Ember', type2: 'Stone', desc: 'A volcano crab whose shell vents cheerful puffs of steam.', hp: 74, atk: 84, def: 78, spd: 50, moves: ['magmabite', 'basaltbash'], body: '#c92a1d', accent: '#5c0f08', belly: '#ffd9c2', feature: 'spikes', sheet: 5, col: 1, row: 1, stage: 2, scale: 1.18, evoMove: 'eruptionclaw' },
+  voltiram: { id: 'voltiram', name: 'Voltiram', type: 'Spark', type2: 'Gale', desc: 'A storm-cloud ram whose curls rumble with friendly thunder.', hp: 68, atk: 76, def: 70, spd: 62, moves: ['stormwool', 'voltbite'], body: '#f2dcae', accent: '#6aa8cf', belly: '#ffffff', feature: 'horns', sheet: 6, col: 0, row: 0, stage: 2, scale: 1.18, evoMove: 'tempestram' },
+  cosmihoot: { id: 'cosmihoot', name: 'Cosmihoot', type: 'Shade', type2: 'Spark', desc: 'A galaxy owl that maps constellations nobody else can see.', hp: 66, atk: 82, def: 64, spd: 74, moves: ['moonbeam', 'zap'], body: '#223a7a', accent: '#0f1c44', belly: '#cdd9ff', feature: 'wings', sheet: 6, col: 1, row: 0, stage: 2, scale: 1.18, evoMove: 'galaxynova' },
+  myceliking: { id: 'myceliking', name: 'Myceliking', type: 'Leaf', type2: 'Shade', desc: 'A mushroom frog king whose cap shelters a whole pond court.', hp: 74, atk: 74, def: 72, spd: 56, moves: ['spore', 'mudsplash'], body: '#3da84c', accent: '#245c2e', belly: '#eef7cf', feature: 'leafcap', sheet: 6, col: 0, row: 1, stage: 2, scale: 1.18, evoMove: 'mycelicrown' },
+  solmane: { id: 'solmane', name: 'Solmane', type: 'Ember', type2: 'Gale', desc: 'A sun lion whose mane blazes brightest at midday.', hp: 68, atk: 86, def: 64, spd: 76, moves: ['solflare', 'flamefang'], body: '#e89b1d', accent: '#c94a1d', belly: '#fff3c4', feature: 'tail', sheet: 6, col: 1, row: 1, stage: 2, scale: 1.18, evoMove: 'solaroar' },
+  aegihorn: { id: 'aegihorn', name: 'Aegihorn', type: 'Stone', type2: 'Spark', desc: 'A polished war-beetle whose horn hums with stored static.', hp: 76, atk: 84, def: 94, spd: 48, moves: ['steelhorn', 'basaltbash'], body: '#96a2ac', accent: '#46525c', belly: '#e8eef2', feature: 'horns', sheet: 7, col: 0, row: 0, stage: 2, scale: 1.18, evoMove: 'aegicharge' },
+  lagoonaga: { id: 'lagoonaga', name: 'Lagoonaga', type: 'Splash', type2: 'Gale', desc: 'A seahorse dragon that rides lake mists in great spirals.', hp: 70, atk: 84, def: 68, spd: 80, moves: ['tidewyrm', 'tide'], body: '#1eb8a8', accent: '#12549a', belly: '#d8f5e8', feature: 'fins', sheet: 7, col: 1, row: 0, stage: 2, scale: 1.18, evoMove: 'abyssalspiral' },
+  prismastag: { id: 'prismastag', name: 'Prismastag', type: 'Frost', type2: 'Shade', desc: 'A crystal stag whose antlers scatter rainbows over the summit.', hp: 72, atk: 86, def: 72, spd: 88, moves: ['crystalprance', 'icicle'], body: '#8a4ad9', accent: '#46207c', belly: '#e9dcff', feature: 'horns', sheet: 7, col: 0, row: 1, stage: 2, scale: 1.18, evoMove: 'prismaburst' },
+  infernovix: { id: 'infernovix', name: 'Infernovix', type: 'Ember', type2: 'Gale', desc: 'A nine-tailed inferno fox said to light lost travellers home.', hp: 78, atk: 95, def: 76, spd: 94, moves: ['flamefang', 'cyclone'], body: '#e85a1d', accent: '#8a2408', belly: '#ffe3c2', feature: 'ears', sheet: 7, col: 1, row: 1, stage: 3, scale: 1.34, evoMove: 'solarinferno' },
+  sylvatitan: { id: 'sylvatitan', name: 'Sylvatitan', type: 'Leaf', type2: 'Stone', desc: 'An eldergrove titan with a miniature forest growing on its back.', hp: 90, atk: 88, def: 96, spd: 66, moves: ['spore', 'rockroll'], body: '#3d8a44', accent: '#1c4a26', belly: '#eef7cf', feature: 'leafcap', sheet: 8, col: 0, row: 0, stage: 3, scale: 1.34, evoMove: 'eldergrove' },
+  aegislume: { id: 'aegislume', name: 'Aegislume', type: 'Splash', type2: 'Stone', desc: 'A fortress turtle whose pearl crown can calm any storm.', hp: 86, atk: 90, def: 94, spd: 74, moves: ['tide', 'icicle'], body: '#2e96c9', accent: '#14548a', belly: '#e3f6fd', feature: 'shell', sheet: 8, col: 1, row: 0, stage: 3, scale: 1.34, evoMove: 'aegistide' },
+  solarix: { id: 'solarix', name: 'Solarix', type: 'Ember', type2: 'Gale', desc: 'A legendary golden phoenix glimpsed over sun-baked rocky hills.', hp: 92, atk: 102, def: 84, spd: 98, moves: ['solflare', 'cyclone'], body: '#f2b33d', accent: '#d92c1a', belly: '#fff3c4', feature: 'wings', sheet: 8, col: 0, row: 1, stage: 1, scale: 1.42, evoMove: 'phoenixflare', legendary: true },
+  pelagorath: { id: 'pelagorath', name: 'Pelagorath', type: 'Splash', type2: 'Shade', desc: 'A legendary deep-sea leviathan sleeping beneath Mirror Lake.', hp: 98, atk: 100, def: 92, spd: 78, moves: ['tidewyrm', 'umbral'], body: '#1668b8', accent: '#0c2c54', belly: '#cdeef7', feature: 'fins', sheet: 8, col: 1, row: 1, stage: 1, scale: 1.46, evoMove: 'leviathansurge', legendary: true },
+  /* ---- 8 shrine legendaries: sheets 9-10 are the supplied legendary sheets ---- */
+  solmira: { id: 'solmira', name: 'Solmira', type: 'Celestial', type2: 'Gale', desc: 'A celestial white-gold dragon wreathed in rings of dawn light, said to judge the worthy from the sunny heights.', hp: 122, atk: 124, def: 112, spd: 118, moves: ['solflare', 'cyclone'], body: '#f7ead0', accent: '#d9a400', belly: '#fffaf0', feature: 'wings', sheet: 9, col: 0, row: 0, stage: 1, scale: 1.55, evoMove: 'celestialjudgment', legendary: true },
+  nyxalor: { id: 'nyxalor', name: 'Nyxalor', type: 'Void', type2: 'Shade', desc: 'A void galaxy serpent whose coils hold a pocket of deep space; stars go out where its shadow passes.', hp: 118, atk: 128, def: 108, spd: 122, moves: ['moonbeam', 'umbral'], body: '#3b1a6a', accent: '#12082e', belly: '#7a3fd1', feature: 'fins', sheet: 9, col: 1, row: 0, stage: 1, scale: 1.55, evoMove: 'voidcollapse', legendary: true },
+  terrathos: { id: 'terrathos', name: 'Terrathos', type: 'Earth', type2: 'Stone', desc: 'A mountain titan golem with pine forests on its shoulders and glowing runes carved by the first miners.', hp: 140, atk: 122, def: 136, spd: 62, moves: ['basaltbash', 'rockroll'], body: '#8a7968', accent: '#4a3a28', belly: '#c9b896', feature: 'spikes', sheet: 9, col: 0, row: 1, stage: 1, scale: 1.6, evoMove: 'tectonicwrath', legendary: true },
+  aurorune: { id: 'aurorune', name: 'Aurorune', type: 'Frost', type2: 'Aurora', desc: 'An aurora ice stag whose crystal antlers paint ribbons of light over the far shore of Mirror Lake.', hp: 116, atk: 118, def: 110, spd: 124, moves: ['glintshard', 'icicle'], body: '#cdeef7', accent: '#5b4a9a', belly: '#ffffff', feature: 'horns', sheet: 9, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'auroraveil', legendary: true, crop: { x: 0.08, y: 0.36, w: 0.84, h: 0.64 } },
+  voltris: { id: 'voltris', name: 'Voltris', type: 'Spark', type2: 'Gale', desc: 'A storm thunder tiger that races the route hills inside its own personal thunderstorm.', hp: 114, atk: 126, def: 104, spd: 134, moves: ['voltbite', 'cyclone'], body: '#2e4a9a', accent: '#16265c', belly: '#cdd9ff', feature: 'ears', sheet: 10, col: 0, row: 0, stage: 1, scale: 1.5, evoMove: 'tempestfang', legendary: true },
+  sakuriel: { id: 'sakuriel', name: 'Sakuriel', type: 'Leaf', type2: 'Life', desc: 'A blossom life guardian deer; wherever its hooves touch, the forest flowers out of season.', hp: 124, atk: 116, def: 114, spd: 112, moves: ['petaldance', 'spore'], body: '#f7e8ef', accent: '#c9577b', belly: '#ffffff', feature: 'horns', sheet: 10, col: 1, row: 0, stage: 1, scale: 1.5, evoMove: 'bloomrequiem', legendary: true },
+  pyrovex: { id: 'pyrovex', name: 'Pyrovex', type: 'Ember', type2: 'Stone', desc: 'A magma phoenix dragon nesting in the volcanic corner of the hills, reborn in every eruption.', hp: 120, atk: 130, def: 108, spd: 116, moves: ['magmabite', 'flamefang'], body: '#d93a1a', accent: '#5c0f08', belly: '#ffd9c2', feature: 'wings', sheet: 10, col: 0, row: 1, stage: 1, scale: 1.55, evoMove: 'magmaeruption', legendary: true },
+  chronowl: { id: 'chronowl', name: 'Chronowl', type: 'Time', type2: 'Shade', desc: 'A timekeeper clockwork owl that winds the hours of the valley and hoots a minute before it happens.', hp: 118, atk: 120, def: 116, spd: 108, moves: ['hootgust', 'moonbeam'], body: '#2e4a7a', accent: '#8a6a1d', belly: '#e8dcc4', feature: 'wings', sheet: 10, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'chronostrike', legendary: true },
+};
+const SHRINE_LEGENDARIES = ['solmira', 'nyxalor', 'terrathos', 'aurorune', 'voltris', 'sakuriel', 'pyrovex', 'chronowl'];
+/* Evolution chains: starters evolve at Lv16 and Lv36; the other twelve
+   evolve once, weaker early-route species sooner, rarer ones later. */
+const EVOLUTIONS: Record<string, { to: string; level: number }> = {
+  cindervix: { to: 'pyrovix', level: 16 },
+  pyrovix: { to: 'infernovix', level: 36 },
+  sproutodon: { to: 'verdanodon', level: 16 },
+  verdanodon: { to: 'sylvatitan', level: 36 },
+  shellume: { to: 'tidellume', level: 16 },
+  tidellume: { to: 'aegislume', level: 36 },
+  petalume: { to: 'rosalume', level: 18 },
+  caphopper: { to: 'myceliking', level: 18 },
+  nimbwool: { to: 'voltiram', level: 20 },
+  pebblepaw: { to: 'granipaw', level: 20 },
+  chillipen: { to: 'glacialier', level: 22 },
+  noctivane: { to: 'umbrivane', level: 22 },
+  astrhoot: { to: 'cosmihoot', level: 24 },
+  magmaclaw: { to: 'erupticlaw', level: 24 },
+  solcub: { to: 'solmane', level: 25 },
+  lagoonix: { to: 'lagoonaga', level: 26 },
+  alloyhorn: { to: 'aegihorn', level: 27 },
+  crystafawn: { to: 'prismastag', level: 28 },
+};
+const stageOf = (s: Species) => s.stage ?? 1;
+const stageLabel = (s: Species) => (s.legendary ? 'Legendary' : `Stage ${stageOf(s)}${stageOf(s) >= 3 ? ' · Final form' : ''}`);
+const STARTERS = ['cindervix', 'sproutodon', 'shellume'];
+/* Old saves keep their levels/HP, mapped onto the new sprite species. */
+const LEGACY_SPECIES: Record<string, string> = {
+  embercub: 'cindervix', sproutle: 'sproutodon', bubblit: 'shellume', voltik: 'nimbwool',
+  pebblit: 'pebblepaw', gustrel: 'petalume', shadimp: 'noctivane', frostnip: 'chillipen',
+  mossprite: 'caphopper', coralisk: 'lagoonix', thornpup: 'pebblepaw', cindertail: 'solcub',
+  fernimp: 'caphopper', hootle: 'astrhoot', puddlet: 'caphopper', reeduck: 'petalume',
+  magmole: 'magmaclaw', basaltle: 'alloyhorn', glintfox: 'crystafawn',
+};
+const resolveSpeciesId = (id: string) => (SPECIES[id] ? id : LEGACY_SPECIES[id] || 'cindervix');
+
+const TYPE_COLORS: Record<string, string> = {
+  Ember: '#e4572e', Leaf: '#4c9a4c', Splash: '#2e86c9', Spark: '#d9a400',
+  Stone: '#8a7968', Gale: '#2e8b7a', Shade: '#5b4a7a', Frost: '#6aa8cf', Plain: '#8b8b7a',
+  Celestial: '#d9a400', Void: '#3b1a6a', Earth: '#7a5a34', Aurora: '#7a3fd1', Life: '#c9577b', Time: '#8a6a1d',
+};
+const STRONG: Record<string, string[]> = {
+  Ember: ['Leaf', 'Frost'], Leaf: ['Splash', 'Stone'], Splash: ['Ember', 'Stone'],
+  Spark: ['Splash', 'Gale'], Stone: ['Ember', 'Spark', 'Gale', 'Frost'],
+  Gale: ['Leaf'], Frost: ['Gale', 'Leaf'], Shade: ['Shade'], Plain: [],
+  Celestial: ['Shade', 'Void'], Void: ['Celestial', 'Shade'], Earth: ['Ember', 'Spark'],
+  Aurora: ['Shade', 'Gale'], Life: ['Stone', 'Splash'], Time: ['Gale', 'Shade'],
+};
+const WEAK: Record<string, string[]> = {
+  Ember: ['Splash', 'Stone'], Leaf: ['Ember', 'Gale', 'Frost'], Splash: ['Leaf', 'Spark'],
+  Spark: ['Stone'], Stone: ['Leaf', 'Splash'], Gale: ['Spark', 'Stone', 'Frost'],
+  Frost: ['Ember', 'Stone'], Shade: [], Plain: ['Stone'],
+  Celestial: ['Void'], Void: ['Celestial'], Earth: ['Leaf', 'Splash'],
+  Aurora: ['Ember'], Life: ['Ember', 'Frost'], Time: ['Void'],
+};
+
+type Monster = { uid: string; speciesId: string; level: number; xp: number; hp: number; shiny?: boolean };
+/* Shiny monsters: a rare alternate-color variant. Rolled independently
+   (after the species/stage/legendary roll) for every wild encounter,
+   shrine challenge, and visible grass roamer. Same stats and catch rate. */
+const SHINY_RATE = 1 / 500;
+/* DEMO gem-store Shiny Charm: while active (timestamp set from the
+   profile's saved boost state) shiny odds improve to 1/100. */
+let shinyCharmUntilMs = 0;
+const rollShiny = () => Math.random() < (Date.now() < shinyCharmUntilMs ? 1 / 100 : SHINY_RATE);
+/* One deterministic hue shift per species, shared by DOM sprites (CSS
+   filter) and canvas drawing (ctx.filter) so a shiny looks the same
+   everywhere — clearly different, still recognizable. */
+function shinyFilter(speciesId: string) {
+  let hash = 0;
+  for (let i = 0; i < speciesId.length; i++) hash = (hash * 31 + speciesId.charCodeAt(i)) % 997;
+  const hue = 80 + (hash % 160);
+  return `hue-rotate(${hue}deg) saturate(1.45) brightness(1.08)`;
+}
+const speciesOf = (m: Monster) => SPECIES[resolveSpeciesId(m.speciesId)];
+const maxHp = (m: Monster) => speciesOf(m).hp + m.level * 4;
+const statsOf = (m: Monster) => {
+  const s = speciesOf(m);
+  return { atk: s.atk + m.level * 2, def: s.def + m.level * 2, spd: s.spd + m.level * 2 };
+};
+const xpNeed = (level: number) => 30 + level * 15;
+function movesOf(m: Monster): string[] {
+  const s = speciesOf(m);
+  /* Evolved forms lead with the stronger move learned on evolution,
+     which takes the slot of the weakest old move. */
+  const list = s.evoMove
+    ? [s.evoMove, s.moves[0], TYPE_POWER[s.type], s.moves[1]]
+    : [s.moves[0], TYPE_POWER[s.type], s.moves[1], 'quickjab'];
+  const out: string[] = [];
+  for (const id of list) if (!out.includes(id)) out.push(id);
+  if (!out.includes('tackle')) out.push('tackle');
+  return out.slice(0, 4);
+}
+const ppMax = (moveId: string) => (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId].power >= 44 ? 15 : 25);
+
+/* ---------------- items / shop catalog ---------------- */
+
+type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts';
+const ITEM_CATEGORIES: { id: ItemCategory; label: string }[] = [
+  { id: 'balls', label: 'Balls' },
+  { id: 'healing', label: 'Healing' },
+  { id: 'battle', label: 'Battle' },
+  { id: 'boosts', label: 'Evolution/Boosts' },
+];
+type ItemDef = {
+  id: string; name: string; cat: ItemCategory; price: number; emoji: string; color: string;
+  desc: string; sellable?: boolean;
+  ballMult?: number; typeBoost?: string; guaranteed?: boolean;
+  heal?: number; revive?: boolean; fullHeal?: boolean; cure?: boolean;
+  boostStat?: 'atk' | 'def' | 'spd' | 'acc'; ppRestore?: boolean; escape?: boolean;
+  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean;
+};
+const ITEMS: Record<string, ItemDef> = {
+  valeBall: { id: 'valeBall', name: 'Vale Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
+  grandBall: { id: 'grandBall', name: 'Grand Vale Ball', cat: 'balls', price: 200, emoji: '🔵', color: '#1668b8', ballMult: 1.8, desc: 'A sturdier ball with a 1.8× catch rate. Great for evolved forms.' },
+  ultraBall: { id: 'ultraBall', name: 'Ultra Ball', cat: 'balls', price: 800, emoji: '🟡', color: '#b97e06', ballMult: 3.5, desc: 'A high-performance ball with a 3.5× catch rate — bring these for legendaries.' },
+  emberBall: { id: 'emberBall', name: 'Ember Ball', cat: 'balls', price: 300, emoji: '🔥', color: '#e4572e', ballMult: 1.2, typeBoost: 'Ember', desc: 'Warm to the touch. Much stronger against Ember-type monsters.' },
+  leafBall: { id: 'leafBall', name: 'Leaf Ball', cat: 'balls', price: 300, emoji: '🍃', color: '#4c9a4c', ballMult: 1.2, typeBoost: 'Leaf', desc: 'Woven with sweet vines. Much stronger against Leaf-type monsters.' },
+  splashBall: { id: 'splashBall', name: 'Splash Ball', cat: 'balls', price: 300, emoji: '💧', color: '#2e86c9', ballMult: 1.2, typeBoost: 'Splash', desc: 'Cool and slippery. Much stronger against Splash-type monsters.' },
+  crownBall: { id: 'crownBall', name: 'Crown Ball', cat: 'balls', price: 12000, emoji: '👑', color: '#7a3fd1', ballMult: 99, guaranteed: true, sellable: false, desc: 'A master-tier royal ball that never fails to catch. Extremely rare and expensive — the shop will not buy it back.' },
+  berryTonic: { id: 'berryTonic', name: 'Berry Tonic', cat: 'healing', price: 40, emoji: '🧪', color: '#0e7c86', heal: 25, desc: 'Restores 25 HP to one monster.' },
+  superTonic: { id: 'superTonic', name: 'Super Berry Tonic', cat: 'healing', price: 120, emoji: '🍒', color: '#c9577b', heal: 70, desc: 'Restores 70 HP to one monster.' },
+  hyperTonic: { id: 'hyperTonic', name: 'Hyper Berry Tonic', cat: 'healing', price: 300, emoji: '🫐', color: '#5b4a7a', heal: 160, desc: 'Restores 160 HP to one monster.' },
+  purifyingDrops: { id: 'purifyingDrops', name: 'Purifying Drops', cat: 'healing', price: 80, emoji: '✨', color: '#2e8b7a', heal: 30, cure: true, desc: 'Cures status conditions and restores 30 HP.' },
+  revivalHerb: { id: 'revivalHerb', name: 'Revival Herb', cat: 'healing', price: 400, emoji: '🌿', color: '#3f9e4d', revive: true, desc: 'Revives a fainted monster with half its HP.' },
+  fullHealElixir: { id: 'fullHealElixir', name: 'Full Heal Elixir', cat: 'healing', price: 600, emoji: '💖', color: '#d92c6a', fullHeal: true, cure: true, desc: 'Fully restores HP and cures status conditions.' },
+  powerCharm: { id: 'powerCharm', name: 'Power Charm', cat: 'battle', price: 250, emoji: '⚔️', color: '#c92a1d', boostStat: 'atk', desc: 'Battle only: raises your active monster’s Attack for this battle (stacks up to 3×). Using it takes a turn.' },
+  guardCharm: { id: 'guardCharm', name: 'Guard Charm', cat: 'battle', price: 250, emoji: '🛡️', color: '#1668b8', boostStat: 'def', desc: 'Battle only: raises your active monster’s Defense for this battle (stacks up to 3×). Using it takes a turn.' },
+  swiftCharm: { id: 'swiftCharm', name: 'Swift Charm', cat: 'battle', price: 250, emoji: '💨', color: '#2e8b7a', boostStat: 'spd', desc: 'Battle only: raises Speed and evasion for this battle (stacks up to 3×) — foe moves miss more and running gets easier.' },
+  focusCharm: { id: 'focusCharm', name: 'Focus Charm', cat: 'battle', price: 250, emoji: '🎯', color: '#8a6a1d', boostStat: 'acc', desc: 'Battle only: raises your active monster’s accuracy for this battle (stacks up to 3×). Using it takes a turn.' },
+  focusTea: { id: 'focusTea', name: 'Focus Tea', cat: 'battle', price: 200, emoji: '🍵', color: '#7a5fa8', ppRestore: true, desc: 'Battle only: restores all move PP of your active monster. Using it takes a turn.' },
+  smokePellet: { id: 'smokePellet', name: 'Smoke Pellet', cat: 'battle', price: 150, emoji: '💣', color: '#5f7482', escape: true, desc: 'Battle only: guarantees escape from a wild monster — even a legendary aura can’t hold you.' },
+  xpCandy: { id: 'xpCandy', name: 'Vale XP Candy', cat: 'boosts', price: 500, emoji: '🍬', color: '#e77fa2', xp: 150, desc: 'A sweet training treat that grants 150 XP to one monster.' },
+  levelBonbon: { id: 'levelBonbon', name: 'Level-Up Bonbon', cat: 'boosts', price: 2500, emoji: '🍭', color: '#b388eb', levelUp: true, desc: 'A rare bonbon that raises one monster by a whole level.' },
+  valeStone: { id: 'valeStone', name: 'Vale Evolution Stone', cat: 'boosts', price: 3000, emoji: '💎', color: '#3fa7e8', evoStone: true, desc: 'Triggers evolution right away for a monster that still has a form to grow into — no level needed. Refunded if you cancel the evolution.' },
+  xpIncense: { id: 'xpIncense', name: 'XP Incense', cat: 'boosts', price: 700, emoji: '🪔', color: '#e89b0c', xpIncense: true, desc: 'Light it to double the next 3 XP awards your party earns in battle.' },
+};
+const ITEM_LIST = Object.values(ITEMS);
+const sellPriceOf = (item: ItemDef) => Math.floor(item.price / 2);
+type Inventory = Record<string, number>;
+const emptyInventory = (): Inventory => Object.fromEntries(ITEM_LIST.map((i) => [i.id, 0]));
+const starterInventory = (): Inventory => ({ ...emptyInventory(), valeBall: 8, ultraBall: 1, berryTonic: 3 });
+/* Old saves have only balls/ultraBalls/potions; new saves carry the full
+   inventory map. Either way every item gets a sane non-negative count. */
+function normalizeInventory(v: { inventory?: Record<string, number>; balls?: number; ultraBalls?: number; potions?: number }): Inventory {
+  const inv = emptyInventory();
+  inv.valeBall = Math.max(0, Math.floor(v.balls ?? 8));
+  inv.ultraBall = Math.max(0, Math.floor(v.ultraBalls ?? 1));
+  inv.berryTonic = Math.max(0, Math.floor(v.potions ?? 3));
+  if (v.inventory && typeof v.inventory === 'object') {
+    for (const item of ITEM_LIST) {
+      const n = v.inventory[item.id];
+      if (typeof n === 'number' && Number.isFinite(n)) inv[item.id] = Math.max(0, Math.floor(n));
+    }
+  }
+  return inv;
+}
+let uidCounter = 0;
+function makeMonster(speciesId: string, level: number, shiny = false): Monster {
+  const m: Monster = { uid: `m${Date.now()}-${uidCounter++}`, speciesId, level, xp: 0, hp: 1, shiny: shiny || undefined };
+  m.hp = maxHp(m);
+  return m;
+}
+function awardXp(mon: Monster, amount: number): { mon: Monster; logs: string[] } {
+  let m = { ...mon, xp: mon.xp + amount };
+  const logs = [`${speciesOf(m).name} gained ${amount} XP.`];
+  while (m.xp >= xpNeed(m.level)) {
+    m = { ...m, xp: m.xp - xpNeed(m.level), level: m.level + 1 };
+    m = { ...m, hp: Math.max(m.hp, Math.min(maxHp(m), m.hp + 6)) };
+    logs.push(`${speciesOf(m).name} grew to level ${m.level}!`);
+  }
+  return { mon: m, logs };
+}
+function effectiveness(moveType: string, defType: string) {
+  if ((STRONG[moveType] || []).includes(defType)) return 1.6;
+  if ((WEAK[moveType] || []).includes(defType)) return 0.6;
+  return 1;
+}
+function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, atkMult = 1, defMult = 1) {
+  const a = statsOf(attacker); const d = statsOf(defender);
+  const defSpecies = speciesOf(defender);
+  const eff = effectiveness(move.type, defSpecies.type)
+    * (defSpecies.type2 ? effectiveness(move.type, defSpecies.type2) : 1);
+  const atkSpecies = speciesOf(attacker);
+  const stab = move.type === atkSpecies.type || move.type === atkSpecies.type2 ? 1.2 : 1;
+  const crit = Math.random() < 1 / 16 ? 1.5 : 1;
+  const rand = 0.88 + Math.random() * 0.24;
+  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.24 + attacker.level * 0.032) * eff * stab * crit * rand));
+  return { dmg, eff, crit: crit > 1 };
+}
+
+/* ---------------- world ---------------- */
+
+/* One seamless open world: 96x64 tiles (~8x the old town map), no zones or loading. */
+const MAP_W = 96; const MAP_H = 64;
+type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
+const BUILDINGS: Building[] = [
+  { x: 4, y: 42, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 12, y: 42, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+  { x: 4, y: 51, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
+  { x: 12, y: 51, w: 5, h: 5, label: 'HOUSE', roof: '#b5651d', wall: '#fff3e0', kind: 'house' },
+  { x: 5, y: 13, w: 5, h: 5, label: 'COTTAGE', roof: '#2f7a3d', wall: '#f2f9e8', kind: 'house' },
+  { x: 31, y: 13, w: 4, h: 4, label: 'LAKE HUT', roof: '#2e86c9', wall: '#eef6ff', kind: 'house' },
+  { x: 62, y: 22, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 71, y: 22, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+  { x: 62, y: 31, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
+  { x: 71, y: 31, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
+  { x: 82, y: 42, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
+  { x: 86, y: 8, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
+];
+const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
+const SIGNS: Record<string, string> = {
+  '18,46': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. Sunpetal Route east, Whisperwood Forest north.',
+  '25,46': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
+  '12,18': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
+  '34,18': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Legend says a deep-sea leviathan, Pelagorath, rarely surfaces in the shore reeds.',
+  '61,18': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
+  '67,27': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
+  '80,14': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
+  '72,46': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
+  '50,46': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
+};
+const LAMPS = [[9, 46], [17, 46], [24, 46], [34, 46], [34, 21], [61, 21], [70, 27], [79, 14], [70, 46], [90, 17], [12, 30], [67, 33]] as const;
+const FLOWERBEDS = [[3, 49], [18, 49], [26, 49], [77, 29], [84, 17], [58, 49], [34, 22], [64, 29]] as const;
+const FOUNTAIN = { x: 10.5, y: 50.5 };
+
+/* ---- legendary shrines: one altar per shrine legendary, in its habitat ---- */
+type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
+const SHRINES: Shrine[] = [
+  { speciesId: 'solmira', x: 84.5, y: 4.5, level: 55, color: '#ffd54d', hint: 'Sunny rocky heights, far northeast past the gym', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
+  { speciesId: 'nyxalor', x: 4.5, y: 3.5, level: 54, color: '#b388eb', hint: 'Dark far corner of Whisperwood Forest', lore: 'The trees lean away from this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
+  { speciesId: 'terrathos', x: 70.5, y: 58.5, level: 52, color: '#7ee2c0', hint: 'Rocky southern Cinder Hills', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill breathes in its sleep.' },
+  { speciesId: 'aurorune', x: 60.5, y: 12.5, level: 50, color: '#7ec8f7', hint: 'Far eastern shore of Mirror Lake', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
+  { speciesId: 'voltris', x: 44.5, y: 56.5, level: 45, color: '#a8ecff', hint: 'Route hills south of Sunpetal Route', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
+  { speciesId: 'sakuriel', x: 4.5, y: 9.5, level: 48, color: '#f29bb4', hint: 'Deep western Whisperwood Forest', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed.' },
+  { speciesId: 'pyrovex', x: 92.5, y: 59.5, level: 53, color: '#ff8a5c', hint: 'Volcanic southeast corner of the Cinder Hills', lore: 'The altar stone is warm to the touch and veined with cooling magma. Ash falls here like slow snow.' },
+  { speciesId: 'chronowl', x: 81.5, y: 17.5, level: 51, color: '#e8c87a', hint: 'Gym grounds, east of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
+];
+const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === speciesId);
+
+/* Areas are just coordinate regions of the one map — walking between them is seamless. */
+function zoneAt(x: number, y: number): string {
+  if (x >= 80 && y < 30) return 'Summit Gym Grounds';
+  if (x >= 60 && y < 36) return 'Pebblebrook Village';
+  if (x >= 56 && y >= 36) return 'Cinder Hills';
+  if (x >= 28 && y < 36) return 'Mirror Lake';
+  if (x < 28 && y < 36) return 'Whisperwood Forest';
+  if (x >= 24 && y >= 36) return 'Sunpetal Route';
+  return 'Bramblevale Town';
+}
+const ZONE_FLAG: Record<string, string> = {
+  'Whisperwood Forest': 'visited_forest',
+  'Mirror Lake': 'visited_lake',
+  'Pebblebrook Village': 'visited_village',
+  'Cinder Hills': 'visited_hills',
+  'Summit Gym Grounds': 'visited_gymgrounds',
+};
+const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
+  'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon'], min: 3, max: 5 },
+  'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen'], min: 4, max: 7 },
+  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon'], min: 6, max: 10 },
+  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume'], min: 8, max: 12 },
+  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix'], min: 10, max: 13 },
+  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool'], min: 12, max: 16 },
+  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn'], min: 15, max: 19 },
+};
+/* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
+   One weighted roll per grass encounter, partitioned by stage so the
+   probabilities always sum to 100%. Where all three stages are eligible
+   that normalizes to ~50% base / ~33.3% stage 2 / ~16.7% final form.
+   Base forms spawn everywhere, stage 2 forms from Sunpetal Route onward,
+   and starter final forms from the mid areas (Whisperwood / Mirror Lake)
+   onward, always habitat-matched. Where a stage is not eligible its
+   weight is dropped and the remaining weights renormalize proportionally
+   (e.g. base + stage 2 only = 75:50 = 60% / 40%; town is base only).
+   Legendaries are unchanged: their existing 1% slice in Mirror Lake and
+   the Cinder Hills is carved out of the same single roll, and the stage
+   weights split the remaining 99%. */
+type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
+const STAGE2_POOLS: Record<string, string[]> = {
+  'Sunpetal Route': ['rosalume', 'voltiram'],
+  'Whisperwood Forest': ['umbrivane', 'cosmihoot', 'myceliking', 'verdanodon', 'rosalume'],
+  'Mirror Lake': ['tidellume', 'lagoonaga', 'glacialier', 'myceliking'],
+  'Pebblebrook Village': ['voltiram', 'rosalume', 'granipaw', 'lagoonaga', 'cosmihoot'],
+  'Cinder Hills': ['erupticlaw', 'granipaw', 'solmane', 'aegihorn', 'pyrovix', 'voltiram'],
+  'Summit Gym Grounds': ['prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'pyrovix'],
+};
+const FINAL_POOLS: Record<string, string[]> = {
+  'Whisperwood Forest': ['sylvatitan'],
+  'Mirror Lake': ['aegislume'],
+  'Pebblebrook Village': ['aegislume'],
+  'Cinder Hills': ['infernovix'],
+  'Summit Gym Grounds': ['infernovix', 'sylvatitan'],
+};
+const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 75, stage2: 50, final: 25 };
+/* Legendary encounters are unchanged from before this weighting. */
+const LEGENDARY_RATES: Record<string, number> = {
+  'Mirror Lake': 0.01,
+  'Cinder Hills': 0.01,
+};
+/* Eligible stages for an area with their 75/50/25 weights; ineligible
+   stages are omitted so the rest renormalize proportionally. */
+function eligibleSpawnWeights(zone: string): { tier: 'base' | 'stage2' | 'final'; weight: number }[] {
+  const entries: { tier: 'base' | 'stage2' | 'final'; weight: number }[] = [
+    { tier: 'base', weight: SPAWN_WEIGHTS.base },
+  ];
+  if (STAGE2_POOLS[zone]?.length) entries.push({ tier: 'stage2', weight: SPAWN_WEIGHTS.stage2 });
+  if (FINAL_POOLS[zone]?.length) entries.push({ tier: 'final', weight: SPAWN_WEIGHTS.final });
+  return entries;
+}
+/* Each eligible stage's share of all encounters in an area, as a percent
+   (after the unchanged legendary slice, where one exists). */
+function spawnStagePercents(zone: string) {
+  const entries = eligibleSpawnWeights(zone);
+  const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
+  const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
+  return entries.map((e) => ({
+    ...e,
+    percent: (e.weight / totalWeight) * (1 - legendaryRate) * 100,
+  }));
+}
+/* Stage 2 wild levels by area (approx Lv16-30); a species is never below
+   the level it evolves at. Final forms roam at approx Lv34-42. */
+const STAGE2_LEVELS: Record<string, [number, number]> = {
+  'Sunpetal Route': [16, 18],
+  'Whisperwood Forest': [17, 22],
+  'Mirror Lake': [18, 23],
+  'Pebblebrook Village': [20, 25],
+  'Cinder Hills': [22, 28],
+  'Summit Gym Grounds': [24, 30],
+};
+const FINAL_LEVELS: Record<string, [number, number]> = {
+  /* Scaled to the area: mid-area final forms are lower level than far ones. */
+  'Whisperwood Forest': [28, 33],
+  'Mirror Lake': [29, 34],
+  'Pebblebrook Village': [34, 38],
+  'Cinder Hills': [34, 39],
+  'Summit Gym Grounds': [36, 42],
+};
+const EVO_LEVEL_OF: Record<string, number> = {};
+for (const evo of Object.values(EVOLUTIONS)) EVO_LEVEL_OF[evo.to] = evo.level;
+const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+const randLevel = ([lo, hi]: [number, number]) => lo + Math.floor(Math.random() * (hi - lo + 1));
+
+/* Wild monsters visibly roaming the tall grass (depth-sorted sprites).
+   Walking into one starts a battle with it. Evolved/final roamers are
+   present on most visits (rolled on entering the world, in line with
+   the 75/50/25 spawn weighting), sparkle, and always show a name/level
+   plate so an evolved spawn can be spotted. */
+type Roamer = { speciesId: string; x: number; y: number; r: number; phase: number; level: number; tier: RarityTier; shiny?: boolean };
+const WILD_ROAMERS: Roamer[] = [
+  { speciesId: 'petalume', x: 21, y: 44, r: 1.1, phase: 0.4, level: 4, tier: 'base' },
+  { speciesId: 'nimbwool', x: 29, y: 42.5, r: 1.4, phase: 1.7, level: 6, tier: 'base' },
+  { speciesId: 'pebblepaw', x: 39, y: 54.5, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
+  { speciesId: 'caphopper', x: 6, y: 27, r: 1.5, phase: 2.2, level: 8, tier: 'base' },
+  { speciesId: 'astrhoot', x: 16.5, y: 28.5, r: 1.0, phase: 4.0, level: 9, tier: 'base' },
+  { speciesId: 'noctivane', x: 24, y: 15, r: 1.2, phase: 5.3, level: 9, tier: 'base' },
+  { speciesId: 'lagoonix', x: 32.5, y: 27, r: 0.9, phase: 0.9, level: 10, tier: 'base' },
+  { speciesId: 'shellume', x: 53, y: 33.5, r: 1.1, phase: 2.8, level: 10, tier: 'base' },
+  { speciesId: 'chillipen', x: 60.5, y: 26, r: 0.8, phase: 4.6, level: 11, tier: 'base' },
+  { speciesId: 'magmaclaw', x: 63, y: 54.5, r: 1.3, phase: 1.2, level: 14, tier: 'base' },
+  { speciesId: 'solcub', x: 88.5, y: 54.5, r: 1.2, phase: 3.7, level: 15, tier: 'base' },
+  { speciesId: 'alloyhorn', x: 66.5, y: 42, r: 1.0, phase: 5.9, level: 14, tier: 'base' },
+  { speciesId: 'crystafawn', x: 84, y: 22, r: 1.1, phase: 2.5, level: 17, tier: 'base' },
+  { speciesId: 'cindervix', x: 52, y: 42, r: 1.0, phase: 4.9, level: 6, tier: 'base' },
+  { speciesId: 'umbrivane', x: 23.5, y: 31.5, r: 1.0, phase: 0.2, level: 23, tier: 'stage2' },
+  { speciesId: 'verdanodon', x: 21, y: 31, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
+  { speciesId: 'myceliking', x: 4.5, y: 25.5, r: 0.9, phase: 4.4, level: 19, tier: 'stage2' },
+  { speciesId: 'lagoonaga', x: 54, y: 33, r: 0.9, phase: 3.3, level: 27, tier: 'stage2' },
+  { speciesId: 'tidellume', x: 43, y: 33, r: 0.9, phase: 1.4, level: 20, tier: 'stage2' },
+  { speciesId: 'erupticlaw', x: 65, y: 53, r: 1.0, phase: 5.6, level: 26, tier: 'stage2' },
+  { speciesId: 'solmane', x: 91, y: 41, r: 1.1, phase: 1.9, level: 26, tier: 'stage2' },
+  { speciesId: 'prismastag', x: 83, y: 20.8, r: 0.9, phase: 0.7, level: 29, tier: 'stage2' },
+  { speciesId: 'aegislume', x: 78.5, y: 24, r: 0.8, phase: 2.1, level: 36, tier: 'final' },
+  { speciesId: 'infernovix', x: 92, y: 39.5, r: 0.9, phase: 3.9, level: 38, tier: 'final' },
+  { speciesId: 'sylvatitan', x: 85.5, y: 21.5, r: 0.8, phase: 5.1, level: 40, tier: 'final' },
+];
+function rollRoamerPresence(): Set<number> {
+  const present = new Set<number>();
+  WILD_ROAMERS.forEach((roamer, i) => {
+    const chance = roamer.tier === 'final' ? 0.55 : roamer.tier === 'stage2' ? 0.8 : 1;
+    if (Math.random() < chance) present.add(i);
+    /* Each roamer also rolls shiny when it (re)spawns, so a sparkling
+       alternate-color roamer can be spotted in the grass. */
+    roamer.shiny = rollShiny();
+  });
+  return present;
+}
+
+function buildMap(): string[][] {
+  const g: string[][] = Array.from({ length: MAP_H }, () => Array(MAP_W).fill('.'));
+  const set = (x: number, y: number, c: string) => { if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) g[y][x] = c; };
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, c);
+  };
+  const hash = (x: number, y: number, n: number) => {
+    const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  /* terrain bases: forest floor NW, rocky hills SE + gym plateau NE, lake shore sand */
+  rect(0, 0, 28, 36, 'f');
+  rect(56, 36, 40, 28, 'r');
+  rect(80, 0, 16, 30, 'r');
+  rect(36, 8, 24, 24, 's'); rect(34, 11, 28, 18, 's'); rect(38, 6, 20, 28, 's');
+  rect(45, 30, 5, 18, 's');
+  /* tall grass patches in every area (encounters) */
+  const grass: [number, number, number, number][] = [
+    [19, 42, 4, 4], [2, 58, 6, 3],                       // town
+    [26, 40, 6, 5], [36, 52, 7, 5], [50, 40, 5, 4],     // route
+    [3, 24, 7, 6], [14, 26, 6, 5], [22, 12, 5, 6], [3, 4, 8, 4], [20, 30, 6, 4], // forest
+    [30, 24, 5, 6], [40, 32, 6, 3], [51, 32, 6, 3], [59, 24, 3, 5], // lake shores
+    [77, 22, 3, 5], [60, 36, 5, 3],                     // village
+    [60, 52, 7, 5], [86, 52, 6, 5], [64, 40, 5, 4], [90, 38, 4, 5], // hills
+    [82, 20, 5, 4], [91, 4, 3, 4],                      // gym grounds
+  ];
+  for (const [x, y, w, h] of grass) rect(x, y, w, h, ',');
+  /* Mirror Lake + river running south */
+  rect(38, 10, 20, 20, 'W'); rect(36, 13, 24, 14, 'W'); rect(40, 8, 16, 24, 'W');
+  rect(46, 30, 3, 18, 'W');
+  /* roads connecting everything (drawn over terrain/grass) */
+  rect(3, 47, 90, 2, '=');          // south main road: town -> route -> hills
+  rect(10, 19, 2, 39, '=');         // town <-> forest
+  rect(10, 19, 66, 2, '=');         // forest -> lake bridge -> village
+  rect(20, 8, 2, 13, '='); rect(10, 8, 12, 2, '='); // forest loop
+  rect(6, 20, 1, 11, '='); rect(6, 28, 16, 1, '='); rect(16, 20, 1, 13, '='); // forest trails
+  rect(32, 20, 2, 28, '=');         // lake west shore road down to route
+  rect(32, 34, 37, 1, '=');         // south shore trail to village
+  rect(68, 15, 2, 34, '=');         // village north-south spine
+  rect(60, 28, 20, 2, '=');         // village main street
+  rect(68, 15, 22, 2, '=');         // gym approach road
+  rect(88, 15, 2, 33, '=');         // east cliff road: gym grounds -> hills
+  rect(76, 28, 2, 28, '=');         // village -> hills
+  rect(9, 49, 4, 4, '=');           // town fountain plaza
+  rect(6, 49, 1, 8, '='); rect(14, 49, 1, 8, '='); // spurs to lab / house doors
+  rect(64, 30, 1, 7, '='); rect(73, 30, 1, 7, '='); // village house spurs
+  rect(89, 14, 1, 2, '=');          // gym door spur
+  /* bridges over water */
+  rect(35, 19, 26, 2, 'B');         // long lake bridge
+  rect(46, 47, 3, 2, 'B');          // river bridge on south road
+  rect(46, 34, 3, 1, 'B');          // river bridge on shore trail
+  /* flower tiles + fences */
+  [[3, 46], [18, 50], [22, 50], [61, 27], [77, 27], [84, 18], [30, 46], [58, 46]].forEach(([x, y]) => set(x, y, 'F'));
+  rect(19, 50, 4, 1, '#'); rect(2, 50, 2, 1, '#'); rect(60, 40, 1, 4, '#'); rect(78, 31, 1, 4, '#');
+  /* scatter trees / rocks / mountains, keeping grass edges and door fronts clear */
+  const nearBuilding = (x: number, y: number) => BUILDINGS.some(
+    (b) => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h + 1);
+  const nearGrass = (x: number, y: number) =>
+    g[y][x] === ',' || g[y - 1]?.[x] === ',' || g[y + 1]?.[x] === ',' || g[y][x - 1] === ',' || g[y][x + 1] === ',';
+  for (let y = 2; y < MAP_H - 2; y++) {
+    for (let x = 2; x < MAP_W - 2; x++) {
+      const tile = g[y][x];
+      if (tile !== '.' && tile !== 'f' && tile !== 'r') continue;
+      if (nearBuilding(x, y) || nearGrass(x, y)) continue;
+      if (Math.hypot(x + 0.5 - FOUNTAIN.x, y + 0.5 - FOUNTAIN.y) < 2.4) continue;
+      const zone = zoneAt(x, y);
+      const roll = hash(x, y, 11);
+      if (zone === 'Whisperwood Forest') { if (roll < 0.34) set(x, y, 'T'); }
+      else if (zone === 'Cinder Hills' || zone === 'Summit Gym Grounds') {
+        if (roll < 0.09) set(x, y, 'R');
+        else if (roll < 0.115) set(x, y, 'M');
+        else if (roll < 0.135) set(x, y, 'T');
+      } else if (zone === 'Mirror Lake') { if (roll < 0.07) set(x, y, 'T'); }
+      else if (roll < 0.045) set(x, y, 'T');
+    }
+  }
+  /* natural world boundary: two-deep forest / mountains */
+  for (let x = 0; x < MAP_W; x++) {
+    for (const y of [0, 1, MAP_H - 2, MAP_H - 1]) set(x, y, (y < 2 && x > 55) || (x + y) % 5 === 0 ? 'M' : 'T');
+  }
+  for (let y = 0; y < MAP_H; y++) {
+    for (const x of [0, 1, MAP_W - 2, MAP_W - 1]) set(x, y, x > MAP_W - 3 || (x + y) % 5 === 0 ? 'M' : 'T');
+  }
+  /* keep a clear 3x3 clearing around every legendary shrine */
+  for (const shrine of SHRINES) {
+    const base = zoneAt(shrine.x, shrine.y) === 'Whisperwood Forest' ? 'f'
+      : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' ? 'r' : '.';
+    for (let j = Math.floor(shrine.y) - 1; j <= Math.floor(shrine.y) + 1; j++) {
+      for (let i = Math.floor(shrine.x) - 1; i <= Math.floor(shrine.x) + 1; i++) {
+        if (['T', 'R', 'M', ',', '#'].includes(g[j]?.[i])) set(i, j, base);
+      }
+    }
+  }
+  for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
+  Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); set(x, y, 'S'); });
+  return g;
+}
+const MAP = buildMap();
+const SOLID = new Set(['T', 'W', 'H', '#', 'S', 'R', 'M']);
+const tileAt = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 'T' : MAP[y][x]);
+function collides(px: number, py: number) {
+  const r = 0.3;
+  if (Math.hypot(px - FOUNTAIN.x, py - FOUNTAIN.y) < 0.75) return true;
+  for (const shrine of SHRINES) {
+    if (Math.hypot(px - shrine.x, py - shrine.y) < 0.62) return true;
+  }
+  for (let ty = Math.floor(py - r); ty <= Math.floor(py + r); ty++) {
+    for (let tx = Math.floor(px - r); tx <= Math.floor(px + r); tx++) {
+      if (!SOLID.has(tileAt(tx, ty))) continue;
+      const cx = Math.max(tx, Math.min(px, tx + 1));
+      const cy = Math.max(ty, Math.min(py, ty + 1));
+      if (Math.hypot(px - cx, py - cy) < r) return true;
+    }
+  }
+  return false;
+}
+
+type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
+const NPCS: Npc[] = [
+  { id: 'mira', name: 'Mira', x: 8.5, y: 46.5, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The whole valley is open to explore, no gates anywhere!'] },
+  { id: 'bram', name: 'Old Bram', x: 14.5, y: 49.5, color: '#7a5fa8', hair: '#d8d8d8', kind: 'folk', lines: ['Type matchups matter, kid. Ember scorches Leaf, Leaf drinks up Splash, Splash douses Ember. Spark zaps Splash and Gale alike!'] },
+  { id: 'pip', name: 'Pip', x: 28.5, y: 46.5, color: '#f2b33d', hair: '#2e86c9', kind: 'folk', lines: ['I saw a Noctivane giggling in Whisperwood Forest, north of town! You can spot wild monsters roaming the tall grass — weaken them first, then throw a Vale Ball.'] },
+  { id: 'rowan', name: 'Trainer Rowan', x: 38.5, y: 46.5, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },
+  { id: 'fern', name: 'Ranger Fern', x: 21.5, y: 19.5, color: '#2f7a3d', hair: '#1f4a26', kind: 'trainer', lines: ['Whisperwood tests every traveler. Show me you belong among these trees!'] },
+  { id: 'sable', name: 'Trainer Sable', x: 16.5, y: 27.5, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
+  { id: 'marina', name: 'Trainer Marina', x: 33.5, y: 25.5, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
+  { id: 'fisher', name: 'Fisher Aldo', x: 61.5, y: 21.5, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Pebblebrook Village is just east — heal up there before the hills.'] },
+  { id: 'noor', name: 'Noor', x: 66.5, y: 28.5, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
+  { id: 'boulder', name: 'Trainer Boulder', x: 78.5, y: 46.5, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
+  { id: 'miner', name: 'Miner Gus', x: 86.5, y: 49.5, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
+  { id: 'vega', name: 'Trainer Vega', x: 84.5, y: 15.5, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Only trainers who beat me may knock on Captain Marisol\'s door. Prove yourself!'] },
+  { id: 'liora', name: 'Elder Liora', x: 70.5, y: 33.5, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
+];
+const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
+  rowan: { team: [['caphopper', 6], ['nimbwool', 7]], reward: 180, winLine: 'Rowan: "Ha! You and your partner make a fine team. Follow the road east, or head north to the forest and lake."' },
+  fern: { team: [['sproutodon', 9], ['astrhoot', 10]], reward: 260, winLine: 'Fern: "The Whisperwood approves. The lake bridge is east — Marina guards its shore."' },
+  sable: { team: [['noctivane', 10], ['petalume', 11]], reward: 300, winLine: 'Sable: "The shadows approve of you. Pebblebrook lies across the lake bridge."' },
+  marina: { team: [['caphopper', 12], ['lagoonix', 13]], reward: 380, winLine: 'Marina: "Splendid! Cross the bridge to Pebblebrook, then brave the Cinder Hills or the gym road."' },
+  boulder: { team: [['aegihorn', 15], ['erupticlaw', 16]], reward: 520, winLine: 'Boulder: "Rock solid! The east cliff road climbs straight to the Summit Gym Grounds."' },
+  vega: { team: [['prismastag', 17], ['umbrivane', 18]], reward: 650, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
+};
+const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
+
+type Wanderer = {
+  name: string; level: number; x: number; y: number; color: string; hair: string;
+  route: [number, number][]; wp: number; pause: number; faceX: number; faceY: number; moving: boolean;
+  companion?: string; cx: number; cy: number;
+};
+function makeWanderers(): Wanderer[] {
+  const base = [
+    { name: 'xXNovaXx', level: 12, color: '#3fa7e8', hair: '#22304a', route: [[8.5, 47.5], [17.5, 47.5], [17.5, 49.5], [8.5, 49.5]] as [number, number][] },
+    { name: 'LunaMoon', level: 9, color: '#b388eb', hair: '#4a2a6a', route: [[10.5, 25.5], [10.5, 19.5], [18.5, 19.5], [10.5, 19.5]] as [number, number][] },
+    { name: 'Kaito', level: 15, color: '#e4572e', hair: '#141414', route: [[26.5, 47.5], [40.5, 47.5], [40.5, 48.5], [26.5, 48.5]] as [number, number][], companion: 'nimbwool' },
+    { name: 'BerryBee', level: 14, color: '#f2b33d', hair: '#8a4a12', route: [[64.5, 28.5], [74.5, 28.5], [68.5, 28.5], [68.5, 20.5]] as [number, number][] },
+    { name: 'Rexford', level: 13, color: '#2e8b7a', hair: '#5a3a1a', route: [[36.5, 19.5], [58.5, 19.5]] as [number, number][], companion: 'caphopper' },
+    { name: 'AriaVale', level: 18, color: '#c9577b', hair: '#3a1426', route: [[62.5, 47.5], [80.5, 47.5]] as [number, number][], companion: 'magmaclaw' },
+    { name: 'FinnPeak', level: 20, color: '#2e3f8f', hair: '#d8d8d8', route: [[72.5, 15.5], [82.5, 15.5]] as [number, number][] },
+  ];
+  return base.map((w, i) => ({
+    ...w, x: w.route[0][0], y: w.route[0][1], wp: 1 % w.route.length,
+    pause: i * 0.7, faceX: 0, faceY: 1, moving: false, cx: w.route[0][0] - 0.7, cy: w.route[0][1] + 0.3,
+  }));
+}
+
+/* ---------------- records API ---------------- */
+
+/* GitHub/Vercel build: profiles saved in this browser (localStorage)
+   until Supabase accounts are wired up. See AUTH_IMPLEMENTATION.md. */
+async function api(action: string, args: Record<string, any>) {
+  const KEY = 'monster-rpg-profiles-v1';
+  const load = (): any[] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const store = (rows: any[]) => localStorage.setItem(KEY, JSON.stringify(rows));
+  const rows = load(); const now = new Date().toISOString();
+  if (action === 'records.list') return { records: rows };
+  if (action === 'records.create') {
+    const existing = args.idempotency_key && rows.find((r: any) => r.idem === args.idempotency_key);
+    if (existing) return existing;
+    const rec = { id: 'p' + Date.now() + Math.random().toString(36).slice(2), value: args.value, idem: args.idempotency_key, created_at: now, updated_at: now };
+    rows.push(rec); store(rows); return rec;
+  }
+  if (action === 'records.replace') {
+    const i = rows.findIndex((r: any) => r.id === args.id);
+    if (i < 0) throw new Error('Profile not found');
+    rows[i] = { ...rows[i], value: args.value, updated_at: now }; store(rows); return rows[i];
+  }
+  if (action === 'records.delete') { store(rows.filter((r: any) => r.id !== args.id)); return { deleted: true }; }
+  throw new Error('Unknown action ' + action);
+}
+
+type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
+type SavedGame = {
+  party: Monster[]; player: { x: number; y: number }; money: number;
+  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean;
+  /* Full item inventory (absent on old saves — derived from the legacy
+     balls/ultraBalls/potions fields above, which are still written). */
+  inventory?: Record<string, number>; xpBoostLeft?: number;
+  worldVersion?: number; dex?: DexState;
+  /* DEMO gem store (absent on old saves — defaults: 0 gems, nothing owned). */
+  gems?: number;
+  cosmeticsOwned?: string[];
+  cosmeticsEquipped?: Record<string, string>;
+  gemBoosts?: GemBoostState;
+  purchaseHistory?: PurchaseRecord[];
+  monthlyPass?: { until: number; lastClaimDay: string };
+  /* Trainer profile fields (absent on old single-save records). */
+  trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
+};
+/* ---------------- DEMO gem store catalog ----------------
+   Preview only: no real payments exist anywhere in this store. Prices
+   are illustrative GBP (VAT included) and checkout is a mock screen. */
+type PurchaseRecord = { id: string; date: string; label: string; price: string };
+type GemBoostState = { xp2xUntil: number; shinyCharmUntil: number; extraSlots: number };
+const emptyGemBoosts = (): GemBoostState => ({ xp2xUntil: 0, shinyCharmUntil: 0, extraSlots: 0 });
+type CheckoutOffer = {
+  id: string; label: string; price: string; emoji: string; desc: string;
+  badge?: string; bonus?: string; gems?: number;
+};
+const GEM_BUNDLES: CheckoutOffer[] = [
+  { id: 'gems80', label: '80 Vale Gems', price: '£0.99', emoji: '💎', gems: 80, desc: 'A small pouch of Vale Gems.' },
+  { id: 'gems450', label: '450 Vale Gems', price: '£4.99', emoji: '💎', gems: 450, badge: 'POPULAR', bonus: '+12% bonus gems', desc: 'Enough for a cosmetic and a boost.' },
+  { id: 'gems1200', label: '1,200 Vale Gems', price: '£9.99', emoji: '💎', gems: 1200, bonus: '+20% bonus gems', desc: 'A sparkling heap of Vale Gems.' },
+  { id: 'gems2800', label: '2,800 Vale Gems', price: '£19.99', emoji: '💎', gems: 2800, badge: 'BEST VALUE', bonus: '+40% bonus gems', desc: 'For serious collectors and stylists.' },
+  { id: 'gems7500', label: '7,500 Vale Gems', price: '£49.99', emoji: '👑', gems: 7500, bonus: '+50% bonus gems', desc: 'The royal vault. Every cosmetic in reach.' },
+];
+const SPECIAL_OFFERS: CheckoutOffer[] = [
+  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Vale Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
+  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Vale Gems every day for 30 days (1,500 total). Demo: claim from this tab.' },
+  { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Vale Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
+];
+type CosmeticSlot = 'nameColor' | 'trail' | 'aura' | 'frame';
+type CosmeticDef = { id: string; name: string; slot: CosmeticSlot; price: number; emoji: string; color: string; desc: string };
+const COSMETIC_SLOTS: { id: CosmeticSlot; label: string }[] = [
+  { id: 'nameColor', label: 'Trainer name colours' },
+  { id: 'trail', label: 'Sparkle trails' },
+  { id: 'aura', label: 'Battle auras' },
+  { id: 'frame', label: 'Profile frames & badges' },
+];
+const COSMETICS: CosmeticDef[] = [
+  { id: 'nameGold', name: 'Golden Name', slot: 'nameColor', price: 150, emoji: '✨', color: '#ffd54d', desc: 'Your nameplate and HUD name shine gold.' },
+  { id: 'nameViolet', name: 'Void Violet Name', slot: 'nameColor', price: 200, emoji: '🔮', color: '#c39bff', desc: 'A Nyxalor-purple nameplate.' },
+  { id: 'nameRose', name: 'Sakura Rose Name', slot: 'nameColor', price: 200, emoji: '🌸', color: '#ff9ec4', desc: 'Soft blossom-pink nameplate.' },
+  { id: 'nameMint', name: 'Aurora Mint Name', slot: 'nameColor', price: 250, emoji: '🌌', color: '#7ef2c8', desc: 'Aurora-green nameplate glow.' },
+  { id: 'trailSparkle', name: 'Golden Sparkle Trail', slot: 'trail', price: 300, emoji: '✨', color: '#ffd54d', desc: 'Gold sparkles trail behind you as you walk.' },
+  { id: 'trailPetal', name: 'Petal Trail', slot: 'trail', price: 350, emoji: '🌸', color: '#f29bb4', desc: 'Pink petals swirl in your footsteps.' },
+  { id: 'trailBubble', name: 'Bubble Trail', slot: 'trail', price: 350, emoji: '🫧', color: '#7ec8f7', desc: 'Mirror Lake bubbles bob behind you.' },
+  { id: 'auraEmber', name: 'Ember Battle Aura', slot: 'aura', price: 400, emoji: '🔥', color: '#ff8a3d', desc: 'A fiery aura rings your monster in battle.' },
+  { id: 'auraFrost', name: 'Frost Battle Aura', slot: 'aura', price: 400, emoji: '❄️', color: '#7ec8f7', desc: 'An icy aurora aura in battle.' },
+  { id: 'auraGalaxy', name: 'Galaxy Battle Aura', slot: 'aura', price: 600, emoji: '🌌', color: '#b388eb', desc: 'A violet galaxy aura in battle.' },
+  { id: 'frameGold', name: 'Gold Profile Frame', slot: 'frame', price: 250, emoji: '🏅', color: '#f5b921', desc: 'A gold ring around your HUD portrait.' },
+  { id: 'frameGem', name: 'Vale Gem Frame', slot: 'frame', price: 500, emoji: '💎', color: '#3fd9c9', desc: 'A teal gem ring + gem badge on your portrait.' },
+  { id: 'frameCrown', name: 'Crown Badge Frame', slot: 'frame', price: 700, emoji: '👑', color: '#ffd54d', desc: 'Royal gold frame with a crown badge.' },
+];
+const cosmeticById = (id?: string) => COSMETICS.find((c) => c.id === id);
+type GemBoostDef = { id: string; name: string; price: number; emoji: string; desc: string };
+const GEM_BOOSTS: GemBoostDef[] = [
+  { id: 'xp2x', name: '2× XP — 1 Hour', price: 120, emoji: '⭐', desc: 'Double battle XP for 1 hour (stacks with XP Incense). Buying again extends the timer.' },
+  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'Demo boost: shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
+  { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
+  { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
+];
+function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600); const m = Math.floor((total % 3600) / 60); const s = total % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+}
+
+/* One records-API row in game_saves = one trainer profile. There is no
+   password: profiles are saved slots on this shared game link. */
+type ProfileRecord = { id: string; value: SavedGame; created_at?: string; updated_at?: string };
+const profileDisplayName = (p: ProfileRecord) => p.value.trainerName?.trim() || 'Trainer (existing save)';
+function validateTrainerName(name: string, profiles: ProfileRecord[], excludeId?: string): string {
+  const trimmed = name.trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(trimmed)) {
+    return 'Use 3–16 characters: letters, numbers, and underscores only.';
+  }
+  const taken = profiles.some((p) => p.id !== excludeId
+    && (p.value.trainerName?.trim() || 'Trainer').toLowerCase() === trimmed.toLowerCase());
+  return taken ? `“${trimmed}” is already taken by another trainer profile. Try a different name.` : '';
+}
+function formatLastPlayed(p: ProfileRecord): string {
+  const raw = p.value.lastPlayed || p.value.updatedAt || p.updated_at;
+  if (!raw) return 'Last played: unknown';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return 'Last played: unknown';
+  return `Last played ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+}
+const legendaryCaughtCount = (v: SavedGame) => {
+  const fromDex = (v.dex?.caught || []).filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
+  const inParty = v.party.filter((m) => SPECIES[resolveSpeciesId(m.speciesId)]?.legendary).length;
+  return Math.max(fromDex, inParty);
+};
+type EvolutionJob = { uid: string; fromId: string; toId: string; level: number; fromStone?: boolean };
+type Dialogue = { name: string; text: string; actionId?: string; actionLabel?: string };
+type BattleBoosts = { atk: number; def: number; spd: number; acc: number };
+const ZERO_BOOSTS: BattleBoosts = { atk: 0, def: 0, spd: 0, acc: 0 };
+type Battle = {
+  kind: 'wild' | 'trainer' | 'gym' | 'legendary'; trainerId?: string; title: string; rarity?: RarityTier;
+  enemyTeam: Monster[]; enemyIndex: number; playerIndex: number;
+  log: string[]; phase: 'menu' | 'fight' | 'items' | 'party' | 'busy' | 'done';
+  result?: 'won' | 'lost' | 'caught'; pp: Record<string, number>;
+  /* Stat stages from battle charms; reset when the active monster changes. */
+  boosts: BattleBoosts;
+  /* Healing item waiting for a party target pick. */
+  pendingItem?: string;
+};
+type ChatMsg = { channel: string; color: string; from: string; text: string };
+const FAKE_CHAT: ChatMsg[] = [
+  { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: 'anyone up for the summit gym later? need one more' },
+  { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: 'mirror lake at sunset is so pretty omg' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: 'just caught a Nimbwool on sunpetal route, it follows me everywhere' },
+  { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: 'healing up in pebblebrook then hitting the cinder hills!!' },
+  { channel: 'Local', color: '#8be28b', from: 'Rexford', text: 'careful in whisperwood, Sable nearly wiped my team' },
+  { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: 'grinding caphopper in the forest if anyone wants to join' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
+];
+
+/* ---------------- sprites (original SVG creatures) ---------------- */
+
+function MonsterSpriteFallback({ species, flip, fainted, className }: { species: Species; flip?: boolean; fainted?: boolean; className?: string }) {
+  const s = species;
+  const gid = `g-${s.id}`;
+  return (
+    <svg viewBox="0 0 200 180" className={className} role="img" aria-label={s.name}
+      style={{ transform: flip ? 'scaleX(-1)' : undefined, filter: fainted ? 'grayscale(1)' : undefined, opacity: fainted ? 0.45 : 1 }}>
+      <defs>
+        <radialGradient id={gid} cx="38%" cy="30%" r="80%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="45%" stopColor={s.body} />
+          <stop offset="100%" stopColor={s.accent} />
+        </radialGradient>
+      </defs>
+      <path d="M150 130 Q190 120 184 84 Q196 128 158 146 Z" fill={s.accent} />
+      {s.feature === 'tail' && <circle cx="186" cy="80" r="13" fill="#f2b33d" />}
+      {s.feature === 'wings' && (<>
+        <path d="M52 92 Q8 70 14 34 Q48 44 60 74 Z" fill={s.accent} opacity="0.85" />
+        <path d="M148 92 Q192 70 186 34 Q152 44 140 74 Z" fill={s.accent} opacity="0.85" />
+      </>)}
+      <ellipse cx="72" cy="162" rx="17" ry="9" fill={s.accent} />
+      <ellipse cx="128" cy="162" rx="17" ry="9" fill={s.accent} />
+      <ellipse cx="100" cy="112" rx="56" ry="50" fill={`url(#${gid})`} />
+      <ellipse cx="100" cy="128" rx="34" ry="30" fill={s.belly} />
+      {s.feature === 'shell' && <path d="M46 104 Q100 58 154 104 Q100 84 46 104Z" fill={s.accent} />}
+      {s.feature === 'spikes' && (<>
+        <path d="M58 78 L46 48 L76 64Z" fill={s.accent} />
+        <path d="M142 78 L154 48 L124 64Z" fill={s.accent} />
+        <path d="M100 66 L92 36 L114 54Z" fill={s.accent} />
+      </>)}
+      <circle cx="100" cy="62" r="42" fill={`url(#${gid})`} />
+      <ellipse cx="82" cy="40" rx="18" ry="11" fill="#fff" opacity="0.35" transform="rotate(-18 82 40)" />
+      {s.feature === 'ears' && (<>
+        <path d="M66 36 L56 2 L88 24Z" fill={s.body} /><path d="M68 30 L63 12 L80 24Z" fill={s.accent} />
+        <path d="M134 36 L144 2 L112 24Z" fill={s.body} /><path d="M132 30 L137 12 L120 24Z" fill={s.accent} />
+      </>)}
+      {s.feature === 'longears' && (<>
+        <ellipse cx="72" cy="16" rx="11" ry="24" fill={s.body} transform="rotate(-12 72 16)" />
+        <ellipse cx="128" cy="16" rx="11" ry="24" fill={s.body} transform="rotate(12 128 16)" />
+        <ellipse cx="72" cy="18" rx="5" ry="15" fill={s.accent} transform="rotate(-12 72 18)" />
+        <ellipse cx="128" cy="18" rx="5" ry="15" fill={s.accent} transform="rotate(12 128 18)" />
+      </>)}
+      {s.feature === 'horns' && (<>
+        <path d="M64 34 Q46 22 50 4 Q68 14 74 28Z" fill={s.accent} />
+        <path d="M136 34 Q154 22 150 4 Q132 14 126 28Z" fill={s.accent} />
+      </>)}
+      {s.feature === 'fins' && (<>
+        <path d="M60 58 Q34 48 30 30 Q54 34 64 46Z" fill={s.accent} />
+        <path d="M60 74 Q36 74 28 60 Q50 58 62 64Z" fill={s.accent} opacity="0.8" />
+        <path d="M140 58 Q166 48 170 30 Q146 34 136 46Z" fill={s.accent} />
+        <path d="M140 74 Q164 74 172 60 Q150 58 138 64Z" fill={s.accent} opacity="0.8" />
+      </>)}
+      {s.feature === 'antenna' && (<>
+        <path d="M84 26 L74 6 L88 12 L80 24Z" fill={s.accent} />
+        <path d="M116 26 L126 6 L112 12 L120 24Z" fill={s.accent} />
+      </>)}
+      {(s.feature === 'shell' || s.feature === 'leafcap') && (
+        <path d="M100 22 Q118 2 140 8 Q132 28 104 30Z" fill="#4c9a4c" />
+      )}
+      {s.feature === 'wings' && <path d="M92 24 Q100 6 112 14 Q104 26 96 30Z" fill={s.accent} />}
+      <circle cx="62" cy="104" r="7" fill={s.accent} opacity="0.35" />
+      <circle cx="140" cy="118" r="6" fill={s.accent} opacity="0.35" />
+      <circle cx="84" cy="60" r="6.5" fill="#24312b" />
+      <circle cx="116" cy="60" r="6.5" fill="#24312b" />
+      <circle cx="86.5" cy="57.5" r="2.2" fill="#fff" />
+      <circle cx="118.5" cy="57.5" r="2.2" fill="#fff" />
+      <path d="M92 76 Q100 83 108 76" stroke="#24312b" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+      <circle cx="70" cy="74" r="7" fill="#f29bb4" opacity="0.75" />
+      <circle cx="130" cy="74" r="7" fill="#f29bb4" opacity="0.75" />
+      <ellipse cx="48" cy="122" rx="11" ry="17" fill={s.body} transform="rotate(18 48 122)" />
+      <ellipse cx="152" cy="122" rx="11" ry="17" fill={s.body} transform="rotate(-18 152 122)" />
+    </svg>
+  );
+}
+
+/* Real artwork: one quadrant sliced out of its 2x2 sprite sheet.
+   background-size 200% + position col/row*100% shows exactly that quarter. */
+function ShinyBadge({ className = '' }: { className?: string }) {
+  return (
+    <span className={`inline-block rounded-full bg-gradient-to-b from-[#ffe082] to-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00] shadow-[0_0_10px_rgba(255,213,77,.75)] ${className}`}>
+      ★ SHINY
+    </span>
+  );
+}
+/* Animated star sparkles layered over a shiny sprite (parent must be
+   positioned). Reuses the evolution sparkle styling. */
+function ShinySparkles({ burst = false }: { burst?: boolean }) {
+  const spots: [number, number][] = burst
+    ? [[8, 16], [26, 4], [48, 12], [70, 2], [90, 18], [16, 44], [84, 46], [38, 30], [62, 34], [50, 58], [22, 72], [78, 74]]
+    : [[10, 18], [82, 12], [64, 34], [24, 52], [88, 62], [44, 8]];
+  return (
+    <>
+      {spots.map(([left, top], i) => (
+        <span key={i} aria-hidden="true" className="evo-sparkle z-10"
+          style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 0.18}s` }} />
+      ))}
+    </>
+  );
+}
+
+function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, className }: {
+  species: Species; flip?: boolean; fainted?: boolean; silhouette?: boolean; scale?: number; shiny?: boolean; className?: string;
+}) {
+  const [, setTick] = useState(0);
+  useEffect(() => { preloadSprites(() => setTick((n) => n + 1)); }, []);
+  const img = SPRITE_IMGS[species.sheet];
+  const ready = !!img && img.complete && img.naturalWidth > 0;
+  const sc = scale ?? 1;
+  if (!ready) {
+    return (
+      <div className={className} style={{
+        transform: `scale(${sc})`,
+        /* Silhouette wins over shiny; fainted grayscale is applied by
+           the fallback itself, so shiny tint only shows while healthy. */
+        filter: silhouette ? 'brightness(0) opacity(.55)'
+          : shiny && !fainted ? shinyFilter(species.id) : undefined,
+      }}>
+        <MonsterSpriteFallback species={species} flip={flip} fainted={fainted} className="h-full w-full" />
+      </div>
+    );
+  }
+  /* Source rect within the sheet (fractions), honoring a tighter crop. */
+  const crop = species.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  const srcX = (species.col + crop.x) / 2;
+  const srcY = (species.row + crop.y) / 2;
+  const srcW = crop.w / 2;
+  const srcH = crop.h / 2;
+  return (
+    <div role="img" aria-label={silhouette ? 'Unknown monster' : species.name} className={className}
+      style={{
+        backgroundImage: `url(${SHEETS[species.sheet]})`,
+        backgroundSize: `${100 / srcW}% ${100 / srcH}%`,
+        backgroundPosition: `${(srcX / (1 - srcW)) * 100}% ${(srcY / (1 - srcH)) * 100}%`,
+        backgroundRepeat: 'no-repeat',
+        transform: `${flip ? 'scaleX(-1) ' : ''}scale(${sc})`,
+        filter: silhouette
+          ? 'brightness(0) opacity(.6) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
+          : fainted ? 'grayscale(1) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
+          : shiny ? `${shinyFilter(species.id)} drop-shadow(0 10px 8px rgba(20,50,25,.35))`
+          : 'drop-shadow(0 10px 8px rgba(20,50,25,.35))',
+        opacity: fainted ? 0.45 : 1,
+        transition: 'opacity .5s ease, filter .3s ease',
+      }} />
+  );
+}
+
+function HpBar({ mon, showNumbers, dark, boss }: { mon: Monster; showNumbers?: boolean; dark?: boolean; boss?: boolean }) {
+  const pct = Math.max(0, Math.min(100, (mon.hp / maxHp(mon)) * 100));
+  const color = boss ? (pct > 50 ? '#f5b921' : pct > 22 ? '#ff8a3d' : '#e63b2e')
+    : pct > 50 ? '#57c84c' : pct > 22 ? '#f2b33d' : '#e63b2e';
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`text-[10px] font-black ${dark ? 'text-white/70' : 'text-[var(--muted)]'}`}>{boss ? 'BOSS' : 'HP'}</span>
+      <div className={`${boss ? 'h-4 border-2 border-[#ffd54d] shadow-[0_0_10px_rgba(255,213,77,.7)]' : 'h-3 border border-black/50'} flex-1 overflow-hidden rounded-full bg-black/40`}>
+        <div className="hp-fill h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(180deg, #ffffff88, transparent 45%), linear-gradient(180deg, ${color}, ${color}cc)` }} />
+      </div>
+      {showNumbers && <span className="text-xs font-black tabular-nums">{Math.max(0, mon.hp)}/{maxHp(mon)}</span>}
+    </div>
+  );
+}
+
+function TypeChip({ type, type2 }: { type: string; type2?: string }) {
+  return (
+    <>
+      <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-black text-white shadow" style={{ background: TYPE_COLORS[type] || '#888' }}>
+        {type}
+      </span>
+      {type2 && (
+        <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-black text-white shadow" style={{ background: TYPE_COLORS[type2] || '#888' }}>
+          {type2}
+        </span>
+      )}
+    </>
+  );
+}
+
+/* Item visual: balls are drawn with CSS (colored top, white band, center
+   button); everything else is its emoji in a tinted disc. */
+function ItemIcon({ item, size = 44 }: { item: ItemDef; size?: number }) {
+  if (item.cat === 'balls') {
+    return (
+      <span aria-hidden="true" className="relative inline-block shrink-0 rounded-full border-2 border-black/45 shadow-[inset_0_-6px_10px_rgba(0,0,0,.25),0_3px_6px_rgba(0,0,0,.3)]"
+        style={{
+          width: size, height: size,
+          background: `linear-gradient(180deg, ${item.color} 0 46%, #24312b 46% 54%, #fffaf0 54% 100%)`,
+        }}>
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black/50 bg-white"
+          style={{ width: size * 0.3, height: size * 0.3 }} />
+        <span className="absolute left-[18%] top-[10%] rounded-full bg-white/70"
+          style={{ width: size * 0.24, height: size * 0.14, transform: 'rotate(-24deg)' }} />
+        {item.guaranteed && (
+          <span className="absolute -right-1.5 -top-2 text-[15px] drop-shadow">👑</span>
+        )}
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full border-2 border-white/35 shadow-[inset_0_-6px_10px_rgba(0,0,0,.25),0_3px_6px_rgba(0,0,0,.3)]"
+      style={{ width: size, height: size, fontSize: size * 0.52, background: `linear-gradient(180deg, ${item.color}cc, ${item.color}66)` }}>
+      {item.emoji}
+    </span>
+  );
+}
+
+function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS) {
+  const party = partyIn.map((m) => ({ ...m }));
+  const logs: string[] = [];
+  const enemyMoves = movesOf(enemy).slice(0, 3);
+  /* Legendaries lean on their signature move (first in their move list). */
+  const moveId = speciesOf(enemy).legendary && Math.random() < 0.5
+    ? enemyMoves[0]
+    : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
+  const move = MOVES[moveId];
+  const target = party[activeIndex];
+  logs.push(`${speciesOf(enemy).name} used ${move.name}!`);
+  if (move.fx) logs.push(move.fx);
+  /* Swift Charm stages raise evasion, so foe accuracy drops. */
+  if (Math.random() * 100 > move.acc * (1 - 0.12 * boosts.spd)) {
+    logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
+    return { party, activeIndex, logs, lost: false };
+  }
+  const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
+  target.hp = Math.max(0, target.hp - dmg);
+  if (crit) logs.push('A critical hit!');
+  if (eff > 1) logs.push("It's super effective!");
+  if (eff < 1) logs.push("It's not very effective...");
+  if (target.hp <= 0) {
+    logs.push(`${speciesOf(target).name} fainted!`);
+    const next = party.findIndex((m) => m.hp > 0);
+    if (next === -1) return { party, activeIndex, logs, lost: true };
+    logs.push(`Go, ${speciesOf(party[next]).name}!`);
+    return { party, activeIndex: next, logs, lost: false };
+  }
+  return { party, activeIndex, logs, lost: false };
+}
+
+/* ---------------- app ---------------- */
+
+const SPAWN = { x: 10.5, y: 47.5 };
+
+export default function App() {
+  const [loadingSave, setLoadingSave] = useState(true);
+  const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
+  const [profilesError, setProfilesError] = useState('');
+  const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter'>('login');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [newTrainerName, setNewTrainerName] = useState('');
+  const [pendingTrainerName, setPendingTrainerName] = useState('');
+  const [trainerName, setTrainerName] = useState('');
+  const [profileCreatedAt, setProfileCreatedAt] = useState('');
+  const [guestMode, setGuestMode] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedTime, setLastSavedTime] = useState('');
+  const [creatingProfile, setCreatingProfile] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ProfileRecord | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [renameTarget, setRenameTarget] = useState<ProfileRecord | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [, setSavedRecord] = useState<{ id: string; value: SavedGame } | null>(null);
+  const [started, setStarted] = useState(false);
+  const [party, setParty] = useState<Monster[]>([]);
+  const [money, setMoney] = useState(300);
+  const [inventory, setInventory] = useState<Inventory>(() => starterInventory());
+  const [xpBoostLeft, setXpBoostLeft] = useState(0);
+  /* DEMO gem store state (saved in the profile, default 0 / empty). */
+  const [gems, setGems] = useState(0);
+  const [cosmeticsOwned, setCosmeticsOwned] = useState<string[]>([]);
+  const [cosmeticsEquipped, setCosmeticsEquipped] = useState<Record<string, string>>({});
+  const [gemBoosts, setGemBoosts] = useState<GemBoostState>(() => emptyGemBoosts());
+  const [purchaseHistory, setPurchaseHistory] = useState<PurchaseRecord[]>([]);
+  const [monthlyPass, setMonthlyPass] = useState<{ until: number; lastClaimDay: string }>({ until: 0, lastClaimDay: '' });
+  const [storeOpen, setStoreOpen] = useState(false);
+  const [storeTab, setStoreTab] = useState<'gems' | 'cosmetics' | 'boosts' | 'special'>('gems');
+  const [storeMsg, setStoreMsg] = useState('');
+  const [storeNow, setStoreNow] = useState(() => Date.now());
+  const [checkout, setCheckout] = useState<{ offer: CheckoutOffer; stage: 'pay' | 'processing' | 'success'; method: string } | null>(null);
+  const [pendingSpend, setPendingSpend] = useState<{ kind: 'cosmetic' | 'boost'; id: string; name: string; price: number } | null>(null);
+  const [insufficient, setInsufficient] = useState<{ name: string; price: number } | null>(null);
+  const [shopTab, setShopTab] = useState<ItemCategory>('balls');
+  const [shopQty, setShopQty] = useState<Record<string, number>>({});
+  const [shopMsg, setShopMsg] = useState('');
+  const [pickerItem, setPickerItem] = useState<string | null>(null);
+  /* Legacy names kept as derived counts for HUD/hotbar/shrine displays. */
+  const balls = inventory.valeBall || 0;
+  const ultraBalls = inventory.ultraBall || 0;
+  const potions = inventory.berryTonic || 0;
+  const changeInventory = (itemId: string, delta: number) =>
+    setInventory((inv) => ({ ...inv, [itemId]: Math.max(0, (inv[itemId] || 0) + delta) }));
+  const [shrinePopup, setShrinePopup] = useState<string | null>(null);
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [badge, setBadge] = useState(false);
+  const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [notice, setNotice] = useState('');
+  const [battle, setBattle] = useState<Battle | null>(null);
+  const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
+  const [hitSide, setHitSide] = useState<'player' | 'enemy' | null>(null);
+  const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | null>(null);
+  const [dex, setDex] = useState<DexState>({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] });
+  const [dexShinyIds, setDexShinyIds] = useState<string[]>([]);
+  const [evoQueue, setEvoQueue] = useState<EvolutionJob[]>([]);
+  const [evoPhase, setEvoPhase] = useState<'intro' | 'flash' | 'reveal' | 'cancelled'>('intro');
+  const [evoShowNew, setEvoShowNew] = useState(false);
+  const [evoFlashWhite, setEvoFlashWhite] = useState(false);
+  const [status, setStatus] = useState('');
+  const [logoutArmed, setLogoutArmed] = useState(false);
+  const [location, setLocation] = useState('Bramblevale Town');
+  const [toast, setToast] = useState('');
+  const [prompt, setPrompt] = useState('');
+  const [clock, setClock] = useState('10:24');
+  const [chat, setChat] = useState<ChatMsg[]>(FAKE_CHAT.slice(0, 4));
+  const [chatInput, setChatInput] = useState('');
+  const [chatOpen, setChatOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
+  const [questOpen, setQuestOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const minimapRef = useRef<HTMLCanvasElement | null>(null);
+  const bigmapRef = useRef<HTMLCanvasElement | null>(null);
+  const minimapBaseRef = useRef<HTMLCanvasElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const posRef = useRef({ ...SPAWN });
+  const companionPosRef = useRef({ x: SPAWN.x - 0.9, y: SPAWN.y + 0.3 });
+  const faceRef = useRef({ x: 0, y: 1 });
+  const keysRef = useRef<Set<string>>(new Set());
+  const wanderersRef = useRef<Wanderer[]>(makeWanderers());
+  /* Rolled (incl. shiny) in enterWorld, before the world is shown. */
+  const roamerPresenceRef = useRef<Set<number>>(new Set());
+  const roamerHiddenRef = useRef<Map<number, number>>(new Map());
+  const zoneRef = useRef('Bramblevale Town');
+  const lastTileRef = useRef('');
+  const promptKeyRef = useRef('');
+  const joyRef = useRef({ x: 0, y: 0 });
+  const joyBaseRef = useRef<HTMLDivElement | null>(null);
+  const joyActiveRef = useRef(false);
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const trainerCooldownRef = useRef(0);
+  const clockMinRef = useRef(10 * 60 + 24);
+  const clockAccRef = useRef(0);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSaveRef = useRef<{ key: string; json: string } | null>(null);
+  const evoCancelledRef = useRef<Set<string>>(new Set());
+  const evoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const evoAppliedRef = useRef<Set<string>>(new Set());
+  const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped });
+  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped };
+  /* Autosave plumbing: refs always hold the latest session snapshot so a
+     debounced/periodic save never writes stale state or another profile. */
+  const startedRef = useRef(false);
+  const guestRef = useRef(false);
+  const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
+  const saveStateRef = useRef({ party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass });
+  saveStateRef.current = { party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass };
+  const lastSavedJsonRef = useRef('');
+  const lastSavedPosRef = useRef({ ...SPAWN });
+  const saveInFlightRef = useRef(false);
+  const saveQueuedRef = useRef(false);
+
+  const lead = party.find((m) => m.hp > 0) || party[0];
+  const playerLevel = party.length ? Math.max(...party.map((m) => m.level)) : 1;
+  const partyCap = 6 + Math.min(2, Math.max(0, gemBoosts.extraSlots || 0));
+  const equippedNameColor = cosmeticById(cosmeticsEquipped.nameColor);
+  const equippedAura = cosmeticById(cosmeticsEquipped.aura);
+  const equippedFrame = cosmeticById(cosmeticsEquipped.frame);
+  /* Keep the module-level shiny-charm window in sync with saved boosts. */
+  useEffect(() => { shinyCharmUntilMs = gemBoosts.shinyCharmUntil || 0; }, [gemBoosts.shinyCharmUntil]);
+  /* 1s tick for store countdowns / boost timers while the store is open. */
+  useEffect(() => {
+    if (!storeOpen && !checkout && gemBoosts.xp2xUntil <= Date.now() && gemBoosts.shinyCharmUntil <= Date.now()) return;
+    setStoreNow(Date.now());
+    const t = setInterval(() => setStoreNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [storeOpen, checkout, gemBoosts.xp2xUntil, gemBoosts.shinyCharmUntil]);
+
+  function showToast(text: string) {
+    setToast(text);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(''), 2600);
+  }
+  function showNotice(text: string) {
+    setNotice(text);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setNotice(''), 3400);
+  }
+  /* Fake players react in chat when a legendary is met or caught. */
+  function announceLegend(event: 'encounter' | 'caught', speciesId: string) {
+    const name = SPECIES[speciesId].name;
+    const lines: ChatMsg[] = event === 'caught'
+      ? [
+        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `WAIT. someone just CAUGHT ${name}?!?!` },
+        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `the legendary ${name}?? screenshot or it didn't happen` },
+        { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: `legendary ${name} caught. the valley will remember this` },
+      ]
+      : [
+        { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: `omg the sky just did something weird — is that ${name} waking up??` },
+        { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: `I can feel that aura from here. good luck against ${name}!!` },
+      ];
+    setChat((c) => [...c.slice(-27), ...lines]);
+  }
+  /* Fake players react in chat when a shiny is met or caught. */
+  function announceShiny(event: 'encounter' | 'caught', speciesId: string) {
+    const name = SPECIES[speciesId].name;
+    const lines: ChatMsg[] = event === 'caught'
+      ? [
+        { channel: 'World', color: '#ffd54d', from: 'LunaMoon', text: `✨ SHINY ${name} CAUGHT ✨ I am actually shaking rn` },
+        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `1 in 500 and they got it. shiny ${name} is real!!` },
+        { channel: 'Guild', color: '#7ec8f7', from: 'BerryBee', text: `that alternate-color ${name} is going to sparkle everywhere it goes` },
+      ]
+      : [
+        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `WAIT. is that a SHINY ${name}?! sparkles and everything ✨` },
+        { channel: 'Local', color: '#8be28b', from: 'Rexford', text: `do NOT faint the shiny ${name}. weaken it gently!!` },
+      ];
+    setChat((c) => [...c.slice(-27), ...lines]);
+  }
+
+  /* ---------- dex + evolution ---------- */
+  function markDex(kind: 'seen' | 'caught' | 'evolved', ids: string[], shiny = false) {
+    const clean = ids.map(resolveSpeciesId).filter((id) => SPECIES[id]);
+    if (!clean.length) return;
+    setDex((d) => {
+      const next: DexState = {
+        seen: [...d.seen], caught: [...d.caught], evolved: [...d.evolved],
+        shinySeen: [...(d.shinySeen || [])], shinyCaught: [...(d.shinyCaught || [])],
+      };
+      let changed = false;
+      for (const id of clean) {
+        if (!next.seen.includes(id)) { next.seen.push(id); changed = true; }
+        if (kind !== 'seen' && !next[kind].includes(id)) { next[kind].push(id); changed = true; }
+        if (shiny && !next.shinySeen.includes(id)) { next.shinySeen.push(id); changed = true; }
+        if (shiny && kind !== 'seen' && !next.shinyCaught.includes(id)) { next.shinyCaught.push(id); changed = true; }
+      }
+      return changed ? next : d;
+    });
+  }
+  function eligibleEvolutions(list: Monster[]): EvolutionJob[] {
+    const jobs: EvolutionJob[] = [];
+    for (const m of list) {
+      const fromId = resolveSpeciesId(m.speciesId);
+      const evo = EVOLUTIONS[fromId];
+      if (!evo || m.level < evo.level) continue;
+      if (evoCancelledRef.current.has(`${m.uid}:${m.level}:${evo.to}`)) continue;
+      jobs.push({ uid: m.uid, fromId, toId: evo.to, level: m.level });
+    }
+    return jobs;
+  }
+  function queueEvolutions(list: Monster[]) {
+    const jobs = eligibleEvolutions(list);
+    if (!jobs.length) return;
+    setEvoQueue((q) => {
+      const merged = [...q];
+      for (const job of jobs) {
+        if (!merged.some((j) => j.uid === job.uid && j.toId === job.toId)) merged.push(job);
+      }
+      return merged;
+    });
+  }
+  function applyEvolution(job: EvolutionJob) {
+    const key = `${job.uid}:${job.fromId}->${job.toId}:${job.level}`;
+    if (evoAppliedRef.current.has(key)) return;
+    evoAppliedRef.current.add(key);
+    setParty((p) => p.map((m) => {
+      if (m.uid !== job.uid || resolveSpeciesId(m.speciesId) !== job.fromId) return m;
+      const oldMax = maxHp(m);
+      const pct = oldMax > 0 ? m.hp / oldMax : 1;
+      const evolved = { ...m, speciesId: job.toId };
+      const newMax = maxHp(evolved);
+      /* Keep level/XP; heal proportionally so HP % is preserved. */
+      evolved.hp = m.hp <= 0 ? 0 : Math.max(1, Math.min(newMax, Math.round(newMax * pct)));
+      return evolved;
+    }));
+    /* Evolution preserves shiny (the monster spread above keeps the
+       flag), and the evolved form registers as shiny in the Dex too. */
+    const wasShiny = !!party.find((m) => m.uid === job.uid)?.shiny;
+    markDex('evolved', [job.toId], wasShiny);
+    markDex('caught', [job.toId], wasShiny);
+  }
+  const currentEvo = evoQueue[0] || null;
+  const currentEvoKey = currentEvo ? `${currentEvo.uid}:${currentEvo.fromId}->${currentEvo.toId}:${currentEvo.level}` : '';
+  function clearEvoTimers() {
+    evoTimersRef.current.forEach(clearTimeout);
+    evoTimersRef.current = [];
+  }
+  function cancelEvolution() {
+    if (!currentEvo || (evoPhase !== 'intro' && evoPhase !== 'flash')) return;
+    clearEvoTimers();
+    /* A stone-triggered evolution that is cancelled refunds the stone. */
+    if (currentEvo.fromStone) changeInventory('valeStone', 1);
+    evoCancelledRef.current.add(`${currentEvo.uid}:${currentEvo.level}:${currentEvo.toId}`);
+    setEvoShowNew(false);
+    setEvoFlashWhite(false);
+    setEvoPhase('cancelled');
+  }
+  function finishEvolutionStep() {
+    /* After a reveal, a starter already past Lv36 queues its final stage;
+       after a cancel, the cancelled key stops an immediate re-queue. */
+    const followUps = eligibleEvolutions(party);
+    setEvoQueue((q) => {
+      const rest = q.slice(1);
+      const merged = [...rest];
+      for (const job of followUps) {
+        if (!merged.some((j) => j.uid === job.uid && j.toId === job.toId)) merged.push(job);
+      }
+      return merged;
+    });
+    setEvoPhase('intro');
+    setEvoShowNew(false);
+  }
+  useEffect(() => {
+    if (!currentEvo) return;
+    const job = currentEvo;
+    clearEvoTimers();
+    setEvoPhase('intro');
+    setEvoShowNew(false);
+    setEvoFlashWhite(false);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(setTimeout(() => setEvoPhase('flash'), 1600));
+    const intervals = [420, 380, 340, 300, 260, 220, 185, 155, 130, 110, 90, 75, 65, 55];
+    let at = 1600;
+    let show = false;
+    for (const step of intervals) {
+      at += step;
+      show = !show;
+      const value = show;
+      timers.push(setTimeout(() => setEvoShowNew(value), at));
+    }
+    timers.push(setTimeout(() => {
+      setEvoFlashWhite(true);
+      setEvoShowNew(true);
+      applyEvolution(job);
+      setEvoPhase('reveal');
+    }, at + 220));
+    timers.push(setTimeout(() => setEvoFlashWhite(false), at + 700));
+    evoTimersRef.current = timers;
+    return () => { timers.forEach(clearTimeout); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentEvoKey]);
+
+  /* Load every trainer profile: one game_saves record per profile. */
+  async function loadProfiles() {
+    setLoadingSave(true);
+    setProfilesError('');
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500));
+      const data: any = await Promise.race([
+        api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
+      ]);
+      const records = ((data && data.records) || [])
+        .filter((r: any) => r && r.value && Array.isArray(r.value.party) && r.value.party.length > 0) as ProfileRecord[];
+      const stamp = (p: ProfileRecord) => String(p.value.lastPlayed || p.value.updatedAt || p.updated_at || '');
+      records.sort((a, b) => stamp(b).localeCompare(stamp(a)));
+      setProfiles(records);
+    } catch {
+      setProfilesError('Could not reach saved trainer profiles. Check your connection and retry, or play offline as a guest (progress will not be saved).');
+    } finally {
+      setLoadingSave(false);
+    }
+  }
+  useEffect(() => {
+    preloadSprites();
+    void loadProfiles();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* fake chat rotation + autoscroll */
+  useEffect(() => {
+    if (!started) return;
+    let i = 4;
+    const t = setInterval(() => {
+      setChat((c) => [...c.slice(-29), FAKE_CHAT[i % FAKE_CHAT.length]]);
+      i += 1;
+    }, 22000);
+    return () => clearInterval(t);
+  }, [started]);
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chat, chatOpen]);
+
+  /* ---------- setup / save ---------- */
+  function markVisited(zone: string) {
+    const key = ZONE_FLAG[zone];
+    if (key) setFlags((f) => (f[key] ? f : { ...f, [key]: true }));
+  }
+  function enterWorld(pos: { x: number; y: number }) {
+    const valid = pos.x > 2 && pos.x < MAP_W - 2 && pos.y > 2 && pos.y < MAP_H - 2 && !collides(pos.x, pos.y);
+    posRef.current = valid ? { ...pos } : { ...SPAWN };
+    faceRef.current = { x: 0, y: 1 };
+    zoneRef.current = zoneAt(posRef.current.x, posRef.current.y);
+    /* Rare evolved/final roamers are re-rolled each time the world is entered. */
+    roamerPresenceRef.current = rollRoamerPresence();
+    roamerHiddenRef.current.clear();
+    markVisited(zoneRef.current);
+    setLocation(zoneRef.current);
+    lastTileRef.current = '';
+    setBattle(null); setPanel(null); setShrinePopup(null); setLogoutArmed(false); setStatus('');
+    startedRef.current = true;
+    setStarted(true);
+    showToast(zoneRef.current);
+  }
+  function playGuest() {
+    setGuestMode(true); guestRef.current = true;
+    setPendingTrainerName('');
+    setAuthFlow('starter');
+  }
+  function confirmCreateName() {
+    const error = validateTrainerName(newTrainerName, profiles);
+    if (error) { setStatus(error); return; }
+    setStatus('');
+    setGuestMode(false); guestRef.current = false;
+    setPendingTrainerName(newTrainerName.trim());
+    setAuthFlow('starter');
+  }
+  async function chooseStarter(speciesId: string) {
+    if (creatingProfile) return;
+    const guest = guestMode || !pendingTrainerName;
+    const name = guest ? 'Guest' : pendingTrainerName;
+    const nowIso = new Date().toISOString();
+    const initialParty = [makeMonster(speciesId, 5)];
+    const initialDex: DexState = { seen: [speciesId], caught: [speciesId], evolved: [], shinySeen: [], shinyCaught: [] };
+    setParty(initialParty);
+    setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0); setPickerItem(null); setShopMsg('');
+    setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
+    setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
+    setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
+    setFlags({}); setBadge(false); setShrinePopup(null);
+    setDex(initialDex);
+    setDexShinyIds([]);
+    setEvoQueue([]); evoCancelledRef.current.clear();
+    setTrainerName(name);
+    setProfileCreatedAt(nowIso);
+    setGuestMode(guest); guestRef.current = guest;
+    setSavedRecord(null); savedRecordRef.current = null;
+    lastSavedJsonRef.current = '';
+    lastSavedPosRef.current = { ...SPAWN };
+    setAutosaveStatus('idle'); setLastSavedTime('');
+    if (!guest) {
+      /* Create this trainer's own profile record right away; autosave
+         then keeps updating that same record id. */
+      const value: SavedGame = {
+        party: initialParty, player: { ...SPAWN }, money: 300, balls: 8, ultraBalls: 1,
+        potions: 3, inventory: starterInventory(), xpBoostLeft: 0,
+        gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
+        purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
+        flags: {}, badge: false, worldVersion: 2, dex: initialDex,
+        trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
+      };
+      pendingSaveRef.current = {
+        key: `profile-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        json: coreJson(value),
+      };
+      setCreatingProfile(true);
+      try {
+        const rec = await api('records.create', {
+          collection: 'game_saves', value, idempotency_key: pendingSaveRef.current.key,
+        });
+        pendingSaveRef.current = null;
+        setSavedRecord({ id: rec.id, value: rec.value });
+        savedRecordRef.current = { id: rec.id, value: rec.value };
+        lastSavedJsonRef.current = coreJson(value);
+        setProfiles((ps) => [{ id: rec.id, value: rec.value, created_at: rec.created_at, updated_at: rec.updated_at }, ...ps]);
+        setAutosaveStatus('saved');
+        setLastSavedTime(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
+      } catch {
+        /* Enter anyway: autosave retries the create (same idempotency
+           key while the value is unchanged). */
+        setAutosaveStatus('error');
+      } finally {
+        setCreatingProfile(false);
+      }
+    }
+    setPendingTrainerName('');
+    setAuthFlow('login');
+    enterWorld(SPAWN);
+    setDialogue({
+      name: 'Professor Wren',
+      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Route east, Whisperwood Forest and Mirror Lake north, Pebblebrook Village across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
+    });
+  }
+  /* Save-value snapshot + change detection (timestamps excluded). */
+  function buildSaveValue(): SavedGame {
+    const s = saveStateRef.current;
+    const nowIso = new Date().toISOString();
+    return {
+      party: s.party, player: { x: posRef.current.x, y: posRef.current.y },
+      money: s.money,
+      /* Legacy mirrors kept in sync so older readers still see counts. */
+      balls: s.inventory.valeBall || 0, ultraBalls: s.inventory.ultraBall || 0,
+      potions: s.inventory.berryTonic || 0,
+      inventory: { ...s.inventory }, xpBoostLeft: s.xpBoostLeft,
+      gems: s.gems, cosmeticsOwned: s.cosmeticsOwned, cosmeticsEquipped: s.cosmeticsEquipped,
+      gemBoosts: s.gemBoosts, purchaseHistory: s.purchaseHistory.slice(0, 30), monthlyPass: s.monthlyPass,
+      flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
+      trainerName: s.trainerName || undefined,
+      createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
+    };
+  }
+  function coreJson(value: SavedGame): string {
+    const { updatedAt, lastPlayed, ...rest } = value;
+    void updatedAt; void lastPlayed;
+    return JSON.stringify(rest);
+  }
+  function loginProfile(profile: ProfileRecord, nameOverride?: string) {
+    const v = profile.value;
+    const name = nameOverride || v.trainerName?.trim() || 'Trainer';
+    /* Old saves have no shiny flag / Dex arrays: default to non-shiny. */
+    const loadedParty = v.party.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined }));
+    setGuestMode(false); guestRef.current = false;
+    setTrainerName(name);
+    setProfileCreatedAt(v.createdAt || profile.created_at || new Date().toISOString());
+    setSavedRecord({ id: profile.id, value: v });
+    savedRecordRef.current = { id: profile.id, value: v };
+    pendingSaveRef.current = null;
+    lastSavedJsonRef.current = '';
+    setAutosaveStatus('idle');
+    const lastRaw = v.lastPlayed || v.updatedAt || profile.updated_at;
+    const lastDate = lastRaw ? new Date(lastRaw) : null;
+    setLastSavedTime(lastDate && !Number.isNaN(lastDate.getTime())
+      ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+    setRenameTarget(null); setRenameError('');
+    setParty(loadedParty);
+    setMoney(Math.max(0, v.money ?? 300));
+    /* Old saves without an inventory map load with defaults derived from
+       their legacy ball/potion counts; autosave then writes the full
+       inventory back to this same profile record. */
+    setInventory(normalizeInventory(v));
+    setXpBoostLeft(Math.max(0, Math.floor(v.xpBoostLeft ?? 0)));
+    /* Old saves have no gem-store fields: default to 0 gems / empty. */
+    setGems(Math.max(0, Math.floor(v.gems ?? 0)));
+    setCosmeticsOwned(Array.isArray(v.cosmeticsOwned) ? v.cosmeticsOwned.filter((id) => cosmeticById(id)) : []);
+    setCosmeticsEquipped(v.cosmeticsEquipped && typeof v.cosmeticsEquipped === 'object' ? v.cosmeticsEquipped : {});
+    setGemBoosts({
+      xp2xUntil: v.gemBoosts?.xp2xUntil || 0,
+      shinyCharmUntil: v.gemBoosts?.shinyCharmUntil || 0,
+      extraSlots: Math.min(2, Math.max(0, Math.floor(v.gemBoosts?.extraSlots || 0))),
+    });
+    setPurchaseHistory(Array.isArray(v.purchaseHistory) ? v.purchaseHistory.slice(0, 30) : []);
+    setMonthlyPass(v.monthlyPass && typeof v.monthlyPass.until === 'number'
+      ? { until: v.monthlyPass.until, lastClaimDay: v.monthlyPass.lastClaimDay || '' }
+      : { until: 0, lastClaimDay: '' });
+    setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
+    setPickerItem(null); setShopMsg('');
+    setFlags(v.flags || {}); setBadge(!!v.badge);
+    const partyIds = loadedParty.map((m) => m.speciesId);
+    const partyShinyIds = loadedParty.filter((m) => m.shiny).map((m) => m.speciesId);
+    setDex({
+      seen: Array.from(new Set([...(v.dex?.seen || []), ...partyIds])),
+      caught: Array.from(new Set([...(v.dex?.caught || []), ...partyIds])),
+      evolved: Array.from(new Set(v.dex?.evolved || [])),
+      shinySeen: Array.from(new Set([...(v.dex?.shinySeen || []), ...partyShinyIds])),
+      shinyCaught: Array.from(new Set([...(v.dex?.shinyCaught || []), ...partyShinyIds])),
+    });
+    setDexShinyIds([]);
+    evoCancelledRef.current.clear();
+    setDialogue(null);
+    /* Saves from the old small map have no worldVersion: keep progress, respawn in town. */
+    if (v.worldVersion === 2 && v.player && typeof v.player.x === 'number') {
+      enterWorld({ x: v.player.x + (Number.isInteger(v.player.x) ? 0.5 : 0), y: v.player.y + (Number.isInteger(v.player.y) ? 0.5 : 0) });
+      showNotice(`Welcome back, ${name}!`);
+    } else {
+      enterWorld(SPAWN);
+      showNotice('The valley has opened up — you woke up in Bramblevale Town with your party and items intact.');
+    }
+    if (!nameOverride) {
+      /* Baseline for autosave change-detection, taken once the loaded
+         state has rendered into the refs — logging in alone does not
+         rewrite the profile. A rename skips this so it autosaves. */
+      setTimeout(() => {
+        lastSavedJsonRef.current = coreJson(buildSaveValue());
+        lastSavedPosRef.current = { ...posRef.current };
+      }, 0);
+    } else {
+      lastSavedPosRef.current = { ...posRef.current };
+    }
+    /* Existing saves already past an evolution level evolve on load. */
+    queueEvolutions(loadedParty);
+  }
+  function openProfile(profile: ProfileRecord) {
+    /* Legacy save without a trainer name: offer a rename on first login. */
+    if (!profile.value.trainerName?.trim()) {
+      setRenameTarget(profile);
+      setRenameText('');
+      setRenameError('');
+      return;
+    }
+    loginProfile(profile);
+  }
+  function submitRename() {
+    if (!renameTarget) return;
+    const error = validateTrainerName(renameText, profiles, renameTarget.id);
+    if (error) { setRenameError(error); return; }
+    loginProfile(renameTarget, renameText.trim());
+  }
+  /* Autosave: writes only the active profile's own record (or creates it
+     if the initial create failed). Returns true when nothing is unsaved. */
+  async function performSave(force = false): Promise<boolean> {
+    if (!startedRef.current || guestRef.current) return true;
+    if (!saveStateRef.current.party.length) return true;
+    const value = buildSaveValue();
+    const json = coreJson(value);
+    if (!force && json === lastSavedJsonRef.current) return true;
+    if (saveInFlightRef.current) { saveQueuedRef.current = true; return false; }
+    saveInFlightRef.current = true;
+    setAutosaveStatus('saving');
+    try {
+      let rec: any;
+      if (savedRecordRef.current) {
+        rec = await api('records.replace', { collection: 'game_saves', id: savedRecordRef.current.id, value });
+      } else {
+        if (!pendingSaveRef.current || pendingSaveRef.current.json !== json) {
+          pendingSaveRef.current = { key: `profile-${Date.now()}-${Math.random().toString(36).slice(2)}`, json };
+        }
+        rec = await api('records.create', { collection: 'game_saves', value, idempotency_key: pendingSaveRef.current.key });
+        pendingSaveRef.current = null;
+      }
+      setProfiles((ps) => {
+        const entry: ProfileRecord = { id: rec.id, value: rec.value, created_at: rec.created_at, updated_at: rec.updated_at };
+        return ps.some((p) => p.id === rec.id) ? ps.map((p) => (p.id === rec.id ? entry : p)) : [entry, ...ps];
+      });
+      /* Only touch session state if this profile is still the active one
+         (a save finishing after logout must not hijack the next login). */
+      if (startedRef.current && saveStateRef.current.trainerName === value.trainerName) {
+        setSavedRecord({ id: rec.id, value: rec.value });
+        savedRecordRef.current = { id: rec.id, value: rec.value };
+        lastSavedJsonRef.current = json;
+        lastSavedPosRef.current = { x: value.player.x, y: value.player.y };
+        setAutosaveStatus('saved');
+        setLastSavedTime(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
+      }
+      return true;
+    } catch {
+      setAutosaveStatus('error');
+      return false;
+    } finally {
+      saveInFlightRef.current = false;
+      if (saveQueuedRef.current) {
+        saveQueuedRef.current = false;
+        void performSave();
+      }
+    }
+  }
+  /* Debounced autosave on important changes: party HP/XP/level/evolution/
+     catch, dex, coins/items, flags/shrines, zone, trainer name. Battle
+     end, purchases, and healing all flow through these state changes. */
+  useEffect(() => {
+    if (!started || guestMode || !party.length) return;
+    const t = setTimeout(() => { void performSave(); }, 2500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass]);
+  /* Periodic autosave so player position is kept while exploring. */
+  useEffect(() => {
+    if (!started || guestMode) return;
+    const t = setInterval(() => {
+      if (Math.hypot(posRef.current.x - lastSavedPosRef.current.x, posRef.current.y - lastSavedPosRef.current.y) > 0.4) {
+        void performSave();
+      }
+    }, 12000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+  async function saveGame() {
+    if (guestMode) {
+      setStatus('Guest mode: progress is not saved. Log out and create a trainer profile to keep it.');
+      showNotice('Guest mode — progress is not saved.');
+      return;
+    }
+    setStatus('Saving...');
+    const ok = await performSave(true);
+    setStatus(ok
+      ? `Saved to ${trainerName || 'your'}'s trainer profile. Autosave keeps it updated as you play.`
+      : "Couldn't save just now — autosave will keep retrying.");
+    showNotice(ok ? 'Progress saved.' : "Couldn't save — autosave will retry.");
+  }
+  async function logout() {
+    if (battle) { setStatus('Finish the battle first, then log out.'); showNotice('Finish the battle first, then log out.'); return; }
+    if (currentEvo) { setStatus('Finish the evolution first, then log out.'); showNotice('Finish the evolution first, then log out.'); return; }
+    if (!guestMode) {
+      const ok = await performSave();
+      if (!ok && !logoutArmed) {
+        setLogoutArmed(true);
+        setStatus("Couldn't save just now. Tap Log out again to leave anyway — recent progress may be lost.");
+        showNotice("Couldn't save — tap Log out again to leave anyway.");
+        return;
+      }
+    }
+    /* Clear the whole session so the next profile loads cleanly. */
+    startedRef.current = false;
+    guestRef.current = false;
+    savedRecordRef.current = null;
+    pendingSaveRef.current = null;
+    lastSavedJsonRef.current = '';
+    setStarted(false); setParty([]); setBattle(null); setDialogue(null); setPanel(null);
+    setShrinePopup(null); setEvoQueue([]); evoCancelledRef.current.clear();
+    setSavedRecord(null); setTrainerName(''); setProfileCreatedAt('');
+    setGuestMode(false); setPendingTrainerName('');
+    setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0);
+    setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
+    setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
+    setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
+    setPickerItem(null); setShopMsg(''); setShopQty({});
+    setFlags({}); setBadge(false);
+    setDex({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] }); setDexShinyIds([]);
+    setAutosaveStatus('idle'); setLastSavedTime('');
+    setLogoutArmed(false); setStatus('');
+    setAuthFlow('login');
+    void loadProfiles();
+  }
+  async function deleteProfile() {
+    if (!deleteTarget) return;
+    if (deleteConfirmText !== profileDisplayName(deleteTarget)) return;
+    setDeleteError('');
+    try {
+      await api('records.delete', { collection: 'game_saves', id: deleteTarget.id });
+      setProfiles((ps) => ps.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null); setDeleteConfirmText('');
+    } catch {
+      setDeleteError('Could not delete that profile just now. Please retry.');
+    }
+  }
+
+  /* ---------- battles ---------- */
+  function firstAlive(p: Monster[]) { const i = p.findIndex((m) => m.hp > 0); return i === -1 ? 0 : i; }
+  function startBattle(kind: Battle['kind'], team: Monster[], title: string, intro: string, trainerId?: string, rarity?: RarityTier) {
+    setDialogue(null); setPanel(null);
+    markDex('seen', team.map((m) => m.speciesId));
+    const shinyIds = team.filter((m) => m.shiny).map((m) => m.speciesId);
+    if (shinyIds.length) markDex('seen', shinyIds, true);
+    const idx = firstAlive(party);
+    const pp: Record<string, number> = {};
+    movesOf(party[idx]).forEach((id) => { pp[`${party[idx].uid}:${id}`] = ppMax(id); });
+    setBattle({ kind, trainerId, title, rarity, enemyTeam: team, enemyIndex: 0, playerIndex: idx, log: [intro], phase: 'menu', pp, boosts: { ...ZERO_BOOSTS } });
+  }
+  /* Shared wild-encounter entry (grass rolls + visible roamers). Dex seen
+     is marked in startBattle; a catch keeps the evolved form in party,
+     and a caught starter stage 2 still evolves to its final at Lv36. */
+  function startEncounter(speciesId: string, level: number, rarity: RarityTier, zone: string, shiny = rollShiny()) {
+    const name = SPECIES[speciesId].name;
+    if (rarity === 'legendary') announceLegend('encounter', speciesId);
+    if (shiny) announceShiny('encounter', speciesId);
+    const intro = shiny
+      ? rarity === 'legendary'
+        ? `✨ A SHINY legendary ${name} (Lv ${level}) appeared! ✨`
+        : `✨ A SHINY wild ${name} appeared! ✨`
+      : rarity === 'legendary'
+      ? speciesId === 'solarix'
+        ? `A legendary golden phoenix, Solarix (Lv ${level}), swooped down from the sun!`
+        : speciesId === 'pelagorath'
+          ? `A legendary deep-sea leviathan, Pelagorath (Lv ${level}), surfaced from the lake!`
+          : `The legendary ${name} (Lv ${level}) appeared in a blaze of golden aura!`
+      : rarity === 'final'
+        ? `A wild final-form ${name} (Lv ${level}) appeared!`
+        : rarity === 'stage2'
+          ? `A wild evolved ${name} (Lv ${level}) appeared!`
+          : `A wild ${name} (Lv ${level}) appeared!`;
+    startBattle('wild', [makeMonster(speciesId, level, shiny)], `Wild encounter · ${zone}`, intro, undefined, rarity);
+  }
+  function startShrineBattle(shrine: Shrine) {
+    setShrinePopup(null);
+    announceLegend('encounter', shrine.speciesId);
+    /* Shrine legendaries roll shiny at the same 1/500 rate when
+       challenged; a shiny catch is still the one catch per save. */
+    const shiny = rollShiny();
+    if (shiny) announceShiny('encounter', shrine.speciesId);
+    startBattle('legendary', [makeMonster(shrine.speciesId, shrine.level, shiny)],
+      `Legendary Shrine · ${zoneAt(shrine.x, shrine.y)}`,
+      shiny
+        ? `✨ A SHINY legendary ${SPECIES[shrine.speciesId].name} awakens! (Lv ${shrine.level}) ✨`
+        : `The legendary ${SPECIES[shrine.speciesId].name} awakens! (Lv ${shrine.level})`,
+      undefined, 'legendary');
+  }
+  function startWild() {
+    const zone = zoneAt(posRef.current.x, posRef.current.y);
+    const table = ENCOUNTERS[zone];
+    /* Tiny roaming chance: 0.5% of encounters in a shrine legendary's
+       habitat are that legendary instead of the normal weighted roll
+       (skipped once it has been caught — one per save). */
+    const roaming = SHRINES.filter((s) => zoneAt(s.x, s.y) === zone && !flags[`legend_caught_${s.speciesId}`]);
+    if (roaming.length && Math.random() < 0.005) {
+      const shrine = pick(roaming);
+      startEncounter(shrine.speciesId, shrine.level, 'legendary', zone);
+      return;
+    }
+    const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
+    const entries = eligibleSpawnWeights(zone);
+    const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
+    /* A single roll partitioned across the whole encounter: the unchanged
+       legendary slice first, then the remaining slice split by the
+       75/50/25 stage weights of whichever stages are eligible here
+       (renormalized), so all probabilities sum to 100%. The stage is
+       rolled first, then a species is picked from that stage's pool. */
+    const roll = Math.random();
+    if (roll < legendaryRate) {
+      startEncounter(zone === 'Cinder Hills' ? 'solarix' : 'pelagorath',
+        30 + Math.floor(Math.random() * 5), 'legendary', zone);
+      return;
+    }
+    let weightPick = ((roll - legendaryRate) / (1 - legendaryRate)) * totalWeight;
+    let tier: 'base' | 'stage2' | 'final' = 'base';
+    for (const entry of entries) {
+      if (weightPick < entry.weight) { tier = entry.tier; break; }
+      weightPick -= entry.weight;
+    }
+    if (tier === 'final') {
+      startEncounter(pick(FINAL_POOLS[zone]), randLevel(FINAL_LEVELS[zone]), 'final', zone);
+    } else if (tier === 'stage2') {
+      const speciesId = pick(STAGE2_POOLS[zone]);
+      const level = Math.min(30, Math.max(
+        randLevel(STAGE2_LEVELS[zone]),
+        (EVO_LEVEL_OF[speciesId] ?? 16) + Math.floor(Math.random() * 3),
+      ));
+      startEncounter(speciesId, level, 'stage2', zone);
+    } else {
+      startEncounter(pick(table.pool), randLevel([table.min, table.max]), 'base', zone);
+    }
+  }
+  function startTrainer(npc: Npc) {
+    const t = TRAINERS[npc.id];
+    startBattle('trainer', t.team.map(([s, l]) => makeMonster(s, l)), npc.name,
+      `${npc.name} sent out ${SPECIES[t.team[0][0]].name}!`, npc.id);
+  }
+  function startGym() {
+    startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
+      `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
+  }
+  const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
+  const activeMon = battle ? party[battle.playerIndex] : null;
+  const catchChanceForItem = (item: ItemDef) => {
+    if (!enemy) return 0;
+    if (item.guaranteed) return 1;
+    const foe = speciesOf(enemy);
+    const typeMult = item.typeBoost && (foe.type === item.typeBoost || foe.type2 === item.typeBoost) ? 2.2 : 1;
+    return Math.min(0.95, Math.max(0.02,
+      (0.25 + (1 - enemy.hp / maxHp(enemy)) * 0.65)
+      * (SHRINE_LEGENDARIES.includes(enemy.speciesId) ? 0.18
+        : foe.legendary ? 0.32
+        : stageOf(foe) >= 3 ? 0.38 : stageOf(foe) === 2 ? 0.72 : 1)
+      * (item.ballMult || 1) * typeMult));
+  };
+
+  function applyWinRewards(b: Battle, logs: string[]) {
+    if (b.kind === 'trainer' && b.trainerId) {
+      const reward = TRAINERS[b.trainerId].reward;
+      setMoney((m) => m + reward);
+      setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
+      logs.push(`You won ${reward} coins!`);
+    }
+    if (b.kind === 'gym') {
+      setMoney((m) => m + 600);
+      setBadge(true);
+      logs.push('You won 600 coins and the Sunpetal Badge!');
+    }
+  }
+  function enemyLungeSoon() {
+    setTimeout(() => {
+      setLunge('enemy');
+      setTimeout(() => { setHitSide('player'); setTimeout(() => setHitSide(null), 420); }, 200);
+      setTimeout(() => setLunge(null), 520);
+    }, 380);
+  }
+  function playerAttack(moveId: string) {
+    if (!battle || !enemy || !activeMon || battle.phase !== 'fight') return;
+    const ppKey = `${activeMon.uid}:${moveId}`;
+    if ((battle.pp[ppKey] ?? ppMax(moveId)) <= 0) return;
+    const pp = { ...battle.pp, [ppKey]: (battle.pp[ppKey] ?? ppMax(moveId)) - 1 };
+    const move = MOVES[moveId];
+    const logs = [`${speciesOf(activeMon).name} used ${move.name}!`, ...(move.fx ? [move.fx] : [])];
+    const enemyTeam = battle.enemyTeam.map((m) => ({ ...m }));
+    const foe = enemyTeam[battle.enemyIndex];
+    let newParty = party.map((m) => ({ ...m }));
+    let newActive = battle.playerIndex;
+    let newEnemyIndex = battle.enemyIndex;
+    let newBoosts = battle.boosts;
+    let phase: Battle['phase'] = 'menu';
+    let result: Battle['result'];
+    setLunge('player'); setTimeout(() => setLunge(null), 520);
+    setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), 420); }, 200);
+    if (Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
+      logs.push('But it missed!');
+      const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+      newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
+      if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
+      if (r.lost) { phase = 'done'; result = 'lost'; }
+      enemyLungeSoon();
+    } else {
+      const { dmg, eff, crit } = damageCalc(activeMon, foe, move, 1 + 0.3 * battle.boosts.atk);
+      foe.hp = Math.max(0, foe.hp - dmg);
+      if (crit) logs.push('A critical hit!');
+      if (eff > 1) logs.push("It's super effective!");
+      if (eff < 1) logs.push("It's not very effective...");
+      if (foe.hp <= 0) {
+        logs.push(`${speciesOf(foe).name} fainted!`);
+        const baseXp = foe.level * 14 + 10;
+        const incenseBoost = xpBoostLeft > 0;
+        if (incenseBoost) {
+          setXpBoostLeft((n) => Math.max(0, n - 1));
+          logs.push('🪔 XP Incense doubled the XP!');
+        }
+        const gemXpBoost = gemBoosts.xp2xUntil > Date.now();
+        if (gemXpBoost) logs.push('⭐ 2× XP boost (demo store) doubled the XP!');
+        const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
+        newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
+        if (battle.enemyIndex + 1 < enemyTeam.length) {
+          newEnemyIndex = battle.enemyIndex + 1;
+          logs.push(`${battle.title} sent out ${speciesOf(enemyTeam[newEnemyIndex]).name}!`);
+        } else {
+          logs.push(battle.kind === 'legendary' ? `The legendary ${speciesOf(foe).name} fainted and dissolved into light...`
+            : battle.kind === 'wild' ? 'You won the battle!' : `You defeated ${battle.title}!`);
+          applyWinRewards(battle, logs);
+          phase = 'done'; result = 'won';
+        }
+      } else {
+        const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+        newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
+        if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
+        if (r.lost) { phase = 'done'; result = 'lost'; }
+        enemyLungeSoon();
+      }
+    }
+    movesOf(newParty[newActive]).forEach((id) => {
+      const k = `${newParty[newActive].uid}:${id}`;
+      if (pp[k] === undefined) pp[k] = ppMax(id);
+    });
+    setParty(newParty);
+    setBattle({ ...battle, pp, boosts: newBoosts, enemyTeam, enemyIndex: newEnemyIndex, playerIndex: newActive, log: logs, phase, result });
+  }
+  function throwBall(itemId: string) {
+    if (!battle || !enemy || !activeMon || battle.phase !== 'items') return;
+    const item = ITEMS[itemId];
+    if (!item || item.cat !== 'balls') return;
+    if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's monster!"] }); return; }
+    if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} coins at the shop.`] }); return; }
+    if (party.length >= partyCap) { setBattle({ ...battle, log: [`Your party is full (${partyCap} monsters).`] }); return; }
+    changeInventory(itemId, -1);
+    const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy;
+    const chance = catchChanceForItem(item);
+    setBattle({ ...battle, phase: 'busy', log: [`You threw a ${item.name} at ${speciesOf(enemy).name}...`] });
+    setTimeout(() => {
+      if (Math.random() < chance) {
+        /* Catch rate is identical for shinies; the flag carries over. */
+        const caught = { ...capturedEnemy };
+        markDex('caught', [caught.speciesId], !!caught.shiny);
+        if (caught.shiny) announceShiny('caught', caught.speciesId);
+        if (speciesOf(caught).legendary) {
+          announceLegend('caught', caught.speciesId);
+          if (SHRINE_LEGENDARIES.includes(caught.speciesId)) {
+            /* One catch per legendary per save: its shrine goes dormant. */
+            setFlags((f) => ({ ...f, [`legend_caught_${caught.speciesId}`]: true, [`shrine_discovered_${caught.speciesId}`]: true }));
+          }
+        }
+        setParty([...capturedParty, caught]);
+        setBattle({
+          ...capturedBattle, phase: 'done', result: 'caught',
+          log: [caught.shiny
+            ? `✨ Gotcha! The SHINY ${speciesOf(caught).name} was caught and joined your party! ✨`
+            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!`],
+        });
+      } else {
+        const logs = [`Oh no! ${speciesOf(capturedEnemy).name} broke free!`];
+        const r = resolveEnemyTurn(capturedParty, capturedBattle.playerIndex, capturedEnemy, capturedBattle.boosts);
+        logs.push(...r.logs);
+        setParty(r.party);
+        enemyLungeSoon();
+        setBattle({
+          ...capturedBattle, playerIndex: r.activeIndex, log: logs,
+          boosts: r.activeIndex !== capturedBattle.playerIndex ? { ...ZERO_BOOSTS } : capturedBattle.boosts,
+          phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined,
+        });
+      }
+    }, 900);
+  }
+  /* Healing items in battle first ask who to use them on (party picker),
+     so revives and tonics can target any party member. */
+  function chooseBattleHealing(itemId: string) {
+    if (!battle || !enemy || !activeMon || battle.phase !== 'items') return;
+    const item = ITEMS[itemId];
+    if (!item) return;
+    if ((inventory[itemId] || 0) <= 0) {
+      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} coins).`] });
+      return;
+    }
+    setBattle({ ...battle, phase: 'party', pendingItem: itemId, log: [`Use a ${item.name} on whom?`] });
+  }
+  function applyBattleItemTo(index: number) {
+    if (!battle || !enemy || !battle.pendingItem || battle.phase !== 'party') return;
+    const item = ITEMS[battle.pendingItem];
+    const target = party[index];
+    if (!item || !target) return;
+    if ((inventory[item.id] || 0) <= 0) {
+      setBattle({ ...battle, phase: 'items', pendingItem: undefined, log: [`No ${item.name}s left!`] });
+      return;
+    }
+    const name = speciesOf(target).name;
+    if (item.revive && target.hp > 0) {
+      setBattle({ ...battle, log: [`${name} hasn't fainted — a Revival Herb won't help.`] });
+      return;
+    }
+    if (!item.revive && target.hp <= 0) {
+      setBattle({ ...battle, log: [`${name} has fainted — use a Revival Herb instead.`] });
+      return;
+    }
+    if (!item.revive && target.hp >= maxHp(target)) {
+      setBattle({ ...battle, log: [`${name} is already at full HP.`] });
+      return;
+    }
+    changeInventory(item.id, -1);
+    const newHp = item.revive ? Math.max(1, Math.floor(maxHp(target) / 2))
+      : item.fullHeal ? maxHp(target)
+      : Math.min(maxHp(target), target.hp + (item.heal || 0));
+    const healed = party.map((m, i) => i === index ? { ...m, hp: newHp } : { ...m });
+    const logs = [item.revive
+      ? `${name} was revived by the Revival Herb with ${newHp} HP!`
+      : `${name} used a ${item.name} and recovered to ${newHp} HP!`];
+    const r = resolveEnemyTurn(healed, battle.playerIndex, enemy, battle.boosts);
+    logs.push(...r.logs);
+    setParty(r.party);
+    enemyLungeSoon();
+    scheduleSaveSoon();
+    setBattle({
+      ...battle, pendingItem: undefined, playerIndex: r.activeIndex, log: logs,
+      boosts: r.activeIndex !== battle.playerIndex ? { ...ZERO_BOOSTS } : battle.boosts,
+      phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined,
+    });
+  }
+  /* Battle charms / Focus Tea / Smoke Pellet: apply to the active monster
+     and (except the pellet) take your turn, so the foe strikes back. */
+  function useBattleBoost(itemId: string) {
+    if (!battle || !enemy || !activeMon || battle.phase !== 'items') return;
+    const item = ITEMS[itemId];
+    if (!item) return;
+    if ((inventory[itemId] || 0) <= 0) {
+      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} coins).`] });
+      return;
+    }
+    if (item.escape) {
+      if (battle.kind === 'trainer' || battle.kind === 'gym') {
+        setBattle({ ...battle, log: ["A Smoke Pellet won't get you out of a trainer battle!"] });
+        return;
+      }
+      changeInventory(itemId, -1);
+      scheduleSaveSoon();
+      setBattle(null);
+      showNotice(`💨 Smoke Pellet! You slipped away from ${speciesOf(enemy).name}.`);
+      return;
+    }
+    let newBoosts = battle.boosts;
+    let pp = battle.pp;
+    const logs: string[] = [];
+    if (item.boostStat) {
+      const stat = item.boostStat;
+      if (battle.boosts[stat] >= 3) {
+        setBattle({ ...battle, log: [`${speciesOf(activeMon).name}'s ${stat === 'atk' ? 'Attack' : stat === 'def' ? 'Defense' : stat === 'spd' ? 'Speed' : 'accuracy'} can't go any higher!`] });
+        return;
+      }
+      newBoosts = { ...battle.boosts, [stat]: battle.boosts[stat] + 1 };
+      logs.push(`${item.emoji} ${speciesOf(activeMon).name}'s ${stat === 'atk' ? 'Attack' : stat === 'def' ? 'Defense' : stat === 'spd' ? 'Speed and evasion' : 'accuracy'} rose! (stage ${newBoosts[stat]}/3)`);
+    } else if (item.ppRestore) {
+      const needsPp = movesOf(activeMon).some((id) => (battle.pp[`${activeMon.uid}:${id}`] ?? ppMax(id)) < ppMax(id));
+      if (!needsPp) {
+        setBattle({ ...battle, log: [`${speciesOf(activeMon).name}'s moves are already at full PP.`] });
+        return;
+      }
+      pp = { ...battle.pp };
+      movesOf(activeMon).forEach((id) => { pp[`${activeMon.uid}:${id}`] = ppMax(id); });
+      logs.push(`🍵 ${speciesOf(activeMon).name} sipped Focus Tea — all move PP restored!`);
+    } else {
+      return;
+    }
+    changeInventory(itemId, -1);
+    const r = resolveEnemyTurn(party, battle.playerIndex, enemy, newBoosts);
+    logs.push(...r.logs);
+    setParty(r.party);
+    enemyLungeSoon();
+    scheduleSaveSoon();
+    setBattle({
+      ...battle, pp, playerIndex: r.activeIndex, log: logs,
+      boosts: r.activeIndex !== battle.playerIndex ? { ...ZERO_BOOSTS } : newBoosts,
+      phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined,
+    });
+  }
+  function runAway() {
+    if (!battle || !enemy || !activeMon || battle.phase !== 'menu') return;
+    if (battle.kind === 'trainer' || battle.kind === 'gym') { setBattle({ ...battle, log: ["You can't run from a trainer battle!"] }); return; }
+    /* A legendary's aura makes escaping hard; if you do slip away it
+       flees and its shrine simply resets for another try. */
+    const chance = battle.kind === 'legendary' || battle.rarity === 'legendary'
+      ? 0.3 + battle.boosts.spd * 0.12
+      : 0.72 + (statsOf(activeMon).spd * (1 + 0.3 * battle.boosts.spd) - statsOf(enemy).spd) * 0.004;
+    if (Math.random() < chance) {
+      setBattle(null);
+      showNotice(battle.rarity === 'legendary'
+        ? `${speciesOf(enemy).name} vanished in a flash of aura. Its shrine has reset.`
+        : 'You got away safely.');
+    } else {
+      const logs = [battle.rarity === 'legendary'
+        ? `The legendary aura seals you in — couldn't escape!`
+        : "Couldn't escape!"];
+      const r = resolveEnemyTurn(party, battle.playerIndex, enemy, battle.boosts);
+      logs.push(...r.logs);
+      setParty(r.party);
+      enemyLungeSoon();
+      setBattle({
+        ...battle, playerIndex: r.activeIndex, log: logs,
+        boosts: r.activeIndex !== battle.playerIndex ? { ...ZERO_BOOSTS } : battle.boosts,
+        phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined,
+      });
+    }
+  }
+  function switchMonster(index: number) {
+    if (!battle || !enemy || battle.phase !== 'party') return;
+    const target = party[index];
+    if (index === battle.playerIndex) { setBattle({ ...battle, phase: 'menu', log: [`${speciesOf(target).name} is already out!`] }); return; }
+    if (target.hp <= 0) { setBattle({ ...battle, phase: 'menu', log: [`${speciesOf(target).name} has fainted and can't battle.`] }); return; }
+    const logs = [`Come back, ${speciesOf(party[battle.playerIndex]).name}! Go, ${speciesOf(target).name}!`];
+    /* Charm stat stages reset when you switch monsters. */
+    const r = resolveEnemyTurn(party, index, enemy, ZERO_BOOSTS);
+    logs.push(...r.logs);
+    setParty(r.party);
+    enemyLungeSoon();
+    const pp = { ...battle.pp };
+    movesOf(party[r.activeIndex]).forEach((id) => {
+      const k = `${party[r.activeIndex].uid}:${id}`;
+      if (pp[k] === undefined) pp[k] = ppMax(id);
+    });
+    setBattle({ ...battle, pp, boosts: { ...ZERO_BOOSTS }, playerIndex: r.activeIndex, log: logs, phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined });
+  }
+  function finishBattle() {
+    if (!battle) return;
+    const b = battle;
+    setBattle(null);
+    /* Evolution triggers after battle XP / level-ups (and after a catch
+       that is already past its threshold), queued one by one. */
+    queueEvolutions(party);
+    lastTileRef.current = `${Math.floor(posRef.current.x)},${Math.floor(posRef.current.y)}`;
+    if (b.result === 'lost') {
+      setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
+      setMoney((m) => Math.max(0, m - 100));
+      posRef.current = { x: 6.5, y: 47.5 };
+      zoneRef.current = 'Bramblevale Town'; setLocation('Bramblevale Town');
+      setDialogue({ name: 'Nurse Poppy', text: 'Oh dear, your team fainted out in the valley! I patched everyone up here in Bramblevale. Rest at any red-roofed heal center — there is one in Pebblebrook too.' });
+    } else if (b.kind === 'legendary' && b.result === 'won') {
+      /* Fainting a legendary never loses it: the shrine reawakens after healing. */
+      setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });
+    } else if (b.kind === 'legendary' && b.result === 'caught') {
+      showNotice('Legendary caught! Its shrine has gone dormant.');
+    } else if (b.kind === 'gym' && b.result === 'won') {
+      setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Sunpetal Badge is yours. Bramblevale is proud of you, champion!' });
+    } else if (b.kind === 'trainer' && b.trainerId && b.result === 'won') {
+      setDialogue({ name: b.title, text: TRAINERS[b.trainerId].winLine });
+    } else if (b.result === 'caught') {
+      showNotice('New friend added to your party!');
+    }
+  }
+
+  /* ---------- overworld interactions ---------- */
+  function healParty() {
+    setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
+    setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
+  }
+  function triggerDoor(kind: string) {
+    if (kind === 'heal') healParty();
+    else if (kind === 'shop') {
+      setDialogue({
+        name: 'Shopkeeper June',
+        text: 'Welcome in! We stock balls of every kind, tonics and revives, battle charms, XP candy, even an evolution stone — and I buy items back at half price. Ultra Balls (800) are what you want for the legendary shrines!',
+        actionId: 'shop', actionLabel: 'Browse the shop',
+      });
+    } else if (kind === 'gym') {
+      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Sunpetal Badge suits you.' });
+      else setDialogue({
+        name: 'Summit Gym',
+        text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
+        actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
+      });
+    } else if (kind === 'house') {
+      setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
+    } else {
+      setDialogue({ name: 'Professor Wren\'s Lab', text: 'Through the window you see Professor Wren watering a very smug-looking plant while a Caphopper naps on her desk. Best not to disturb her.' });
+    }
+  }
+  function talkToNpc(npc: Npc) {
+    if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) {
+      setDialogue({ name: npc.name, text: npc.lines[0], actionId: `trainer:${npc.id}`, actionLabel: `Battle ${npc.name}` });
+    } else if (npc.kind === 'trainer') {
+      setDialogue({ name: npc.name, text: TRAINERS[npc.id].winLine });
+    } else {
+      setDialogue({ name: npc.name, text: npc.lines[0] });
+    }
+  }
+  type Interactable = { key: string; label: string; run: () => void };
+  function findInteractable(): Interactable | null {
+    const p = posRef.current;
+    let best: (Interactable & { d: number }) | null = null;
+    const consider = (d: number, max: number, it: Interactable) => {
+      if (d <= max && (!best || d < best.d)) best = { ...it, d };
+    };
+    for (const npc of NPCS) {
+      consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
+        key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
+      });
+    }
+    for (const b of BUILDINGS) {
+      const d = doorFront(b);
+      consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
+        key: `door:${b.kind}`,
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        run: () => triggerDoor(b.kind),
+      });
+    }
+    for (const shrine of SHRINES) {
+      const dormant = !!flags[`legend_caught_${shrine.speciesId}`];
+      const discovered = !!flags[`shrine_discovered_${shrine.speciesId}`];
+      consider(Math.hypot(p.x - shrine.x, p.y - shrine.y), 2.1, {
+        key: `shrine:${shrine.speciesId}`,
+        label: dormant ? `Dormant shrine of ${SPECIES[shrine.speciesId].name}`
+          : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Examine ancient shrine',
+        run: () => openShrine(shrine),
+      });
+    }
+    for (const [k, text] of Object.entries(SIGNS)) {
+      const [sx, sy] = k.split(',').map(Number);
+      consider(Math.hypot(p.x - (sx + 0.5), p.y - (sy + 0.5)), 1.5, {
+        key: `sign:${k}`, label: 'Read sign',
+        run: () => setDialogue({ name: 'Signpost', text }),
+      });
+    }
+    return best;
+  }
+  function openShrine(shrine: Shrine) {
+    setFlags((f) => (f[`shrine_discovered_${shrine.speciesId}`] ? f : { ...f, [`shrine_discovered_${shrine.speciesId}`]: true }));
+    setShrinePopup(shrine.speciesId);
+  }
+  function interact() {
+    if (!started || battle || panel || currentEvo || storeOpen) return;
+    if (shrinePopup) { setShrinePopup(null); return; }
+    if (dialogue) { setDialogue(null); return; }
+    const it = findInteractable();
+    if (it) it.run();
+    else showNotice('Nothing here but a pleasant breeze.');
+  }
+  function dialogueAction() {
+    if (!dialogue?.actionId) return;
+    if (dialogue.actionId === 'gym') startGym();
+    else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
+    else if (dialogue.actionId.startsWith('trainer:')) {
+      const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
+      if (npc) startTrainer(npc);
+    }
+  }
+
+  /* keyboard */
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+      keysRef.current.add(k);
+      if (!started) return;
+      if (currentEvo) {
+        if (k === 'b') cancelEvolution();
+        else if ((evoPhase === 'reveal' || evoPhase === 'cancelled') && (k === 'e' || k === ' ' || k === 'enter')) finishEvolutionStep();
+        return;
+      }
+      if (k === 'escape') {
+        if (checkout && checkout.stage !== 'processing') setCheckout(null);
+        else if (pendingSpend) setPendingSpend(null);
+        else if (insufficient) setInsufficient(null);
+        else if (storeOpen) setStoreOpen(false);
+        else { setPanel(null); setDialogue(null); setShrinePopup(null); }
+        return;
+      }
+      if (k === 'g' && !battle) { if (storeOpen) setStoreOpen(false); else openStore(); return; }
+      if (k === 'p') { setPanel((cur) => (cur === 'party' ? null : 'party')); return; }
+      if (k === 'b') { setPanel((cur) => (cur === 'bag' ? null : 'bag')); return; }
+      if (k === 'm') { setPanel((cur) => (cur === 'map' ? null : 'map')); return; }
+      if (k === 'k') { setPanel((cur) => (cur === 'dex' ? null : 'dex')); return; }
+      if (k === 'e' || k === ' ') interact();
+    };
+    const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
+    const blur = () => keysRef.current.clear();
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  });
+
+  /* ---------- canvas world ---------- */
+  useEffect(() => {
+    if (!started || battle) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let raf = 0;
+    let last = performance.now();
+    const frozen = () => !!dialogue || !!panel || !!currentEvo || !!shrinePopup || storeOpen;
+
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(300, Math.round(r.width * dpr));
+      canvas.height = Math.max(300, Math.round(r.height * dpr));
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const pseudo = (x: number, y: number, n: number) => {
+      const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+      const W = canvas.width; const H = canvas.height;
+      const TILE = Math.max(46, Math.min(88, W / 13.5));
+      const YS = 0.74;
+      const pos = posRef.current;
+
+      /* movement (keyboard + analog joystick) */
+      let mx = 0; let my = 0;
+      if (!frozen()) {
+        const k = keysRef.current;
+        if (k.has('a') || k.has('arrowleft')) mx -= 1;
+        if (k.has('d') || k.has('arrowright')) mx += 1;
+        if (k.has('w') || k.has('arrowup')) my -= 1;
+        if (k.has('s') || k.has('arrowdown')) my += 1;
+        mx += joyRef.current.x; my += joyRef.current.y;
+      }
+      const rawMag = Math.hypot(mx, my);
+      const moving = rawMag > 0.08;
+      if (moving) {
+        const mag = Math.min(1, rawMag);
+        mx /= rawMag; my /= rawMag;
+        faceRef.current = { x: mx, y: my };
+        const speed = 4.4 * mag;
+        const nx = pos.x + mx * speed * dt;
+        const ny = pos.y + my * speed * dt;
+        if (!collides(nx, pos.y)) pos.x = nx;
+        if (!collides(pos.x, ny)) pos.y = ny;
+        pos.x = Math.max(1.3, Math.min(MAP_W - 1.3, pos.x));
+        pos.y = Math.max(1.3, Math.min(MAP_H - 1.3, pos.y));
+
+        const zone = zoneAt(pos.x, pos.y);
+        if (zone !== zoneRef.current) {
+          zoneRef.current = zone; setLocation(zone); showToast(zone); markVisited(zone);
+        }
+        const tileKey = `${Math.floor(pos.x)},${Math.floor(pos.y)}`;
+        if (tileKey !== lastTileRef.current) {
+          lastTileRef.current = tileKey;
+          if (tileAt(Math.floor(pos.x), Math.floor(pos.y)) === ',' && Math.random() < 0.16) {
+            startWild();
+            return;
+          }
+        }
+        if (now > trainerCooldownRef.current) {
+          const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
+            && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.1);
+          if (trainer) {
+            trainerCooldownRef.current = now + 9000;
+            talkToNpc(trainer);
+            return;
+          }
+        }
+      }
+
+      /* wanderers */
+      for (const w of wanderersRef.current) {
+        if (!frozen()) {
+          if (w.pause > 0) { w.pause -= dt; w.moving = false; }
+          else {
+            const [tx, ty] = w.route[w.wp];
+            const dx = tx - w.x; const dy = ty - w.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 0.12) { w.wp = (w.wp + 1) % w.route.length; w.pause = 1 + Math.random() * 2.5; w.moving = false; }
+            else {
+              w.moving = true;
+              w.faceX = dx / d; w.faceY = dy / d;
+              w.x += (dx / d) * 1.7 * dt;
+              w.y += (dy / d) * 1.7 * dt;
+            }
+          }
+          if (w.companion) {
+            const gx = w.x - w.faceX * 0.85; const gy = w.y - w.faceY * 0.85 + 0.15;
+            w.cx += (gx - w.cx) * Math.min(1, dt * 3.2);
+            w.cy += (gy - w.cy) * Math.min(1, dt * 3.2);
+          }
+        }
+      }
+
+      /* lead monster trails behind the player */
+      {
+        const cp = companionPosRef.current;
+        const tx = pos.x - faceRef.current.x * 0.95;
+        const ty = pos.y - faceRef.current.y * 0.95 + 0.18;
+        if (Math.hypot(tx - cp.x, ty - cp.y) > 5) { cp.x = tx; cp.y = ty; }
+        else {
+          cp.x += (tx - cp.x) * Math.min(1, dt * 3.4);
+          cp.y += (ty - cp.y) * Math.min(1, dt * 3.4);
+        }
+      }
+
+      /* clock */
+      clockAccRef.current += dt;
+      if (clockAccRef.current >= 1) {
+        clockAccRef.current = 0;
+        clockMinRef.current = (clockMinRef.current + 1) % (24 * 60);
+        const hh = String(Math.floor(clockMinRef.current / 60)).padStart(2, '0');
+        const mm = String(clockMinRef.current % 60).padStart(2, '0');
+        setClock(`${hh}:${mm}`);
+      }
+
+      /* interact prompt */
+      const it = frozen() ? null : findInteractable();
+      const key = it ? it.key : '';
+      if (key !== promptKeyRef.current) {
+        promptKeyRef.current = key;
+        setPrompt(it ? it.label : '');
+      }
+
+      /* camera */
+      const vw = W / TILE; const vh = H / (TILE * YS);
+      const camX = Math.max(-1.5, Math.min(MAP_W - vw + 1.5, pos.x - vw / 2));
+      const camY = Math.max(-1.5, Math.min(MAP_H - vh + 1.5, pos.y - vh / 2));
+      const sx = (wx: number) => (wx - camX) * TILE;
+      const sy = (wy: number) => (wy - camY) * TILE * YS;
+
+      /* sky + distant hills at edges */
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#5db9f2'); sky.addColorStop(0.5, '#a8dcf7'); sky.addColorStop(1, '#7cc463');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < 4; i++) {
+        const cxp = ((i * 0.27 + 0.08 + Math.sin(t * 0.05 + i) * 0.01) * W);
+        const cyp = H * (0.05 + (i % 2) * 0.05);
+        ctx.beginPath();
+        ctx.ellipse(cxp, cyp, TILE * 0.9, TILE * 0.26, 0, 0, 7);
+        ctx.ellipse(cxp + TILE * 0.55, cyp + 4, TILE * 0.65, TILE * 0.2, 0, 0, 7);
+        ctx.fill();
+      }
+
+      /* ground */
+      const x0 = Math.floor(camX) - 1; const x1 = Math.ceil(camX + vw) + 1;
+      const y0 = Math.floor(camY) - 1; const y1 = Math.ceil(camY + vh) + 1;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const X = sx(x); const Y = sy(y); const th = TILE * YS;
+          const tile = tileAt(x, y);
+          const outside = x < 0 || y < 0 || x >= MAP_W || y >= MAP_H;
+          if (tile === 'W' && !outside) {
+            const grad = ctx.createLinearGradient(X, Y, X, Y + th);
+            grad.addColorStop(0, '#5db9e8'); grad.addColorStop(1, '#2e86c9');
+            ctx.fillStyle = grad; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
+            const off = Math.sin(t * 1.6 + x * 1.3 + y) * 4;
+            ctx.beginPath(); ctx.moveTo(X + 8 + off, Y + th * 0.35);
+            ctx.quadraticCurveTo(X + TILE * 0.4 + off, Y + th * 0.35 - 4, X + TILE * 0.65 + off, Y + th * 0.35); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(X + 14 - off, Y + th * 0.72);
+            ctx.quadraticCurveTo(X + TILE * 0.5 - off, Y + th * 0.72 - 4, X + TILE * 0.8 - off, Y + th * 0.72); ctx.stroke();
+            if (pseudo(x, y, 5) > 0.6) {
+              ctx.fillStyle = '#3f9e4d';
+              ctx.beginPath(); ctx.ellipse(X + TILE * 0.7, Y + th * 0.55, 9, 5, 0.4, 0, 7); ctx.fill();
+              ctx.fillStyle = '#f29bb4'; ctx.beginPath(); ctx.arc(X + TILE * 0.7, Y + th * 0.5, 3.4, 0, 7); ctx.fill();
+            }
+            /* sun sparkle + foamy shore where water meets land */
+            if (pseudo(x, y, 9) > 0.55) {
+              const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + x * 2.1 + y * 1.3));
+              ctx.fillStyle = `rgba(255,255,255,${0.75 * tw})`;
+              const pxp = X + pseudo(x, y, 12) * TILE; const pyp = Y + pseudo(y, x, 12) * th;
+              ctx.beginPath();
+              ctx.moveTo(pxp, pyp - 5); ctx.lineTo(pxp + 2, pyp - 1.5); ctx.lineTo(pxp + 6, pyp);
+              ctx.lineTo(pxp + 2, pyp + 1.5); ctx.lineTo(pxp, pyp + 5); ctx.lineTo(pxp - 2, pyp + 1.5);
+              ctx.lineTo(pxp - 6, pyp); ctx.lineTo(pxp - 2, pyp - 1.5); ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(240,220,171,.95)';
+            if (!['W', 'B'].includes(tileAt(x, y - 1))) ctx.fillRect(X, Y, TILE + 1, 5);
+            if (!['W', 'B'].includes(tileAt(x, y + 1))) ctx.fillRect(X, Y + th - 5, TILE + 1, 5);
+            if (!['W', 'B'].includes(tileAt(x - 1, y))) ctx.fillRect(X, Y, 5, th + 1);
+            if (!['W', 'B'].includes(tileAt(x + 1, y))) ctx.fillRect(X + TILE - 4, Y, 5, th + 1);
+            ctx.fillStyle = 'rgba(255,255,255,.8)';
+            if (!['W', 'B'].includes(tileAt(x, y - 1))) ctx.fillRect(X, Y + 5, TILE + 1, 2.5);
+            if (!['W', 'B'].includes(tileAt(x, y + 1))) ctx.fillRect(X, Y + th - 8, TILE + 1, 2.5);
+            continue;
+          }
+          if (tile === 'B' && !outside) {
+            /* wooden bridge over water */
+            const grad = ctx.createLinearGradient(X, Y, X, Y + th);
+            grad.addColorStop(0, '#5db9e8'); grad.addColorStop(1, '#2e86c9');
+            ctx.fillStyle = grad; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + th * 0.08, TILE + 1, th * 0.84);
+            ctx.fillStyle = '#c99a5e'; ctx.fillRect(X, Y + th * 0.08, TILE + 1, th * 0.3);
+            ctx.strokeStyle = 'rgba(90,58,28,.65)'; ctx.lineWidth = 2;
+            for (let i = 0; i <= 2; i++) {
+              ctx.beginPath(); ctx.moveTo(X + (TILE / 2) * i, Y + th * 0.08);
+              ctx.lineTo(X + (TILE / 2) * i, Y + th * 0.92); ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(10,50,80,.35)';
+            ctx.fillRect(X, Y + th * 0.94, TILE + 1, th * 0.06);
+            ctx.fillStyle = '#7a5230';
+            ctx.fillRect(X, Y + th * 0.04, TILE + 1, 3.5);
+            ctx.fillRect(X, Y + th * 0.92, TILE + 1, 3.5);
+            /* raised rails with posts (only where the bridge edge is open) */
+            ctx.fillStyle = '#8a6238';
+            if (tileAt(x, y - 1) !== 'B') {
+              ctx.fillRect(X, Y - 7, TILE + 1, 4);
+              ctx.fillRect(X + 3, Y - 7, 4.5, 11);
+              ctx.fillRect(X + TILE - 8, Y - 7, 4.5, 11);
+            }
+            if (tileAt(x, y + 1) !== 'B') {
+              ctx.fillRect(X, Y + th - 1, TILE + 1, 4.5);
+              ctx.fillStyle = '#6f4e28';
+              ctx.fillRect(X + 3, Y + th - 8, 4.5, 12);
+              ctx.fillRect(X + TILE - 8, Y + th - 8, 4.5, 12);
+            }
+            continue;
+          }
+          const base = outside ? '#4c8a3f'
+            : tile === 'f' ? ((x + y) % 2 === 0 ? '#5da34a' : '#579b44')
+            : (tile === 'r' || tile === 'R' || tile === 'M') ? ((x + y) % 2 === 0 ? '#c2a878' : '#b89e6e')
+            : tile === 's' ? ((x + y) % 2 === 0 ? '#f0dcab' : '#ead29e')
+            : (x + y) % 2 === 0 ? '#82c95e' : '#7ac256';
+          ctx.fillStyle = base; ctx.fillRect(X, Y, TILE + 1, th + 1);
+          if (tile === '=' && !outside) {
+            /* raised stone-slab path: top face, bevelled slab joints, dirt border */
+            ctx.fillStyle = '#c9a86a'; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            const slab = ctx.createLinearGradient(X, Y, X + TILE, Y + th);
+            slab.addColorStop(0, '#f4e3b8'); slab.addColorStop(0.55, '#ecd9ac'); slab.addColorStop(1, '#dcc084');
+            ctx.fillStyle = slab; ctx.fillRect(X + 3, Y + 3, TILE - 5, th - 5);
+            ctx.strokeStyle = 'rgba(160,128,74,.55)'; ctx.lineWidth = 1.8;
+            ctx.strokeRect(X + 3, Y + 3, TILE - 6, th - 6);
+            ctx.beginPath(); ctx.moveTo(X + TILE / 2, Y + 3); ctx.lineTo(X + TILE / 2, Y + th - 3); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(X + 3, Y + th / 2); ctx.lineTo(X + TILE - 3, Y + th / 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.5)';
+            ctx.fillRect(X + 3, Y + 3, TILE - 6, 2.5); ctx.fillRect(X + 3, Y + 3, 2.5, th - 6);
+            ctx.fillStyle = 'rgba(120,90,45,.35)';
+            ctx.fillRect(X + 3, Y + th - 6, TILE - 6, 3); ctx.fillRect(X + TILE - 6, Y + 3, 3, th - 6);
+            if (pseudo(x, y, 17) > 0.6) {
+              ctx.strokeStyle = 'rgba(140,110,60,.5)'; ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.moveTo(X + TILE * 0.2, Y + th * 0.75);
+              ctx.lineTo(X + TILE * 0.38, Y + th * 0.55); ctx.lineTo(X + TILE * 0.34, Y + th * 0.36);
+              ctx.stroke();
+            }
+          } else if (tile === ',' && !outside) {
+            const gg = ctx.createLinearGradient(X, Y, X, Y + th);
+            gg.addColorStop(0, '#6db856'); gg.addColorStop(1, '#4c8a3f');
+            ctx.fillStyle = gg; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            ctx.lineCap = 'round';
+            /* blades part around the player as they wade through */
+            const pdx = (x + 0.5) - pos.x; const pdy = (y + 0.5) - pos.y;
+            const pDist = Math.hypot(pdx, pdy);
+            const part = pDist < 1.35 ? (1.35 - pDist) * 16 : 0;
+            const partX = pDist > 0.01 ? (pdx / pDist) * part : 0;
+            for (let i = 0; i < 11; i++) {
+              const bx = X + 4 + pseudo(x, y, i) * (TILE - 8);
+              const by = Y + th - 1 - pseudo(y, x, i + 3) * th * 0.35;
+              const sway = Math.sin(t * 2.2 + x * 2 + y + i) * 3.5;
+              const hgt = th * (0.55 + pseudo(x, y, i + 6) * 0.45);
+              ctx.strokeStyle = i % 3 === 0 ? '#2f6e2a' : i % 2 ? '#3d7a34' : '#7cc463';
+              ctx.lineWidth = 3.4;
+              ctx.beginPath(); ctx.moveTo(bx, by);
+              ctx.quadraticCurveTo(bx - 3 + partX * 0.4, by - hgt * 0.55,
+                bx - 5 + sway + partX + pseudo(y, x, i) * 10, by - hgt);
+              ctx.stroke();
+              ctx.strokeStyle = 'rgba(255,255,220,.35)'; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(bx + 1, by - 2);
+              ctx.quadraticCurveTo(bx - 2 + partX * 0.4, by - hgt * 0.55, bx - 4 + sway + partX + pseudo(y, x, i) * 10, by - hgt + 2);
+              ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = 'rgba(255,255,255,.10)';
+            for (let i = 0; i < 3; i++) {
+              ctx.fillRect(X + pseudo(x, y, i) * TILE, Y + pseudo(y, x, i) * th, 5, 2.4);
+            }
+            ctx.strokeStyle = 'rgba(61,122,52,.5)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+            for (let i = 0; i < 3; i++) {
+              const bx = X + 7 + pseudo(x, y, i + 6) * (TILE - 14);
+              const by = Y + th - 4 - pseudo(y, x, i + 6) * th * 0.5;
+              ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 2.5, by - 7);
+              ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 5.5, by - 7); ctx.stroke();
+            }
+          }
+          /* 3D tile bevel: sunlit top/left edge, shaded bottom/right edge.
+             Stronger where a raised tile (road/grass/rock) meets lower ground. */
+          if (!outside) {
+            const raised = tile === '=' || tile === ',';
+            ctx.fillStyle = raised ? 'rgba(255,255,255,.38)' : 'rgba(255,255,255,.16)';
+            ctx.fillRect(X, Y, TILE + 1, raised ? 3.5 : 2);
+            ctx.fillRect(X, Y, raised ? 3.5 : 2, th + 1);
+            ctx.fillStyle = raised ? 'rgba(30,60,25,.34)' : 'rgba(30,60,25,.16)';
+            ctx.fillRect(X, Y + th - (raised ? 4.5 : 2.5), TILE + 1, raised ? 4.5 : 2.5);
+            ctx.fillRect(X + TILE - (raised ? 3.5 : 2), Y, raised ? 3.5 : 2, th + 1);
+            if (tile === 'r' || tile === 's' || tile === 'f') {
+              ctx.fillStyle = 'rgba(90,65,35,.28)';
+              for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.ellipse(X + pseudo(x, y, i + 14) * TILE, Y + pseudo(y, x, i + 14) * th, 3.6, 2, 0.4, 0, 7);
+                ctx.fill();
+              }
+            }
+          }
+          if (tile === 'F' && !outside) {
+            const cols = ['#f29bb4', '#f2b33d', '#ffffff', '#e77fa2'];
+            for (let i = 0; i < 5; i++) {
+              const fx = X + 8 + pseudo(x, y, i) * (TILE - 16);
+              const fy = Y + 8 + pseudo(y, x, i) * (th - 14);
+              ctx.fillStyle = cols[(x + y + i) % 4];
+              for (let p = 0; p < 4; p++) { ctx.beginPath(); ctx.arc(fx + Math.cos(p * 1.57) * 3.6, fy + Math.sin(p * 1.57) * 3.6, 3.1, 0, 7); ctx.fill(); }
+              ctx.fillStyle = '#f2b33d'; ctx.beginPath(); ctx.arc(fx, fy, 2.3, 0, 7); ctx.fill();
+            }
+          }
+        }
+      }
+      /* plaza paving + fountain base */
+      ctx.fillStyle = 'rgba(236,217,172,.9)';
+      ctx.beginPath(); ctx.ellipse(sx(FOUNTAIN.x), sy(FOUNTAIN.y), TILE * 2.1, TILE * 2.1 * YS, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,128,74,.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(sx(FOUNTAIN.x), sy(FOUNTAIN.y), TILE * 1.55, TILE * 1.55 * YS, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sx(FOUNTAIN.x), sy(FOUNTAIN.y), TILE * 2.1, TILE * 2.1 * YS, 0, 0, 7); ctx.stroke();
+
+      /* ---- drawable objects sorted by depth ---- */
+      type Obj = { depth: number; draw: () => void };
+      const objs: Obj[] = [];
+      /* viewport culling: only objects near the camera are queued/drawn */
+      const visible = (wx: number, wy: number, margin = 3) =>
+        wx > camX - margin && wx < camX + vw + margin && wy > camY - margin && wy < camY + vh + margin;
+      const shadow = (wx: number, wy: number, rx: number) => {
+        ctx.fillStyle = 'rgba(20,50,25,.28)';
+        ctx.beginPath(); ctx.ellipse(sx(wx) + rx * 0.25, sy(wy), rx, rx * 0.34, 0, 0, 7); ctx.fill();
+      };
+      const nameplate = (wx: number, wy: number, hPx: number, name: string, level: number | null, color: string) => {
+        const label = level ? `${name}  Lv${level}` : name;
+        ctx.font = `800 ${Math.max(11, TILE * 0.24)}px Nunito, sans-serif`;
+        const w = ctx.measureText(label).width + 14;
+        const cxp = sx(wx); const top = sy(wy) - hPx;
+        ctx.fillStyle = 'rgba(10,24,34,.55)';
+        ctx.beginPath(); ctx.roundRect(cxp - w / 2, top - 11, w, 21, 10); ctx.fill();
+        ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, cxp, top);
+      };
+      const drawPerson = (wx: number, wy: number, body: string, hair: string, fx: number, fy: number, isMoving: boolean, isPlayer: boolean, phase: number) => {
+        const X = sx(wx); const Y = sy(wy);
+        const s = TILE / 56;
+        const bob = isMoving ? Math.abs(Math.sin(t * 11 + phase)) * 4.5 * s : Math.sin(t * 2 + phase) * 1.2 * s;
+        const swing = isMoving ? Math.sin(t * 11 + phase) * 7 * s : 0;
+        shadow(wx, wy + 0.06, 15 * s);
+        ctx.save();
+        ctx.translate(X, Y - bob);
+        ctx.scale(s, s);
+        /* legs */
+        ctx.fillStyle = '#33415c';
+        ctx.beginPath(); ctx.roundRect(-11 + swing * 0.7, -17, 8.5, 16, 3.5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(2.5 - swing * 0.7, -17, 8.5, 16, 3.5); ctx.fill();
+        ctx.fillStyle = '#f4f4f4';
+        ctx.beginPath(); ctx.roundRect(-12 + swing * 0.7, -4, 10.5, 4.5, 2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(1.5 - swing * 0.7, -4, 10.5, 4.5, 2); ctx.fill();
+        /* arms */
+        ctx.fillStyle = body;
+        ctx.beginPath(); ctx.roundRect(-19, -38 - swing * 0.5, 7.5, 19, 3.5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(11.5, -38 + swing * 0.5, 7.5, 19, 3.5); ctx.fill();
+        ctx.fillStyle = '#f6c89f';
+        ctx.beginPath(); ctx.arc(-15.2, -18 - swing * 0.5, 3.8, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(15.2, -18 + swing * 0.5, 3.8, 0, 7); ctx.fill();
+        /* torso with shading */
+        const grad = ctx.createLinearGradient(-14, 0, 14, 0);
+        grad.addColorStop(0, body); grad.addColorStop(0.55, body); grad.addColorStop(1, 'rgba(0,0,0,.28)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.roundRect(-14, -42, 28, 27, 8); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.roundRect(-14, -42, 28, 6, 3); ctx.fill();
+        if (isPlayer) {
+          ctx.fillStyle = '#f2b33d';
+          ctx.beginPath(); ctx.roundRect(9, -40, 9, 15, 3); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.4; ctx.stroke();
+        }
+        /* head */
+        const headGrad = ctx.createRadialGradient(-5, -58, 4, 0, -52, 17);
+        headGrad.addColorStop(0, '#ffe0bd'); headGrad.addColorStop(1, '#f0b984');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath(); ctx.arc(0, -52, 14.5, 0, 7); ctx.fill();
+        /* hair / cap */
+        ctx.fillStyle = hair;
+        ctx.beginPath(); ctx.arc(0, -55, 14.8, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(fx * 6, -57 + (fy > 0.4 ? 3.5 : fy < -0.4 ? -2 : 0.5), 14.5, 6.5, 0, 0, 7); ctx.fill();
+        if (isPlayer) {
+          ctx.fillStyle = '#0e7c86';
+          ctx.beginPath(); ctx.ellipse(fx * 11, -56 + fy * 4, 10, 3.6, fx * 0.25, 0, 7); ctx.fill();
+        }
+        /* face */
+        if (fy > -0.55) {
+          ctx.fillStyle = '#24312b';
+          const ex = fx * 4;
+          ctx.beginPath(); ctx.arc(-5 + ex, -50 + fy * 1.6, 1.9, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(5 + ex, -50 + fy * 1.6, 1.9, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#b96a45'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(ex, -45.5 + fy * 1.6, 3.6, 0.25, Math.PI - 0.25); ctx.stroke();
+          ctx.fillStyle = 'rgba(242,155,180,.65)';
+          ctx.beginPath(); ctx.arc(-9 + ex, -46, 3, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(9 + ex, -46, 3, 0, 7); ctx.fill();
+        }
+        ctx.restore();
+        return 72 * s;
+      };
+      const drawCompanion = (wx: number, wy: number, speciesId: string, scale = 1, rarity?: RarityTier, shiny = false) => {
+        const sp = SPECIES[resolveSpeciesId(speciesId)];
+        const X = sx(wx); const Y = sy(wy);
+        const s = TILE / 56;
+        const bob = Math.abs(Math.sin(t * 8 + wx)) * 5 * s;
+        shadow(wx, wy + 0.05, 17 * s * scale);
+        /* rarity glow + orbiting sparkles: cyan-white for stage 2,
+           golden for final forms */
+        const rare = rarity === 'stage2' || rarity === 'final' || rarity === 'legendary' || !!sp.legendary || shiny;
+        const sparkleColor = rarity === 'stage2' && !shiny ? '#a8ecff' : '#ffd54d';
+        if (rare) {
+          const pulse = 0.75 + Math.sin(t * 3.2 + wx) * 0.25;
+          const glow = ctx.createRadialGradient(X, Y - TILE * 0.55, 2, X, Y - TILE * 0.55, TILE * 0.95 * pulse);
+          glow.addColorStop(0, rarity === 'stage2' && !shiny ? 'rgba(140,225,255,.42)' : 'rgba(255,213,77,.55)');
+          glow.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(X, Y - TILE * 0.55, TILE * 0.95 * pulse, 0, 7); ctx.fill();
+        }
+        const drawSparkles = () => {
+          if (!rare) return;
+          ctx.fillStyle = sparkleColor;
+          for (let i = 0; i < 5; i++) {
+            const ang = t * 2.1 + (i / 5) * Math.PI * 2 + wx;
+            const pxp = X + Math.cos(ang) * TILE * 0.52;
+            const pyp = Y - TILE * 0.55 + Math.sin(ang) * TILE * 0.42;
+            const r = (rarity === 'stage2' && !shiny ? 5 : 6.5) * s * (0.7 + 0.5 * Math.abs(Math.sin(t * 3 + i * 1.7)));
+            ctx.beginPath();
+            ctx.moveTo(pxp, pyp - r); ctx.lineTo(pxp + r * 0.32, pyp - r * 0.32);
+            ctx.lineTo(pxp + r, pyp); ctx.lineTo(pxp + r * 0.32, pyp + r * 0.32);
+            ctx.lineTo(pxp, pyp + r); ctx.lineTo(pxp - r * 0.32, pyp + r * 0.32);
+            ctx.lineTo(pxp - r, pyp); ctx.lineTo(pxp - r * 0.32, pyp - r * 0.32);
+            ctx.closePath(); ctx.fill();
+          }
+        };
+        /* sliced sprite-sheet quadrant (source rect = quarter of sheet) */
+        const sheetImg = SPRITE_IMGS[sp.sheet];
+        if (sheetImg && sheetImg.complete && sheetImg.naturalWidth > 0) {
+          const qw = sheetImg.naturalWidth / 2; const qh = sheetImg.naturalHeight / 2;
+          const crop = sp.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+          const size = TILE * 1.28 * scale * (sp.scale ?? 1);
+          const drawH = size * crop.h;
+          /* Shiny: same hue shift as DOM sprites, scoped by save/restore
+             so the filter never leaks into other drawing. */
+          if (shiny) { ctx.save(); ctx.filter = shinyFilter(sp.id); }
+          ctx.drawImage(sheetImg, (sp.col + crop.x) * qw, (sp.row + crop.y) * qh, crop.w * qw, crop.h * qh,
+            X - (size * crop.w) / 2, Y - drawH + 6 * s - bob, size * crop.w, drawH);
+          if (shiny) ctx.restore();
+          drawSparkles();
+          return;
+        }
+        ctx.save(); ctx.translate(X, Y - bob); ctx.scale(s, s);
+        if (shiny) ctx.filter = shinyFilter(sp.id);
+        ctx.strokeStyle = sp.accent; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(12, -12); ctx.quadraticCurveTo(24, -16, 22, -28); ctx.stroke();
+        const grad = ctx.createRadialGradient(-5, -26, 4, 0, -16, 20);
+        grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.35, sp.body); grad.addColorStop(1, sp.accent);
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.ellipse(0, -15, 16, 14, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = sp.belly;
+        ctx.beginPath(); ctx.ellipse(0, -10, 9, 7.5, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = sp.accent;
+        ctx.beginPath(); ctx.moveTo(-11, -26); ctx.lineTo(-14, -38); ctx.lineTo(-4, -30); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(11, -26); ctx.lineTo(14, -38); ctx.lineTo(4, -30); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#24312b';
+        ctx.beginPath(); ctx.arc(-5, -19, 2.1, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(5, -19, 2.1, 0, 7); ctx.fill();
+        ctx.restore();
+        drawSparkles();
+      };
+      const drawTree = (x: number, y: number) => {
+        const wx = x + 0.5; const wy = y + 0.92;
+        const X = sx(wx); const Y = sy(wy);
+        const s = (TILE / 56) * (0.92 + pseudo(x, y, 3) * 0.3);
+        shadow(wx + 0.18, wy, 27 * s);
+        ctx.fillStyle = 'rgba(15,45,20,.30)';
+        ctx.beginPath(); ctx.ellipse(sx(wx), sy(wy), 13 * s, 4.5 * s, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#7a5230';
+        ctx.beginPath(); ctx.roundRect(X - 4 * s, Y - 24 * s, 8 * s, 24 * s, 3 * s); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.18)';
+        ctx.fillRect(X + 1 * s, Y - 24 * s, 3 * s, 24 * s);
+        if (pseudo(x, y, 8) > 0.55) {
+          const tiers: [number, number, string][] = [[30, 26, '#2c6e35'], [24, 48, '#358544'], [17, 68, '#419c50']];
+          for (const [w, top, col] of tiers) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(X - w * s, Y - (top - 22) * s);
+            ctx.lineTo(X, Y - (top + 16) * s);
+            ctx.lineTo(X + w * s, Y - (top - 22) * s);
+            ctx.quadraticCurveTo(X, Y - (top - 32) * s, X - w * s, Y - (top - 22) * s);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,.22)';
+          ctx.beginPath(); ctx.ellipse(X - 7 * s, Y - 62 * s, 6 * s, 12 * s, 0.4, 0, 7); ctx.fill();
+        } else {
+          const blobs: [number, number, number, string][] = [
+            [0, 52, 27, '#2f7a3d'], [-18, 40, 19, '#3d9950'], [18, 40, 19, '#358544'],
+            [-8, 64, 17, '#4caf5c'], [10, 62, 15, '#57b96a'],
+          ];
+          for (const [ox, oy, r, col] of blobs) {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(X + ox * s, Y - oy * s, r * s, 0, 7); ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,.25)';
+          ctx.beginPath(); ctx.ellipse(X - 11 * s, Y - 68 * s, 10 * s, 6 * s, -0.5, 0, 7); ctx.fill();
+          if (pseudo(x, y, 7) > 0.66) {
+            ctx.fillStyle = '#e4572e';
+            [[-14, 46], [12, 54], [2, 38]].forEach(([ox, oy]) => {
+              ctx.beginPath(); ctx.arc(X + ox * s, Y - oy * s, 3.4 * s, 0, 7); ctx.fill();
+            });
+          }
+        }
+      };
+      const drawBuilding = (b: Building) => {
+        const x0 = b.x; const x1 = b.x + b.w; const yb = b.y + b.h;
+        const wallH = TILE * 1.5; const roofH = TILE * 0.92;
+        const dx = TILE * 0.52; const dy = -TILE * 0.4;
+        const FL = { x: sx(x0), y: sy(yb) }; const FR = { x: sx(x1), y: sy(yb) };
+        const BR = { x: FR.x + dx, y: FR.y + dy - TILE * YS * (b.h - 0.4) };
+        const backY = sy(b.y + 0.4);
+        const BRb = { x: FR.x + dx, y: backY + dy };
+        void BR;
+        /* long cast shadow to the lower-right (consistent sun from upper-left) */
+        ctx.fillStyle = 'rgba(20,50,25,.22)';
+        ctx.beginPath();
+        ctx.moveTo(FL.x - TILE * 0.15, FL.y + TILE * 0.1);
+        ctx.lineTo(FR.x + dx + TILE * 0.55, FL.y + dy + TILE * 0.42);
+        ctx.lineTo(FR.x + dx + TILE * 0.75, FL.y + dy + TILE * 0.72);
+        ctx.lineTo(FL.x + TILE * 0.35, FL.y + TILE * 0.42);
+        ctx.closePath(); ctx.fill();
+        shadow((x0 + x1) / 2 + 0.3, yb + 0.12, (x1 - x0) * TILE * 0.56);
+        /* raised stone platform: top face + extruded front/side faces + steps */
+        {
+          const px0 = FL.x - TILE * 0.22; const px1 = FR.x + TILE * 0.22;
+          const pTopY = FL.y - TILE * 0.06; const pBotY = FL.y + TILE * 0.3;
+          ctx.fillStyle = '#9a8a72';
+          ctx.beginPath();
+          ctx.moveTo(px1, pTopY); ctx.lineTo(px1 + dx * 0.7, pTopY + dy * 0.7);
+          ctx.lineTo(px1 + dx * 0.7, pBotY + dy * 0.7); ctx.lineTo(px1, pBotY);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#b8a888';
+          ctx.fillRect(px0, pTopY, px1 - px0, pBotY - pTopY);
+          ctx.fillStyle = '#d8c8a8';
+          ctx.beginPath();
+          ctx.moveTo(px0, pTopY); ctx.lineTo(px1, pTopY);
+          ctx.lineTo(px1 + dx * 0.7, pTopY + dy * 0.7); ctx.lineTo(px0 + dx * 0.7, pTopY + dy * 0.7);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(90,75,50,.45)'; ctx.lineWidth = 2;
+          for (let i = 1; i < 5; i++) {
+            const lx = px0 + (px1 - px0) * (i / 5);
+            ctx.beginPath(); ctx.moveTo(lx, pTopY); ctx.lineTo(lx, pBotY); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(px0, pTopY, px1 - px0, 3);
+          ctx.fillStyle = 'rgba(60,45,25,.35)'; ctx.fillRect(px0, pBotY - 4, px1 - px0, 4);
+          /* door steps */
+          const dcx = (FL.x + FR.x) / 2;
+          ctx.fillStyle = '#c9b896';
+          ctx.fillRect(dcx - TILE * 0.62, FL.y + TILE * 0.3, TILE * 1.24, TILE * 0.13);
+          ctx.fillStyle = '#e2d4b4';
+          ctx.fillRect(dcx - TILE * 0.52, FL.y + TILE * 0.18, TILE * 1.04, TILE * 0.13);
+          ctx.fillStyle = 'rgba(255,255,255,.5)';
+          ctx.fillRect(dcx - TILE * 0.52, FL.y + TILE * 0.18, TILE * 1.04, 2.5);
+        }
+        /* side wall */
+        ctx.fillStyle = '#e3d5bd';
+        ctx.beginPath();
+        ctx.moveTo(FR.x, FR.y); ctx.lineTo(BRb.x, BRb.y + (FR.y - backY) * 0 + (sy(yb) - backY) * 0 + (FR.y - sy(yb)));
+        ctx.lineTo(BRb.x, BRb.y); ctx.lineTo(FR.x, FR.y - wallH);
+        ctx.closePath();
+        /* simpler side wall polygon */
+        ctx.beginPath();
+        ctx.moveTo(FR.x, FR.y);
+        ctx.lineTo(FR.x + dx, FR.y + dy);
+        ctx.lineTo(FR.x + dx, FR.y + dy - wallH);
+        ctx.lineTo(FR.x, FR.y - wallH);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.10)';
+        ctx.beginPath();
+        ctx.moveTo(FR.x, FR.y); ctx.lineTo(FR.x + dx, FR.y + dy);
+        ctx.lineTo(FR.x + dx, FR.y + dy - wallH); ctx.lineTo(FR.x, FR.y - wallH);
+        ctx.closePath(); ctx.fill();
+        /* side windows */
+        ctx.fillStyle = '#bfe6f5';
+        for (let i = 0; i < 2; i++) {
+          const wxp = FR.x + dx * (0.28 + i * 0.42);
+          const wyp = FR.y + dy * (0.28 + i * 0.42) - wallH * 0.62;
+          ctx.beginPath();
+          ctx.moveTo(wxp, wyp); ctx.lineTo(wxp + dx * 0.3, wyp + dy * 0.3);
+          ctx.lineTo(wxp + dx * 0.3, wyp + dy * 0.3 + TILE * 0.42);
+          ctx.lineTo(wxp, wyp + TILE * 0.42);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        /* front wall */
+        const wallGrad = ctx.createLinearGradient(FL.x, 0, FR.x, 0);
+        wallGrad.addColorStop(0, b.wall); wallGrad.addColorStop(1, '#e8dcc4');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(FL.x, FL.y - wallH, FR.x - FL.x, wallH);
+        ctx.fillStyle = 'rgba(0,0,0,.14)';
+        ctx.fillRect(FL.x, FL.y - TILE * 0.16, FR.x - FL.x, TILE * 0.16);
+        ctx.fillStyle = b.roof;
+        ctx.fillRect(FL.x, FL.y - wallH, FR.x - FL.x, TILE * 0.13);
+        /* eaves shadow cast down the front wall + corner AO */
+        {
+          const eg = ctx.createLinearGradient(0, FL.y - wallH + TILE * 0.13, 0, FL.y - wallH + TILE * 0.55);
+          eg.addColorStop(0, 'rgba(40,30,20,.38)'); eg.addColorStop(1, 'rgba(40,30,20,0)');
+          ctx.fillStyle = eg;
+          ctx.fillRect(FL.x, FL.y - wallH + TILE * 0.13, FR.x - FL.x, TILE * 0.42);
+          ctx.fillStyle = 'rgba(40,30,20,.18)';
+          ctx.fillRect(FR.x - TILE * 0.14, FL.y - wallH, TILE * 0.14, wallH);
+          ctx.fillStyle = 'rgba(255,255,255,.35)';
+          ctx.fillRect(FL.x, FL.y - wallH, 3, wallH);
+        }
+        /* front windows + flower boxes */
+        const doorCx = (FL.x + FR.x) / 2;
+        for (const off of [-1.55, 1.55]) {
+          const wxp = doorCx + off * TILE - TILE * 0.34;
+          const wyp = FL.y - wallH * 0.78;
+          ctx.fillStyle = '#a8dcf7';
+          ctx.beginPath(); ctx.roundRect(wxp, wyp, TILE * 0.68, TILE * 0.62, 5); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.65)';
+          ctx.beginPath();
+          ctx.moveTo(wxp + 5, wyp + TILE * 0.55); ctx.lineTo(wxp + TILE * 0.36, wyp + 5);
+          ctx.lineTo(wxp + TILE * 0.52, wyp + 5); ctx.lineTo(wxp + TILE * 0.2, wyp + TILE * 0.55);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(wxp, wyp, TILE * 0.68, TILE * 0.62, 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(wxp + TILE * 0.34, wyp); ctx.lineTo(wxp + TILE * 0.34, wyp + TILE * 0.62); ctx.stroke();
+          ctx.fillStyle = '#8a5a34';
+          ctx.fillRect(wxp - 3, wyp + TILE * 0.64, TILE * 0.68 + 6, TILE * 0.13);
+          const cols = ['#f29bb4', '#e4572e', '#f2b33d'];
+          for (let i = 0; i < 4; i++) {
+            ctx.fillStyle = cols[i % 3];
+            ctx.beginPath(); ctx.arc(wxp + 8 + i * TILE * 0.17, wyp + TILE * 0.63, 4.2, 0, 7); ctx.fill();
+          }
+        }
+        /* door (recessed dark frame first) */
+        const doorW = TILE * 0.78; const doorH = TILE * 1.12;
+        ctx.fillStyle = 'rgba(35,25,18,.85)';
+        ctx.beginPath();
+        ctx.moveTo(doorCx - doorW / 2 - 6, FL.y);
+        ctx.lineTo(doorCx - doorW / 2 - 6, FL.y - doorH + doorW / 2);
+        ctx.arc(doorCx, FL.y - doorH + doorW / 2, doorW / 2 + 6, Math.PI, 0);
+        ctx.lineTo(doorCx + doorW / 2 + 6, FL.y);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : '#7a5fa8';
+        ctx.beginPath();
+        ctx.moveTo(doorCx - doorW / 2, FL.y);
+        ctx.lineTo(doorCx - doorW / 2, FL.y - doorH + doorW / 2);
+        ctx.arc(doorCx, FL.y - doorH + doorW / 2, doorW / 2, Math.PI, 0);
+        ctx.lineTo(doorCx + doorW / 2, FL.y);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.28)';
+        ctx.fillRect(doorCx - doorW / 2 + 5, FL.y - doorH + doorW / 2, 6, doorH - doorW / 2 - 6);
+        ctx.fillStyle = '#f2b33d';
+        ctx.beginPath(); ctx.arc(doorCx + doorW / 2 - 10, FL.y - doorH * 0.45, 4, 0, 7); ctx.fill();
+        if (b.kind === 'heal') {
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(doorCx - 3.5, FL.y - doorH + 12, 7, 20);
+          ctx.fillRect(doorCx - 10, FL.y - doorH + 18.5, 20, 7);
+        }
+        /* shop awning */
+        if (b.kind === 'shop') {
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = i % 2 ? '#fff' : '#1668b8';
+            const ax = FL.x + (FR.x - FL.x) * (i / 6);
+            const aw = (FR.x - FL.x) / 6;
+            ctx.beginPath();
+            ctx.moveTo(ax, FL.y - wallH + TILE * 0.13);
+            ctx.lineTo(ax + aw, FL.y - wallH + TILE * 0.13);
+            ctx.lineTo(ax + aw - 4, FL.y - wallH + TILE * 0.42);
+            ctx.lineTo(ax + 4, FL.y - wallH + TILE * 0.42);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+        /* roof: front slope + side slope + ridge */
+        const eaveY = FL.y - wallH;
+        const ridgeL = { x: FL.x - TILE * 0.18 + dx * 0.5, y: eaveY - roofH };
+        const ridgeR = { x: FR.x + TILE * 0.18 + dx * 0.5, y: eaveY - roofH };
+        const eaveL = { x: FL.x - TILE * 0.22, y: eaveY + TILE * 0.05 };
+        const eaveR = { x: FR.x + TILE * 0.22, y: eaveY + TILE * 0.05 };
+        const backEaveR = { x: eaveR.x + dx, y: eaveR.y + dy };
+        ctx.fillStyle = b.roof;
+        ctx.beginPath();
+        ctx.moveTo(eaveR.x, eaveR.y); ctx.lineTo(backEaveR.x, backEaveR.y);
+        ctx.lineTo(ridgeR.x + dx * 0.5, ridgeR.y + dy * 0.5); ctx.lineTo(ridgeR.x, ridgeR.y);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.22)';
+        ctx.beginPath();
+        ctx.moveTo(eaveR.x, eaveR.y); ctx.lineTo(backEaveR.x, backEaveR.y);
+        ctx.lineTo(ridgeR.x + dx * 0.5, ridgeR.y + dy * 0.5); ctx.lineTo(ridgeR.x, ridgeR.y);
+        ctx.closePath(); ctx.fill();
+        const roofGrad = ctx.createLinearGradient(0, ridgeL.y, 0, eaveY);
+        roofGrad.addColorStop(0, b.roof); roofGrad.addColorStop(1, 'rgba(0,0,0,.28)');
+        ctx.fillStyle = b.roof;
+        ctx.beginPath();
+        ctx.moveTo(eaveL.x, eaveL.y); ctx.lineTo(eaveR.x, eaveR.y);
+        ctx.lineTo(ridgeR.x, ridgeR.y); ctx.lineTo(ridgeL.x, ridgeL.y);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = roofGrad;
+        ctx.beginPath();
+        ctx.moveTo(eaveL.x, eaveL.y); ctx.lineTo(eaveR.x, eaveR.y);
+        ctx.lineTo(ridgeR.x, ridgeR.y); ctx.lineTo(ridgeL.x, ridgeL.y);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
+        for (let i = 1; i <= 3; i++) {
+          const f = i / 4;
+          ctx.beginPath();
+          ctx.moveTo(eaveL.x + (ridgeL.x - eaveL.x) * f, eaveL.y + (ridgeL.y - eaveL.y) * f);
+          ctx.lineTo(eaveR.x + (ridgeR.x - eaveR.x) * f, eaveR.y + (ridgeR.y - eaveR.y) * f);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ridgeL.x, ridgeL.y); ctx.lineTo(ridgeR.x, ridgeR.y); ctx.stroke();
+        /* chimney */
+        if (b.kind === 'lab' || b.kind === 'gym') {
+          const chx = ridgeR.x - TILE * 0.9;
+          ctx.fillStyle = '#b08968';
+          ctx.fillRect(chx, ridgeR.y - TILE * 0.42, TILE * 0.3, TILE * 0.48);
+          ctx.fillStyle = '#8a6238';
+          ctx.fillRect(chx - 3, ridgeR.y - TILE * 0.48, TILE * 0.3 + 6, TILE * 0.1);
+          ctx.fillStyle = 'rgba(255,255,255,.75)';
+          for (let i = 0; i < 3; i++) {
+            const pu = (t * 0.35 + i / 3) % 1;
+            ctx.beginPath();
+            ctx.arc(chx + TILE * 0.15 + pu * 14, ridgeR.y - TILE * 0.55 - pu * TILE * 0.7, 5 + pu * 8, 0, 7);
+            ctx.fill();
+          }
+        }
+        /* sign board */
+        ctx.font = `800 ${Math.max(12, TILE * 0.27)}px 'Baloo 2', Nunito, sans-serif`;
+        const label = b.label;
+        const w = ctx.measureText(label).width + 26;
+        const signY = eaveY - roofH * 0.32;
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath(); ctx.roundRect(doorCx - w / 2, signY - TILE * 0.24, w, TILE * 0.48, 9); ctx.fill();
+        ctx.strokeStyle = b.roof; ctx.lineWidth = 3; ctx.stroke();
+        if (b.kind === 'heal') {
+          ctx.fillStyle = '#d92c1a';
+          const cxp = doorCx - w / 2 + 15;
+          ctx.fillRect(cxp - 2.5, signY - 8, 5, 16); ctx.fillRect(cxp - 8, signY - 2.5, 16, 5);
+        }
+        ctx.fillStyle = '#1d2a33'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, doorCx + (b.kind === 'heal' ? 8 : 0), signY + 1);
+      };
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const tile = tileAt(x, y);
+          if (tile === 'T') objs.push({ depth: y + 0.92, draw: () => drawTree(x, y) });
+          if (tile === 'R') {
+            objs.push({
+              depth: y + 0.9,
+              draw: () => {
+                const X = sx(x + 0.5); const Y = sy(y + 0.9); const s = (TILE / 56) * (0.9 + pseudo(x, y, 4) * 0.35);
+                shadow(x + 0.5, y + 0.92, 22 * s);
+                ctx.fillStyle = '#8d949c';
+                ctx.beginPath();
+                ctx.moveTo(X - 24 * s, Y); ctx.lineTo(X - 16 * s, Y - 24 * s); ctx.lineTo(X - 2 * s, Y - 34 * s);
+                ctx.lineTo(X + 15 * s, Y - 27 * s); ctx.lineTo(X + 24 * s, Y); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#aeb6be';
+                ctx.beginPath();
+                ctx.moveTo(X - 16 * s, Y - 24 * s); ctx.lineTo(X - 2 * s, Y - 34 * s);
+                ctx.lineTo(X + 4 * s, Y - 12 * s); ctx.lineTo(X - 8 * s, Y - 8 * s); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = 'rgba(0,0,0,.18)';
+                ctx.beginPath();
+                ctx.moveTo(X + 15 * s, Y - 27 * s); ctx.lineTo(X + 24 * s, Y); ctx.lineTo(X + 6 * s, Y);
+                ctx.lineTo(X + 4 * s, Y - 12 * s); ctx.closePath(); ctx.fill();
+              },
+            });
+          }
+          if (tile === 'M') {
+            objs.push({
+              depth: y + 0.95,
+              draw: () => {
+                const X = sx(x + 0.5); const Y = sy(y + 0.95); const s = (TILE / 56) * (1.05 + pseudo(x, y, 6) * 0.3);
+                shadow(x + 0.68, y + 0.97, 34 * s);
+                /* extruded cliff base face */
+                ctx.fillStyle = '#5c6773';
+                ctx.beginPath();
+                ctx.moveTo(X - 34 * s, Y); ctx.lineTo(X + 34 * s, Y);
+                ctx.lineTo(X + 38 * s, Y + 9 * s); ctx.lineTo(X - 30 * s, Y + 9 * s);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,.25)';
+                ctx.fillRect(X - 34 * s, Y, 68 * s, 2.5 * s);
+                ctx.fillStyle = '#7c8794';
+                ctx.beginPath();
+                ctx.moveTo(X - 34 * s, Y); ctx.lineTo(X, Y - 72 * s); ctx.lineTo(X + 34 * s, Y); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = 'rgba(0,0,0,.20)';
+                ctx.beginPath();
+                ctx.moveTo(X, Y - 72 * s); ctx.lineTo(X + 34 * s, Y); ctx.lineTo(X + 6 * s, Y); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(X - 11 * s, Y - 49 * s); ctx.lineTo(X, Y - 72 * s); ctx.lineTo(X + 11 * s, Y - 49 * s);
+                ctx.lineTo(X + 4 * s, Y - 54 * s); ctx.lineTo(X, Y - 47 * s); ctx.lineTo(X - 5 * s, Y - 55 * s);
+                ctx.closePath(); ctx.fill();
+              },
+            });
+          }
+          if (tile === '#') {
+            objs.push({
+              depth: y + 0.8,
+              draw: () => {
+                const X = sx(x); const Y = sy(y + 0.8); const s = TILE / 56;
+                shadow(x + 0.5, y + 0.82, 24 * s);
+                ctx.fillStyle = '#a97c50';
+                ctx.fillRect(X, Y - 26 * s, TILE, 6 * s);
+                ctx.fillRect(X, Y - 14 * s, TILE, 6 * s);
+                ctx.fillStyle = '#c99a5e';
+                for (const ox of [6, 26, 46]) {
+                  ctx.beginPath(); ctx.roundRect(X + ox * s - 4 * s, Y - 36 * s, 8 * s, 36 * s, 3 * s); ctx.fill();
+                  ctx.fillStyle = '#8a6238'; ctx.fillRect(X + ox * s - 4 * s, Y - 36 * s, 8 * s, 4 * s);
+                  ctx.fillStyle = '#c99a5e';
+                }
+              },
+            });
+          }
+          if (tile === 'S') {
+            objs.push({
+              depth: y + 0.85,
+              draw: () => {
+                const X = sx(x + 0.5); const Y = sy(y + 0.85); const s = TILE / 56;
+                shadow(x + 0.5, y + 0.87, 14 * s);
+                ctx.fillStyle = '#8a6238'; ctx.fillRect(X - 3 * s, Y - 30 * s, 6 * s, 30 * s);
+                ctx.fillStyle = '#c99a5e';
+                ctx.beginPath(); ctx.roundRect(X - 19 * s, Y - 52 * s, 38 * s, 24 * s, 4 * s); ctx.fill();
+                ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.4 * s; ctx.stroke();
+                ctx.fillStyle = '#6f4e28';
+                ctx.fillRect(X - 13 * s, Y - 45 * s, 26 * s, 3.4 * s);
+                ctx.fillRect(X - 13 * s, Y - 38 * s, 18 * s, 3.4 * s);
+              },
+            });
+          }
+        }
+      }
+      for (const b of BUILDINGS) {
+        if (visible(b.x + b.w / 2, b.y + b.h / 2, 8)) objs.push({ depth: b.y + b.h, draw: () => drawBuilding(b) });
+      }
+      for (const [lx, ly] of LAMPS) {
+        if (!visible(lx, ly)) continue;
+        objs.push({
+          depth: ly + 0.9,
+          draw: () => {
+            const X = sx(lx + 0.5); const Y = sy(ly + 0.9); const s = TILE / 56;
+            shadow(lx + 0.5, ly + 0.92, 11 * s);
+            ctx.strokeStyle = '#2c3a44'; ctx.lineWidth = 4.5 * s; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - 52 * s); ctx.stroke();
+            ctx.fillStyle = '#2c3a44';
+            ctx.beginPath(); ctx.roundRect(X - 7 * s, Y - 4 * s, 14 * s, 5 * s, 2 * s); ctx.fill();
+            const glow = ctx.createRadialGradient(X, Y - 58 * s, 2, X, Y - 58 * s, 22 * s);
+            glow.addColorStop(0, 'rgba(255,224,130,.85)'); glow.addColorStop(1, 'rgba(255,224,130,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath(); ctx.arc(X, Y - 58 * s, 22 * s, 0, 7); ctx.fill();
+            ctx.fillStyle = '#ffe082';
+            ctx.beginPath(); ctx.arc(X, Y - 58 * s, 7 * s, 0, 7); ctx.fill();
+            ctx.strokeStyle = '#2c3a44'; ctx.lineWidth = 2.4 * s; ctx.stroke();
+            ctx.fillStyle = '#2c3a44';
+            ctx.beginPath();
+            ctx.moveTo(X - 9 * s, Y - 64 * s); ctx.lineTo(X, Y - 73 * s); ctx.lineTo(X + 9 * s, Y - 64 * s);
+            ctx.closePath(); ctx.fill();
+          },
+        });
+      }
+      for (const [fx, fy] of FLOWERBEDS) {
+        if (!visible(fx, fy)) continue;
+        objs.push({
+          depth: fy + 0.75,
+          draw: () => {
+            const X = sx(fx + 0.5); const Y = sy(fy + 0.72); const s = TILE / 56;
+            ctx.fillStyle = '#6f4e28';
+            ctx.beginPath(); ctx.ellipse(X, Y, 30 * s, 11 * s, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#8a6238';
+            ctx.beginPath(); ctx.ellipse(X, Y - 3 * s, 28 * s, 9.5 * s, 0, 0, 7); ctx.fill();
+            const cols = ['#f29bb4', '#e4572e', '#f2b33d', '#ffffff', '#b388eb'];
+            for (let i = 0; i < 9; i++) {
+              const ox = -24 + i * 6 + pseudo(fx, fy, i) * 4;
+              const oy = -6 - pseudo(fy, fx, i) * 7;
+              ctx.strokeStyle = '#3d7a34'; ctx.lineWidth = 2 * s;
+              ctx.beginPath(); ctx.moveTo(X + ox * s, Y - 2 * s); ctx.lineTo(X + ox * s, Y + oy * s); ctx.stroke();
+              ctx.fillStyle = cols[i % cols.length];
+              for (let p = 0; p < 4; p++) {
+                ctx.beginPath();
+                ctx.arc(X + ox * s + Math.cos(p * 1.57) * 3.4 * s, Y + oy * s + Math.sin(p * 1.57) * 3.4 * s, 3 * s, 0, 7);
+                ctx.fill();
+              }
+              ctx.fillStyle = '#f2b33d';
+              ctx.beginPath(); ctx.arc(X + ox * s, Y + oy * s, 2.1 * s, 0, 7); ctx.fill();
+            }
+          },
+        });
+      }
+      /* fountain */
+      if (visible(FOUNTAIN.x, FOUNTAIN.y)) objs.push({
+        depth: FOUNTAIN.y + 0.55,
+        draw: () => {
+          const X = sx(FOUNTAIN.x); const Y = sy(FOUNTAIN.y + 0.3); const s = TILE / 56;
+          shadow(FOUNTAIN.x, FOUNTAIN.y + 0.42, 34 * s);
+          ctx.fillStyle = '#cfd8dc';
+          ctx.beginPath(); ctx.ellipse(X, Y, 34 * s, 13 * s, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = '#90a4ae';
+          ctx.beginPath(); ctx.ellipse(X, Y - 5 * s, 34 * s, 13 * s, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = '#4aa8d9';
+          ctx.beginPath(); ctx.ellipse(X, Y - 6 * s, 29 * s, 10.5 * s, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          ctx.beginPath(); ctx.ellipse(X - 9 * s, Y - 8 * s, 11 * s, 3.4 * s, -0.2, 0, 7); ctx.fill();
+          ctx.fillStyle = '#b0bec5';
+          ctx.beginPath(); ctx.roundRect(X - 4.5 * s, Y - 34 * s, 9 * s, 28 * s, 3 * s); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(X, Y - 34 * s, 15 * s, 5.5 * s, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = '#4aa8d9';
+          ctx.beginPath(); ctx.ellipse(X, Y - 35.5 * s, 12 * s, 4.2 * s, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(190,235,255,.9)'; ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
+          for (const dirn of [-1, 1]) {
+            const wob = Math.sin(t * 5 + dirn) * 2 * s;
+            ctx.beginPath();
+            ctx.moveTo(X, Y - 44 * s);
+            ctx.quadraticCurveTo(X + dirn * 15 * s, Y - 46 * s + wob, X + dirn * 24 * s, Y - 12 * s);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#e1f5fe';
+          ctx.beginPath(); ctx.arc(X, Y - 46 * s, 4.4 * s, 0, 7); ctx.fill();
+        },
+      });
+      /* legendary shrines: stone altar, pillars, glowing runes, particle aura */
+      for (const shrine of SHRINES) {
+        if (!visible(shrine.x, shrine.y, 4)) continue;
+        objs.push({
+          depth: shrine.y + 0.45,
+          draw: () => {
+            const dormant = !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
+            const discovered = !!stateRef.current.flags[`shrine_discovered_${shrine.speciesId}`];
+            const X = sx(shrine.x); const Y = sy(shrine.y + 0.45); const s = TILE / 56;
+            const glowColor = dormant ? '#8d949c' : shrine.color;
+            shadow(shrine.x, shrine.y + 0.5, 52 * s);
+            /* rune circle on the ground */
+            ctx.save();
+            ctx.translate(X, Y); ctx.scale(1, YS);
+            ctx.strokeStyle = glowColor;
+            ctx.globalAlpha = dormant ? 0.25 : 0.55 + Math.sin(t * 2.4 + shrine.x) * 0.25;
+            ctx.lineWidth = 3 * s;
+            ctx.beginPath(); ctx.arc(0, 0, 52 * s, 0, 7); ctx.stroke();
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath(); ctx.arc(0, 0, 42 * s, t * 0.5, t * 0.5 + 4.2); ctx.stroke();
+            for (let i = 0; i < 8; i++) {
+              const ang = (i / 8) * Math.PI * 2 + t * 0.35;
+              ctx.fillStyle = glowColor;
+              ctx.beginPath();
+              ctx.arc(Math.cos(ang) * 47 * s, Math.sin(ang) * 47 * s, 3.2 * s, 0, 7);
+              ctx.fill();
+            }
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            /* stepped platform */
+            ctx.fillStyle = '#9a8a72';
+            ctx.beginPath(); ctx.ellipse(X, Y, 46 * s, 15 * s, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#b8a888';
+            ctx.beginPath(); ctx.ellipse(X, Y - 6 * s, 40 * s, 13 * s, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#d8c8a8';
+            ctx.beginPath(); ctx.ellipse(X, Y - 11 * s, 33 * s, 10.5 * s, 0, 0, 7); ctx.fill();
+            /* pillars */
+            for (const side of [-1, 1]) {
+              const pxp = X + side * 34 * s;
+              const pyp = Y - 14 * s;
+              ctx.fillStyle = '#a89a80';
+              ctx.beginPath(); ctx.roundRect(pxp - 6 * s, pyp - 58 * s, 12 * s, 58 * s, 3 * s); ctx.fill();
+              ctx.fillStyle = 'rgba(0,0,0,.18)';
+              ctx.fillRect(pxp + 2 * s, pyp - 58 * s, 4 * s, 58 * s);
+              ctx.fillStyle = '#c9b896';
+              ctx.fillRect(pxp - 9 * s, pyp - 64 * s, 18 * s, 7 * s);
+              ctx.fillRect(pxp - 9 * s, pyp - 5 * s, 18 * s, 6 * s);
+              if (!dormant) {
+                ctx.fillStyle = glowColor;
+                ctx.globalAlpha = 0.75 + Math.sin(t * 3 + side) * 0.25;
+                ctx.beginPath(); ctx.arc(pxp, pyp - 70 * s, 5 * s, 0, 7); ctx.fill();
+                ctx.globalAlpha = 1;
+              }
+            }
+            /* altar stone with glowing rune */
+            ctx.fillStyle = '#8d7f68';
+            ctx.beginPath();
+            ctx.moveTo(X - 17 * s, Y - 10 * s); ctx.lineTo(X - 12 * s, Y - 42 * s);
+            ctx.lineTo(X + 12 * s, Y - 42 * s); ctx.lineTo(X + 17 * s, Y - 10 * s);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#a89a80';
+            ctx.beginPath(); ctx.ellipse(X, Y - 42 * s, 15 * s, 5 * s, 0, 0, 7); ctx.fill();
+            ctx.strokeStyle = glowColor;
+            ctx.globalAlpha = dormant ? 0.3 : 0.8 + Math.sin(t * 2.8 + shrine.y) * 0.2;
+            ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(X, Y - 36 * s); ctx.lineTo(X + 6 * s, Y - 27 * s);
+            ctx.lineTo(X, Y - 18 * s); ctx.lineTo(X - 6 * s, Y - 27 * s);
+            ctx.closePath(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(X, Y - 27 * s, 2.4 * s, 0, 7); ctx.stroke();
+            ctx.globalAlpha = 1;
+            /* floating crystal + rising particles */
+            if (!dormant) {
+              const bobY = Math.sin(t * 1.8 + shrine.x) * 4 * s;
+              const aura = ctx.createRadialGradient(X, Y - 62 * s + bobY, 2, X, Y - 62 * s + bobY, 30 * s);
+              aura.addColorStop(0, glowColor + 'aa'); aura.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = aura;
+              ctx.beginPath(); ctx.arc(X, Y - 62 * s + bobY, 30 * s, 0, 7); ctx.fill();
+              ctx.fillStyle = glowColor;
+              ctx.beginPath();
+              ctx.moveTo(X, Y - 78 * s + bobY); ctx.lineTo(X + 8 * s, Y - 62 * s + bobY);
+              ctx.lineTo(X, Y - 46 * s + bobY); ctx.lineTo(X - 8 * s, Y - 62 * s + bobY);
+              ctx.closePath(); ctx.fill();
+              ctx.fillStyle = 'rgba(255,255,255,.85)';
+              ctx.beginPath();
+              ctx.moveTo(X, Y - 78 * s + bobY); ctx.lineTo(X + 4 * s, Y - 62 * s + bobY);
+              ctx.lineTo(X, Y - 52 * s + bobY); ctx.lineTo(X - 4 * s, Y - 62 * s + bobY);
+              ctx.closePath(); ctx.fill();
+              ctx.fillStyle = glowColor;
+              for (let i = 0; i < 7; i++) {
+                const pu = (t * 0.22 + i / 7 + shrine.x * 0.13) % 1;
+                const pxp = X + Math.sin(i * 2.4 + t * 1.3) * 30 * s;
+                const pyp = Y - 12 * s - pu * 74 * s;
+                ctx.globalAlpha = (1 - pu) * 0.9;
+                ctx.beginPath(); ctx.arc(pxp, pyp, (3.4 - pu * 1.8) * s, 0, 7); ctx.fill();
+              }
+              ctx.globalAlpha = 1;
+            }
+            if (Math.hypot(shrine.x - pos.x, shrine.y - pos.y) < 7.5) {
+              nameplate(shrine.x, shrine.y + 0.45, TILE * 1.85,
+                dormant ? `${SPECIES[shrine.speciesId].name} Shrine · dormant`
+                  : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Ancient Shrine',
+                null, dormant ? '#b8c4cc' : '#ffd54d');
+            }
+          },
+        });
+      }
+      /* NPCs, wanderers, player */
+      NPCS.forEach((npc, i) => {
+        if (!visible(npc.x, npc.y)) return;
+        objs.push({
+          depth: npc.y + 0.35,
+          draw: () => {
+            const h = drawPerson(npc.x, npc.y + 0.35, npc.color, npc.hair, 0, 1, false, false, i * 1.7);
+            nameplate(npc.x, npc.y + 0.35, h + TILE * 0.18, npc.name, null, npc.kind === 'trainer' ? '#ff9d8a' : '#ffe082');
+            if (npc.kind === 'trainer' && !stateRef.current.flags[`trainer_${npc.id}`]) {
+              const X = sx(npc.x) + TILE * 0.42;
+              const Y = sy(npc.y + 0.35) - h - TILE * 0.32 + Math.sin(t * 3.4) * 3;
+              ctx.fillStyle = '#fff';
+              ctx.beginPath(); ctx.arc(X, Y, 11, 0, 7); ctx.fill();
+              ctx.strokeStyle = '#1d2a33'; ctx.lineWidth = 2; ctx.stroke();
+              ctx.fillStyle = '#e63b2e';
+              ctx.font = "800 16px 'Baloo 2', sans-serif";
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('!', X, Y + 1);
+            }
+          },
+        });
+      });
+      wanderersRef.current.forEach((w, i) => {
+        if (!visible(w.x, w.y, 4)) return;
+        if (w.companion) {
+          objs.push({ depth: w.cy + 0.3, draw: () => drawCompanion(w.cx, w.cy + 0.3, w.companion!) });
+        }
+        objs.push({
+          depth: w.y + 0.35,
+          draw: () => {
+            const h = drawPerson(w.x, w.y + 0.35, w.color, w.hair, w.faceX, w.faceY, w.moving, false, i * 2.3);
+            nameplate(w.x, w.y + 0.35, h + TILE * 0.18, w.name, w.level, '#bfe6ff');
+          },
+        });
+      });
+      /* wild monsters roaming the tall grass: rare evolved/final roamers
+         are only present on some visits; walking into any roamer battles
+         it, then it hides for a while so it can't re-trigger at once */
+      for (let i = 0; i < WILD_ROAMERS.length; i++) {
+        const roamer = WILD_ROAMERS[i];
+        if (!roamerPresenceRef.current.has(i)) continue;
+        if (Date.now() < (roamerHiddenRef.current.get(i) || 0)) continue;
+        const rx = roamer.x + Math.sin(t * 0.32 + roamer.phase) * roamer.r;
+        const ry = roamer.y + Math.cos(t * 0.23 + roamer.phase * 1.7) * roamer.r * 0.45;
+        if (moving && !frozen() && Math.hypot(rx - pos.x, ry - pos.y) < 0.75) {
+          roamerHiddenRef.current.set(i, Date.now() + 90000);
+          /* The roamer's shiny roll (from spawn) carries into battle. */
+          startEncounter(roamer.speciesId, roamer.level, roamer.tier, zoneAt(rx, ry), !!roamer.shiny);
+          return;
+        }
+        if (!visible(rx, ry, 3)) continue;
+        const rare = roamer.tier !== 'base' || !!roamer.shiny;
+        objs.push({
+          depth: ry + 0.3,
+          draw: () => {
+            drawCompanion(rx, ry + 0.3, roamer.speciesId, rare ? 1.12 : 1.05, roamer.tier, !!roamer.shiny);
+            /* rare/shiny spawns always show name/level so they can be spotted */
+            if (rare || Math.hypot(rx - pos.x, ry - pos.y) < 6.5) {
+              const plateH = TILE * 1.32 * (SPECIES[roamer.speciesId].scale ?? 1);
+              nameplate(rx, ry + 0.3, plateH,
+                roamer.shiny ? `✨ ${SPECIES[roamer.speciesId].name}` : SPECIES[roamer.speciesId].name, roamer.level,
+                roamer.shiny || roamer.tier === 'final' ? '#ffd54d' : roamer.tier === 'stage2' ? '#a8ecff' : '#d8f5c8');
+              if (roamer.tier === 'final') {
+                const bx = sx(rx) + TILE * 0.55;
+                const by = sy(ry + 0.3) - plateH - TILE * 0.14 + Math.sin(t * 3.4) * 3;
+                ctx.fillStyle = '#ffd54d';
+                ctx.beginPath(); ctx.arc(bx, by, 11, 0, 7); ctx.fill();
+                ctx.strokeStyle = '#7c4a03'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#7c2d12';
+                ctx.font = "800 16px 'Baloo 2', sans-serif";
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('!', bx, by + 1);
+              }
+            }
+          },
+        });
+      }
+      /* player's lead monster following */
+      {
+        const leadMon = stateRef.current.party.find((m) => m.hp > 0);
+        if (leadMon) {
+          const cp = { ...companionPosRef.current };
+          objs.push({
+            depth: cp.y + 0.3,
+            draw: () => {
+              drawCompanion(cp.x, cp.y + 0.3, leadMon.speciesId, speciesOf(leadMon).legendary ? 1.3 : 1.02, speciesOf(leadMon).legendary ? 'legendary' : undefined, !!leadMon.shiny);
+              if (leadMon.shiny) {
+                nameplate(cp.x, cp.y + 0.3, TILE * 1.32 * (speciesOf(leadMon).scale ?? 1),
+                  `✨ ${speciesOf(leadMon).name}`, leadMon.level, '#ffd54d');
+              }
+            },
+          });
+        }
+      }
+      objs.push({
+        depth: pos.y + 0.35,
+        draw: () => {
+          const f = faceRef.current;
+          /* DEMO cosmetic: equipped sparkle trail behind the player. */
+          const trail = cosmeticById(stateRef.current.cosmeticsEquipped.trail);
+          if (trail) {
+            for (let i = 0; i < 7; i++) {
+              const back = 0.25 + i * 0.16;
+              const wob = Math.sin(t * 5 + i * 1.4) * 0.14;
+              const txp = sx(pos.x - f.x * back + -f.y * wob);
+              const typ = sy(pos.y + 0.3 - f.y * back + f.x * wob) - TILE * 0.12 - Math.abs(Math.sin(t * 4 + i)) * TILE * 0.14;
+              const r = (7 - i * 0.7) * (TILE / 56) * (0.7 + 0.5 * Math.abs(Math.sin(t * 3.4 + i * 1.7)));
+              ctx.fillStyle = trail.color;
+              ctx.globalAlpha = 0.9 - i * 0.11;
+              ctx.beginPath();
+              ctx.moveTo(txp, typ - r); ctx.lineTo(txp + r * 0.32, typ - r * 0.32);
+              ctx.lineTo(txp + r, typ); ctx.lineTo(txp + r * 0.32, typ + r * 0.32);
+              ctx.lineTo(txp, typ + r); ctx.lineTo(txp - r * 0.32, typ + r * 0.32);
+              ctx.lineTo(txp - r, typ); ctx.lineTo(txp - r * 0.32, typ - r * 0.32);
+              ctx.closePath(); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+          const h = drawPerson(pos.x, pos.y + 0.35, '#e63b2e', '#3a2415', f.x, f.y, moving, true, 0);
+          const lvl = stateRef.current.party.length ? Math.max(...stateRef.current.party.map((m) => m.level)) : 1;
+          /* DEMO cosmetic: equipped trainer name colour. */
+          const nameCosmetic = cosmeticById(stateRef.current.cosmeticsEquipped.nameColor);
+          nameplate(pos.x, pos.y + 0.35, h + TILE * 0.18, stateRef.current.trainerName || 'You', lvl,
+            nameCosmetic ? nameCosmetic.color : '#a5f29b');
+        },
+      });
+
+      objs.sort((a, b) => a.depth - b.depth);
+      for (const o of objs) o.draw();
+
+      /* soft vignette + sun glow */
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,40,60,.20)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+      drawMinimap(minimapRef.current, pos);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, battle, dialogue, panel, currentEvoKey, shrinePopup, storeOpen]);
+
+  /* Whole-world minimap: terrain is pre-rendered once to an offscreen canvas,
+     so each frame only blits it and draws the moving dots. */
+  function minimapBase(): HTMLCanvasElement {
+    if (minimapBaseRef.current) return minimapBaseRef.current;
+    const base = document.createElement('canvas');
+    base.width = MAP_W * 4; base.height = MAP_H * 4;
+    const ctx = base.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#69b455'; ctx.fillRect(0, 0, base.width, base.height);
+      const colors: Record<string, string> = {
+        '=': '#ecd9ac', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
+        r: '#c2a878', s: '#f0dcab', B: '#a97c50', R: '#8d949c', M: '#7c8794', '#': '#a97c50', F: '#f29bb4',
+      };
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          const color = colors[MAP[y][x]];
+          if (!color) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(x * 4, y * 4, 4.5, 4.5);
+        }
+      }
+      for (const b of BUILDINGS) {
+        ctx.fillStyle = b.roof;
+        ctx.fillRect(b.x * 4, b.y * 4, b.w * 4, b.h * 4);
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4;
+        ctx.strokeRect(b.x * 4, b.y * 4, b.w * 4, b.h * 4);
+      }
+    }
+    minimapBaseRef.current = base;
+    return base;
+  }
+  function drawMinimap(canvas: HTMLCanvasElement | null, pos: { x: number; y: number }, labels = false) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width; const H = canvas.height;
+    const cw = W / MAP_W; const ch = H / MAP_H;
+    ctx.drawImage(minimapBase(), 0, 0, W, H);
+    if (labels) {
+      const areas: [string, number, number][] = [
+        ['Whisperwood Forest', 14, 15], ['Mirror Lake', 48, 21], ['Pebblebrook Village', 69, 25],
+        ['Summit Gym', 89, 17], ['Bramblevale Town', 11, 44], ['Sunpetal Route', 40, 44], ['Cinder Hills', 74, 52],
+      ];
+      ctx.font = `800 ${Math.max(11, W / 34)}px 'Baloo 2', Nunito, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [name, ax, ay] of areas) {
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(10,30,20,.75)';
+        ctx.strokeText(name, ax * cw, ay * ch);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(name, ax * cw, ay * ch);
+      }
+    }
+    ctx.fillStyle = '#ffd54d';
+    for (const npc of NPCS) {
+      ctx.beginPath(); ctx.arc(npc.x * cw, npc.y * ch, labels ? 3.4 : 2, 0, 7); ctx.fill();
+    }
+    /* legendary shrine star markers (gray once caught / dormant) */
+    for (const shrine of SHRINES) {
+      const dormant = !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
+      const cxp = shrine.x * cw; const cyp = shrine.y * ch;
+      const r = labels ? 8 : 5;
+      ctx.fillStyle = dormant ? '#8d949c' : '#ffd54d';
+      ctx.strokeStyle = 'rgba(90,60,0,.85)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const pxp = cxp + Math.cos(ang) * rad; const pyp = cyp + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(pxp, pyp); else ctx.lineTo(pxp, pyp);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(pos.x * cw, pos.y * ch, labels ? 7 : 4.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e63b2e';
+    ctx.beginPath(); ctx.arc(pos.x * cw, pos.y * ch, labels ? 4.8 : 3.1, 0, 7); ctx.fill();
+  }
+  useEffect(() => {
+    if (panel === 'map') drawMinimap(bigmapRef.current, posRef.current, true);
+  }, [panel]);
+
+  /* ---------- DEMO gem store logic (no real payments) ---------- */
+  function openStore(tab: typeof storeTab = 'gems') {
+    setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
+  }
+  function recordPurchase(label: string, price: string) {
+    setPurchaseHistory((h) => [{
+      id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(), label, price,
+    }, ...h].slice(0, 30));
+  }
+  function grantOffer(offer: CheckoutOffer) {
+    if (offer.gems) setGems((g) => g + (offer.gems || 0));
+    if (offer.id === 'starterPack') {
+      setGems((g) => g + 300);
+      changeInventory('grandBall', 5); changeInventory('superTonic', 5); changeInventory('xpCandy', 2);
+    } else if (offer.id === 'limitedBundle') {
+      setGems((g) => g + 900);
+      changeInventory('ultraBall', 3); changeInventory('levelBonbon', 1); changeInventory('xpIncense', 1);
+    } else if (offer.id === 'monthlyPass') {
+      setMonthlyPass((p) => ({
+        until: Math.max(Date.now(), p.until) + 30 * 24 * 3600 * 1000,
+        lastClaimDay: p.lastClaimDay,
+      }));
+    }
+    recordPurchase(offer.label, `${offer.price} (demo)`);
+  }
+  function payDemo() {
+    if (!checkout || checkout.stage !== 'pay') return;
+    const offer = checkout.offer;
+    setCheckout({ ...checkout, stage: 'processing' });
+    setTimeout(() => {
+      grantOffer(offer);
+      setCheckout((c) => (c && c.offer.id === offer.id ? { ...c, stage: 'success' } : c));
+      scheduleSaveSoon();
+    }, 1400);
+  }
+  function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
+    if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
+      setStoreMsg('Party is already at the demo maximum of 8 slots.');
+      return;
+    }
+    if (gems < price) { setInsufficient({ name, price }); return; }
+    setPendingSpend({ kind, id, name, price });
+  }
+  function confirmSpend() {
+    if (!pendingSpend) return;
+    const { kind, id, name, price } = pendingSpend;
+    if (gems < price) { setPendingSpend(null); setInsufficient({ name, price }); return; }
+    setGems((g) => Math.max(0, g - price));
+    if (kind === 'cosmetic') {
+      const def = cosmeticById(id);
+      if (def) {
+        setCosmeticsOwned((o) => (o.includes(id) ? o : [...o, id]));
+        setCosmeticsEquipped((e) => ({ ...e, [def.slot]: id }));
+      }
+      setStoreMsg(`✓ ${name} unlocked and equipped! (Demo — no real money spent.)`);
+    } else if (id === 'xp2x') {
+      setGemBoosts((b) => ({ ...b, xp2xUntil: Math.max(Date.now(), b.xp2xUntil) + 3600 * 1000 }));
+      setStoreMsg('✓ 2× XP active for 1 hour! (Demo boost.)');
+    } else if (id === 'shinyCharm') {
+      setGemBoosts((b) => ({ ...b, shinyCharmUntil: Math.max(Date.now(), b.shinyCharmUntil) + 3600 * 1000 }));
+      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! (Demo boost.)');
+    } else if (id === 'extraSlot') {
+      setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
+      setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! (Demo boost.)`);
+    } else if (id === 'masterPack') {
+      changeInventory('crownBall', 1); changeInventory('ultraBall', 5);
+      setStoreMsg('✓ Master-Tier Ball Pack added to your bag: 1 Crown Ball + 5 Ultra Balls! (Demo.)');
+    }
+    recordPurchase(name, `💎 ${price} (demo)`);
+    setPendingSpend(null);
+    scheduleSaveSoon();
+  }
+  function toggleEquip(def: CosmeticDef) {
+    setCosmeticsEquipped((e) => {
+      const next = { ...e };
+      if (next[def.slot] === def.id) delete next[def.slot];
+      else next[def.slot] = def.id;
+      return next;
+    });
+    setStoreMsg(cosmeticsEquipped[def.slot] === def.id ? `${def.name} unequipped.` : `✓ ${def.name} equipped!`);
+    scheduleSaveSoon();
+  }
+  function claimMonthlyPass() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Vale Pass — grab one above (demo).'); return; }
+    if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. (Demo pass.)'); return; }
+    setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
+    setGems((g) => g + 50);
+    recordPurchase('Monthly Pass daily gems', '+💎 50 (demo)');
+    setStoreMsg('✓ Claimed 50 Vale Gems from your Monthly Vale Pass! (Demo.)');
+    scheduleSaveSoon();
+  }
+  function restorePurchases() {
+    const msg = purchaseHistory.length
+      ? `Demo restore: ${purchaseHistory.length} demo purchase${purchaseHistory.length === 1 ? '' : 's'} found on this profile — everything is already applied. No real purchases exist to restore.`
+      : 'Demo restore: no demo purchases on this profile yet. No real purchases exist to restore.';
+    setStoreMsg(msg);
+    showNotice('Restore purchases (demo) — see the store message.');
+  }
+
+  /* ---------- items / shop ---------- */
+  /* Autosave promptly after a buy/sell/use (the debounced effect also
+     covers it; this just makes the save land sooner). No-op for guests. */
+  function scheduleSaveSoon() {
+    setTimeout(() => { void performSave(); }, 400);
+  }
+  function buyItem(itemId: string, qty: number) {
+    const item = ITEMS[itemId];
+    if (!item || qty < 1) return;
+    if (battle) { setShopMsg('Finish the battle first — no shopping mid-fight!'); return; }
+    const total = item.price * qty;
+    if (money < total) {
+      const msg = `Not enough coins — ${qty}× ${item.name} costs ${total}, you have ${money}. Win trainer battles to earn more.`;
+      setShopMsg(msg); setStatus(msg);
+      return;
+    }
+    setMoney((m) => Math.max(0, m - total));
+    changeInventory(itemId, qty);
+    const msg = `✓ Bought ${qty}× ${item.name} for ${total} coins. You now have ${(inventory[itemId] || 0) + qty}.`;
+    setShopMsg(msg); setStatus(msg);
+    scheduleSaveSoon();
+  }
+  function sellItem(itemId: string, qty: number) {
+    const item = ITEMS[itemId];
+    if (!item || qty < 1) return;
+    if (battle) { setShopMsg('Finish the battle first — no selling mid-fight!'); return; }
+    if (item.sellable === false) {
+      const msg = `The shop won't buy back a ${item.name} — it's far too rare.`;
+      setShopMsg(msg); setStatus(msg);
+      return;
+    }
+    const owned = inventory[itemId] || 0;
+    if (owned < qty) {
+      const msg = owned === 0
+        ? `You don't own any ${item.name}s to sell.`
+        : `You only own ${owned}× ${item.name} — lower the quantity to sell.`;
+      setShopMsg(msg); setStatus(msg);
+      return;
+    }
+    const total = sellPriceOf(item) * qty;
+    changeInventory(itemId, -qty);
+    setMoney((m) => m + total);
+    const msg = `✓ Sold ${qty}× ${item.name} for ${total} coins.`;
+    setShopMsg(msg); setStatus(msg);
+    scheduleSaveSoon();
+  }
+  /* Use a healing/boost item outside battle on party[index]
+     (index -1 for target-less items like XP Incense).
+     Returns true when the item was consumed. */
+  function useItemOutside(itemId: string, index: number): boolean {
+    const item = ITEMS[itemId];
+    if (!item) return false;
+    if (battle) { setStatus('Use ITEMS in battle instead.'); return false; }
+    if ((inventory[itemId] || 0) <= 0) {
+      setStatus(`No ${item.name}s left — visit the shop.`);
+      showNotice(`No ${item.name}s left — visit the shop.`);
+      return false;
+    }
+    if (item.xpIncense) {
+      changeInventory(itemId, -1);
+      setXpBoostLeft((n) => n + 3);
+      const msg = `🪔 XP Incense lit — the next ${xpBoostLeft + 3} XP awards are doubled!`;
+      setStatus(msg); showNotice(msg);
+      scheduleSaveSoon();
+      return true;
+    }
+    const mon = party[index];
+    if (!mon) return false;
+    const name = speciesOf(mon).name;
+    const fail = (msg: string) => { setStatus(msg); showNotice(msg); return false; };
+    if (item.cat === 'healing') {
+      if (item.revive && mon.hp > 0) return fail(`${name} hasn't fainted — a Revival Herb won't help.`);
+      if (!item.revive && mon.hp <= 0) return fail(`${name} has fainted — use a Revival Herb instead.`);
+      if (!item.revive && mon.hp >= maxHp(mon)) return fail(`${name} is already at full HP.`);
+      const newHp = item.revive ? Math.max(1, Math.floor(maxHp(mon) / 2))
+        : item.fullHeal ? maxHp(mon)
+        : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
+      changeInventory(itemId, -1);
+      setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp } : m));
+      const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
+      setStatus(msg); showNotice(msg);
+      scheduleSaveSoon();
+      return true;
+    }
+    if (item.xp || item.levelUp) {
+      if (mon.level >= 100) return fail(`${name} is already level 100.`);
+      const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
+      const awarded = awardXp(mon, amount);
+      const newParty = party.map((m, i) => i === index ? awarded.mon : m);
+      changeInventory(itemId, -1);
+      setParty(newParty);
+      const msg = awarded.logs.join(' ');
+      setStatus(msg); showNotice(msg);
+      scheduleSaveSoon();
+      if (eligibleEvolutions(newParty).length) {
+        setPanel(null); setPickerItem(null);
+        queueEvolutions(newParty);
+      }
+      return true;
+    }
+    if (item.evoStone) {
+      const fromId = resolveSpeciesId(mon.speciesId);
+      const evo = EVOLUTIONS[fromId];
+      if (!evo) return fail(`${name} has no further form to evolve into.`);
+      if (evoQueue.some((j) => j.uid === mon.uid)) return fail(`${name} is already about to evolve!`);
+      changeInventory(itemId, -1);
+      setPickerItem(null);
+      setPanel(null);
+      setEvoQueue((q) => [...q, { uid: mon.uid, fromId, toId: evo.to, level: mon.level, fromStone: true }]);
+      const msg = `💎 The Vale Evolution Stone glows — ${name} is evolving into ${SPECIES[evo.to].name}!`;
+      setStatus(msg); showNotice(msg);
+      scheduleSaveSoon();
+      return true;
+    }
+    return fail(`${item.name} can only be used in battle.`);
+  }
+  function usePotionOutside(index: number) {
+    if (index < 0 || !party[index]) {
+      setStatus(potions <= 0 ? 'No Berry Tonics left.' : 'No hurt monster needs a Berry Tonic right now.');
+      showNotice(potions <= 0 ? 'No Berry Tonics left — visit the shop.' : 'Everyone is at full HP.');
+      return;
+    }
+    useItemOutside('berryTonic', index);
+  }
+  function sendChat() {
+    const text = chatInput.trim();
+    if (!text) return;
+    setChat((c) => [...c.slice(-29), { channel: 'Local', color: '#8be28b', from: trainerName || 'You', text }]);
+    setChatInput('');
+  }
+  /* ---------- virtual joystick ---------- */
+  const JOY_MAX = 36; // knob travel radius in px
+  function joyUpdate(e: React.PointerEvent) {
+    const base = joyBaseRef.current;
+    if (!base) return;
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
+    joyRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
+    setKnob({ x: dx, y: dy });
+  }
+  function joyStart(e: React.PointerEvent) {
+    e.preventDefault();
+    joyActiveRef.current = true;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    joyUpdate(e);
+  }
+  function joyEnd(e: React.PointerEvent) {
+    if (!joyActiveRef.current) return;
+    joyActiveRef.current = false;
+    joyRef.current = { x: 0, y: 0 };
+    setKnob({ x: 0, y: 0 });
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+  }
+  /* release the stick whenever movement gets disabled */
+  useEffect(() => {
+    if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
+      joyRef.current = { x: 0, y: 0 };
+      joyActiveRef.current = false;
+      setKnob({ x: 0, y: 0 });
+    }
+  }, [battle, dialogue, panel, currentEvo, shrinePopup, storeOpen]);
+
+  const trainersBeaten = Object.keys(TRAINERS).filter((id) => flags[`trainer_${id}`]).length;
+  const seenStage2 = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) === 2);
+  const seenFinal = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) >= 3 && !SPECIES[id].legendary);
+  const objectives = [
+    { label: 'Catch a wild monster', progress: `${Math.min(party.length, 2)}/2 in party`, done: party.length > 1 },
+    {
+      label: 'Spot an evolved form',
+      progress: seenFinal ? 'Final form spotted!' : seenStage2 ? 'Stage 2 spotted · final forms join from Whisperwood / Mirror Lake on' : 'Spawns roll Base 75 : Stage 2 50 : Final 25 where eligible',
+      done: seenStage2 || seenFinal,
+    },
+    { label: 'Reach Mirror Lake', progress: flags.visited_lake ? 'Done' : 'North via Whisperwood', done: !!flags.visited_lake },
+    { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
+    { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
+    { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
+    {
+      label: 'Legendary shrines discovered',
+      progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
+      done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
+    },
+    {
+      label: 'Find a shiny monster (1/500)',
+      progress: dex.shinyCaught.length
+        ? `${dex.shinyCaught.length} shiny species caught ✨`
+        : dex.shinySeen.length
+          ? 'Shiny spotted — now catch one!'
+          : 'Alternate colors + sparkles · any wild encounter or shrine',
+      done: dex.shinyCaught.length > 0,
+    },
+    {
+      label: 'Catch legendaries',
+      progress: `${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught · shrines Lv45-55, bring Ultra Balls`,
+      done: Object.values(SPECIES).filter((s) => s.legendary).every((s) => dex.caught.includes(s.id)),
+    },
+  ];
+
+  const filteredProfiles = profiles.filter((p) =>
+    profileDisplayName(p).toLowerCase().includes(searchQuery.trim().toLowerCase()));
+  const createNameError = newTrainerName ? validateTrainerName(newTrainerName, profiles) : '';
+  const autosaveLabel = guestMode
+    ? 'Guest · not saved'
+    : autosaveStatus === 'saving' ? 'Saving…'
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime}`
+    : autosaveStatus === 'error' ? 'Autosave failed · will retry'
+    : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
+
+  /* ---------------- render ---------------- */
+
+  const screen = !started ? (
+      <div className="min-h-screen overflow-x-clip">
+        <div className="mx-auto w-full max-w-6xl px-3 pb-10 pt-5 sm:px-5">
+          <p className="font-display text-sm font-bold tracking-[0.3em] text-white drop-shadow">POCKET VALE ONLINE</p>
+          <h1 className="font-display mt-1 text-[clamp(1.7rem,5vw,2.8rem)] font-extrabold leading-tight text-white drop-shadow-[0_3px_0_rgba(20,70,110,.45)]">
+            {loadingSave ? 'Connecting to Bramblevale...'
+              : authFlow === 'create' ? 'Create your trainer account'
+              : authFlow === 'starter' ? 'Choose your first partner'
+              : 'Trainer profiles'}
+          </h1>
+          {loadingSave ? (
+            <div className="mmo-panel-solid anim-pop mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <Loader2 className="animate-spin text-[#7ec8f7]" size={38} />
+              <p className="font-black">Loading trainer profiles...</p>
+            </div>
+          ) : authFlow !== 'starter' ? (
+            <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
+              <section className="mmo-panel-solid px-5 py-5">
+                <p className="text-sm font-semibold leading-snug text-white/80">
+                  Trainer profiles are saved slots on this shared game link — there is no password,
+                  so anyone with the link can open any profile. Your progress autosaves to the
+                  profile you log in with.
+                </p>
+                {profilesError && (
+                  <div className="mt-4 rounded-2xl border border-[#ffb199]/60 bg-[#e63b2e]/20 px-4 py-3">
+                    <p className="wrap-anywhere text-sm font-bold text-[#ffd9d2]">{profilesError}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-teal !min-h-[40px]" onClick={() => void loadProfiles()}>
+                        <RefreshCw size={16} /> Retry
+                      </button>
+                      <button type="button" className="btn btn-soft !min-h-[40px]" onClick={playGuest}>
+                        <Play size={16} /> Play offline (not saved)
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {authFlow === 'create' ? (
+                  <div className="mt-4">
+                    <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
+                    <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
+                      onChange={(e) => { setNewTrainerName(e.target.value); setStatus(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !createNameError && newTrainerName) confirmCreateName(); }}
+                      placeholder="e.g. Ash_Ketchum99"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    <p className="mt-1.5 text-[13px] font-bold text-white/65">
+                      3–16 characters: letters, numbers, underscores. No password — pick a name, not a secret.
+                    </p>
+                    {(createNameError || status) && (
+                      <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">
+                        {createNameError || status}
+                      </p>
+                    )}
+                    {newTrainerName && !createNameError && (
+                      <p className="mt-2 text-sm font-black text-[#a5f29b]">✓ “{newTrainerName.trim()}” is available.</p>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={!newTrainerName || !!createNameError}
+                        onClick={confirmCreateName}>
+                        <UserPlus size={18} /> Create account · choose starter
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
+                        Back to profiles
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {profiles.length > 3 && (
+                      <div className="relative mt-4">
+                        <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                        <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search trainer profiles..."
+                          aria-label="Search trainer profiles"
+                          className="w-full rounded-xl border border-white/30 bg-black/40 py-2.5 pl-9 pr-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                      </div>
+                    )}
+                    <div className="mt-4 grid gap-3">
+                      {filteredProfiles.map((profile) => {
+                        const v = profile.value;
+                        const leadMon = v.party.find((m) => m.hp > 0) || v.party[0];
+                        const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
+                        const legends = legendaryCaughtCount(v);
+                        return (
+                          <article key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                            <div className="relative shrink-0">
+                              <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
+                                <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
+                                  scale={Math.min(1.25, leadSpecies.scale ?? 1)} className="h-14 w-14" />
+                              </div>
+                              {leadMon.shiny && (
+                                <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00]">★</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="wrap-anywhere font-display text-lg font-extrabold leading-tight">
+                                {profileDisplayName(profile)}
+                                {v.badge && <Trophy size={15} className="mb-0.5 ml-1.5 inline text-[#ffd54d]" aria-label="Sunpetal Badge earned" />}
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-bold leading-snug text-white/75">
+                                {leadSpecies.name} Lv {leadMon.level} · Party {v.party.length}/{6 + Math.min(2, v.gemBoosts?.extraSlots || 0)} · {v.money ?? 0} coins{(v.gems ?? 0) > 0 ? ` · 💎 ${v.gems}` : ''}
+                                {v.badge ? ' · Sunpetal Badge' : ''}
+                                {legends > 0 ? ` · ★ ${legends}/10 legendaries` : ''}
+                              </p>
+                              <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
+                            </div>
+                            <div className="flex shrink-0 flex-col gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] !px-3.5" onClick={() => openProfile(profile)}>
+                                <Play size={16} /> Log in
+                              </button>
+                              <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
+                                className="btn btn-soft !min-h-[36px] !px-3 text-sm"
+                                onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
+                                <Trash2 size={15} /> Delete
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                      {profiles.length === 0 && !profilesError && (
+                        <p className="py-3 text-center text-sm font-bold text-white/70">
+                          No trainer profiles yet — create the first one below.
+                        </p>
+                      )}
+                      {profiles.length > 0 && filteredProfiles.length === 0 && (
+                        <p className="wrap-anywhere py-3 text-center text-sm font-bold text-white/70">
+                          No trainer profile matches “{searchQuery}”.
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
+                        <UserPlus size={18} /> Create account / New trainer
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={playGuest}>
+                        <Play size={17} /> Play offline (not saved)
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              {/* rename legacy save on first login */}
+              {renameTarget && (
+                <div className="modal-overlay z-40" role="presentation" onClick={() => setRenameTarget(null)}>
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4" role="dialog"
+                    aria-label="Name your trainer profile" onClick={(e) => e.stopPropagation()}>
+                    <h2 className="font-display text-xl font-extrabold">Name this trainer profile</h2>
+                    <p className="mt-1 text-sm font-semibold leading-snug text-white/80">
+                      This is your existing save from before trainer profiles. Give it a trainer
+                      username, or keep playing as “Trainer” — your party and progress stay exactly as they are.
+                    </p>
+                    <label htmlFor="rename-trainer" className="mt-3 block text-sm font-black text-white/75">Trainer username</label>
+                    <input id="rename-trainer" value={renameText} maxLength={16} autoComplete="off"
+                      onChange={(e) => { setRenameText(e.target.value); setRenameError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && renameText) submitRename(); }}
+                      placeholder="e.g. Ash_Ketchum99"
+                      className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {renameError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{renameError}</p>}
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={!renameText} onClick={submitRename}>
+                        <Play size={16} /> Save name &amp; log in
+                      </button>
+                      <button type="button" className="btn btn-teal" onClick={() => loginProfile(renameTarget, 'Trainer')}>
+                        Keep “Trainer” &amp; log in
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setRenameTarget(null)}>Cancel</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* delete profile confirmation */}
+              {deleteTarget && (
+                <div className="modal-overlay z-40" role="presentation" onClick={() => setDeleteTarget(null)}>
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4" role="dialog"
+                    aria-label={`Delete profile ${profileDisplayName(deleteTarget)}`} onClick={(e) => e.stopPropagation()}>
+                    <h2 className="font-display wrap-anywhere text-xl font-extrabold">
+                      Delete “{profileDisplayName(deleteTarget)}”?
+                    </h2>
+                    <p className="mt-1 text-sm font-semibold leading-snug text-white/80">
+                      This permanently deletes only this trainer profile — its party, Dex, coins,
+                      and progress. Other profiles are untouched. Type the trainer name to confirm.
+                    </p>
+                    <label htmlFor="delete-confirm" className="mt-3 block text-sm font-black text-white/75">
+                      Type “{profileDisplayName(deleteTarget)}” to confirm
+                    </label>
+                    <input id="delete-confirm" value={deleteConfirmText} autoComplete="off"
+                      onChange={(e) => { setDeleteConfirmText(e.target.value); setDeleteError(''); }}
+                      className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#ffb199]" />
+                    {deleteError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{deleteError}</p>}
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary"
+                        disabled={deleteConfirmText !== profileDisplayName(deleteTarget)}
+                        onClick={() => void deleteProfile()}>
+                        <Trash2 size={16} /> Delete profile
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setDeleteTarget(null)}>Cancel</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </main>
+          ) : (
+            <main className="anim-pop mt-6">
+              <section className="mmo-panel-solid mb-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <p className="wrap-anywhere font-display text-lg font-bold">
+                    {guestMode ? 'Playing as guest — progress will not be saved' : `New trainer: ${pendingTrainerName}`}
+                  </p>
+                  <p className="text-sm font-semibold text-white/75">
+                    {guestMode
+                      ? 'Create a trainer profile from the login screen to autosave your adventure.'
+                      : 'Pick a partner and your profile is created — then it autosaves as you play.'}
+                  </p>
+                </div>
+                <button type="button" className="btn btn-soft" disabled={creatingProfile}
+                  onClick={() => { setGuestMode(false); guestRef.current = false; setAuthFlow(pendingTrainerName ? 'create' : 'login'); }}>
+                  Back
+                </button>
+              </section>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {STARTERS.map((id) => {
+                  const s = SPECIES[id];
+                  return (
+                    <article key={id} className="starter-card">
+                      <div className="relative flex justify-center px-4 pt-5"
+                        style={{ background: `linear-gradient(180deg, #a8dcf7 0%, ${s.belly} 70%, #b7e39a 100%)` }}>
+                        <div className="absolute bottom-3 h-5 w-32 rounded-[50%] bg-black/15" />
+                        <MonsterSprite species={s} className="anim-bob relative h-44 w-44 sm:h-56 sm:w-56" />
+                      </div>
+                      <div className="px-5 pb-5 pt-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-2xl font-extrabold">{s.name}</h2>
+                          <TypeChip type={s.type} />
+                        </div>
+                        <p className="mt-1 text-sm font-semibold text-[var(--muted)]">{s.desc}</p>
+                        <dl className="mt-3 grid grid-cols-4 gap-1 text-center text-xs font-black">
+                          {[['HP', s.hp], ['ATK', s.atk], ['DEF', s.def], ['SPD', s.spd]].map(([k, v]) => (
+                            <div key={k as string} className="rounded-lg bg-[var(--surface-2)] px-1 py-1.5">
+                              <dt className="text-[10px] text-[var(--muted)]">{k}</dt><dd>{v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <p className="mt-3 text-sm font-bold">
+                          Moves: {movesOf({ uid: 'x', speciesId: id, level: 5, xp: 0, hp: 1 }).map((m) => MOVES[m].name).join(' • ')}
+                        </p>
+                        <p className="mt-1 text-sm font-black text-[#0e7c86]">
+                          Evolves at Lv16 into {SPECIES[EVOLUTIONS[id].to].name}, then Lv36 into {SPECIES[EVOLUTIONS[EVOLUTIONS[id].to].to].name}
+                        </p>
+                        <button type="button" className="btn btn-primary mt-4 w-full" disabled={creatingProfile}
+                          onClick={() => void chooseStarter(id)}>
+                          {creatingProfile
+                            ? <><Loader2 size={18} className="animate-spin" /> Creating profile...</>
+                            : <><Sparkles size={18} /> Choose {s.name}</>}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <section className="mmo-panel-solid mt-5 px-5 py-4">
+                <h2 className="font-display text-lg font-bold">How to play</h2>
+                <ul className="mt-2 grid gap-1.5 text-sm font-semibold text-white/80 sm:grid-cols-2">
+                  <li>Trainer profiles autosave as you play — catches, battles, purchases, healing, and your position. Log out from the round menu buttons to switch trainers.</li>
+                  <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
+                  <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
+                  <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
+                  <li>Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast!</li>
+                  <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
+                  <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
+                  <li>Wild spawns roll by stage weight — Base 75 (~50%), Stage 2 50 (~33%), Final form 25 (~17%) where each stage is eligible.</li>
+                  <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
+                </ul>
+                {status && <p className="mt-3 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+              </section>
+            </main>
+          )}
+        </div>
+      </div>
+  ) : (
+      <div className="relative w-full overflow-hidden bg-[#5db9f2]"
+        style={{ height: 'calc(100dvh - var(--safe-area-inset-top))' }}>
+        <h1 className="sr-only">{battle ? `Battle: ${battle.title}` : location}</h1>
+
+        {!battle && (
+          <>
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full"
+              aria-label="Bramblevale overworld. Move with WASD or arrow keys, press E to interact." />
+            {/* day-clock lighting tint + sun glow */}
+            <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
+              style={{
+                background: `radial-gradient(ellipse 60% 45% at 18% 0%, rgba(255,240,190,.28), transparent 70%), linear-gradient(180deg, transparent 55%, rgba(20,60,40,.14))`,
+                boxShadow: (() => {
+                  const hour = parseInt(clock.slice(0, 2), 10);
+                  return hour >= 18 || hour < 6
+                    ? 'inset 0 0 0 999px rgba(30,40,110,.20)'
+                    : hour >= 16 ? 'inset 0 0 0 999px rgba(255,140,60,.12)' : 'none';
+                })(),
+              }} />
+          </>
+        )}
+
+        {/* ---------- battle scene ---------- */}
+        {battle && enemy && activeMon && (
+          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden">
+            <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%]" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
+              <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
+              <ellipse cx="1080" cy="96" rx="100" ry="26" fill="rgba(255,255,255,.8)" />
+              <path d="M0 320 L0 230 Q200 140 420 215 Q620 285 820 200 Q1020 120 1200 215 L1200 320Z" fill="#5da34a" opacity="0.75" />
+              <path d="M0 320 L0 268 Q260 195 520 255 Q780 312 1200 250 L1200 320Z" fill="#47873a" opacity="0.9" />
+              {Array.from({ length: 14 }).map((_, i) => {
+                const x = 30 + i * 86; const y = 238 + (i % 3) * 22; const h = 62 + (i % 4) * 14;
+                return (
+                  <g key={i}>
+                    <rect x={x - 4} y={y} width="8" height="26" fill="#7a5230" />
+                    <path d={`M${x - 30} ${y + 6} L${x} ${y - h} L${x + 30} ${y + 6}Z`} fill={i % 2 ? '#2c6e35' : '#358544'} />
+                    <path d={`M${x - 21} ${y - h * 0.42} L${x} ${y - h - 26} L${x + 21} ${y - h * 0.42}Z`} fill="#419c50" />
+                  </g>
+                );
+              })}
+            </svg>
+            <div className="battle-ground absolute inset-x-0 bottom-0 h-[54%]" />
+            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+              {[-500, -250, 0, 250, 500, 750, 1000, 1250, 1500].map((x) => (
+                <line key={x} x1="500" y1="0" x2={x} y2="400" stroke="rgba(255,255,255,.14)" strokeWidth="3" />
+              ))}
+              {[36, 84, 148, 232, 340].map((y) => (
+                <path key={y} d={`M0 ${y} Q500 ${y - 26} 1000 ${y}`} fill="none" stroke="rgba(20,80,35,.18)" strokeWidth="4" />
+              ))}
+            </svg>
+
+            {/* enemy */}
+            <div className={`mmo-panel absolute left-2 top-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-4 sm:top-4 ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(enemy).name}</span>
+                <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
+                <span className="text-xs font-black text-white/75">Lv {enemy.level}</span>
+              </div>
+              <div className="mt-1.5"><HpBar mon={enemy} showNumbers dark boss={!!speciesOf(enemy).legendary} /></div>
+              {enemy.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+              {(battle.rarity === 'stage2' || battle.rarity === 'final' || battle.rarity === 'legendary') && (
+                <p className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-black"
+                  style={{
+                    background: battle.rarity === 'stage2' ? 'rgba(63,167,232,.35)' : 'rgba(245,185,33,.35)',
+                    color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d',
+                  }}>
+                  {battle.rarity === 'final' ? '★ FINAL FORM'
+                    : battle.rarity === 'legendary' ? '★ LEGENDARY' : '★ EVOLVED FORM'}
+                </p>
+              )}
+              {battle.enemyTeam.length > 1 && (
+                <div className="mt-1.5 flex gap-1" aria-label="Enemy team">
+                  {battle.enemyTeam.map((m, i) => (
+                    <span key={m.uid} className="h-2.5 w-2.5 rounded-full border border-white/70"
+                      style={{ background: m.hp <= 0 ? '#5f7482' : i === battle.enemyIndex ? '#e63b2e' : '#f5b921' }} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}>
+              <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
+                <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+              )}
+              <MonsterSprite species={speciesOf(enemy)} fainted={enemy.hp <= 0} shiny={!!enemy.shiny}
+                scale={(speciesOf(enemy).scale ?? 1) * (speciesOf(enemy).legendary ? 1.18 : 1)}
+                className="anim-bob relative h-40 w-40 sm:h-64 sm:w-64" />
+              {enemy.shiny && enemy.hp > 0 && (
+                <ShinySparkles burst={battle.phase === 'done' && battle.result === 'caught'} />
+              )}
+            </div>
+
+            {/* player monster */}
+            <div className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}>
+              <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              {/* DEMO cosmetic: equipped battle aura */}
+              {equippedAura && activeMon.hp > 0 && (
+                <div aria-hidden="true" className="evo-glow-ring pointer-events-none absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ background: `radial-gradient(circle, ${equippedAura.color}cc 0%, ${equippedAura.color}55 45%, transparent 72%)` }} />
+              )}
+              <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
+                className="anim-bob relative h-48 w-48 sm:h-80 sm:w-80" />
+              {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
+            </div>
+            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
+                <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
+                <span className="text-xs font-black text-white/75">Lv {activeMon.level}</span>
+              </div>
+              <div className="mt-1.5"><HpBar mon={activeMon} showNumbers dark /></div>
+              {activeMon.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+              {(battle.boosts.atk > 0 || battle.boosts.def > 0 || battle.boosts.spd > 0 || battle.boosts.acc > 0) && (
+                <p className="mt-1.5 flex flex-wrap gap-1">
+                  {battle.boosts.atk > 0 && <span className="rounded-full bg-[#c92a1d]/70 px-2 py-0.5 text-[11px] font-black">⚔️ ATK ▲{battle.boosts.atk}</span>}
+                  {battle.boosts.def > 0 && <span className="rounded-full bg-[#1668b8]/70 px-2 py-0.5 text-[11px] font-black">🛡️ DEF ▲{battle.boosts.def}</span>}
+                  {battle.boosts.spd > 0 && <span className="rounded-full bg-[#2e8b7a]/70 px-2 py-0.5 text-[11px] font-black">💨 SPD ▲{battle.boosts.spd}</span>}
+                  {battle.boosts.acc > 0 && <span className="rounded-full bg-[#8a6a1d]/80 px-2 py-0.5 text-[11px] font-black">🎯 ACC ▲{battle.boosts.acc}</span>}
+                </p>
+              )}
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className="text-[10px] font-black text-white/70">XP</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
+                  <div className="hp-fill h-full bg-[#3fa7e8]" style={{ width: `${Math.min(100, (activeMon.xp / xpNeed(activeMon.level)) * 100)}%` }} />
+                </div>
+              </div>
+            </div>
+
+            {/* battle log */}
+            <div className="mmo-panel absolute left-1/2 top-[7.5rem] z-20 w-[min(540px,94vw)] -translate-x-1/2 px-4 py-2 text-center sm:top-4" aria-live="polite">
+              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
+              {battle.log.map((line, i) => (
+                <p key={i} className="wrap-anywhere text-[15px] font-bold leading-snug"
+                  style={i === 0 && enemy.shiny
+                    ? { color: '#ffd54d' }
+                    : i === 0 && battle.rarity && battle.rarity !== 'base'
+                      ? { color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d' }
+                      : undefined}>
+                  {line}
+                </p>
+              ))}
+            </div>
+
+            {/* commands */}
+            <div className={`absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-6 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)]' : 'w-[min(430px,96vw)]'}`}>
+              {battle.phase === 'busy' && (
+                <div className="mmo-panel flex items-center justify-center gap-3 px-4 py-4">
+                  <span className="anim-shake inline-block"><CircleDot size={36} className="text-[#ff6a4d]" /></span>
+                  <span className="font-display text-lg font-bold">Wiggle... wiggle...</span>
+                </div>
+              )}
+              {battle.phase === 'menu' && (
+                <div className="grid grid-cols-3 gap-2">
+                  <span />
+                  <button type="button" className="cmd-btn cmd-fight !min-h-[64px] text-xl" onClick={() => setBattle({ ...battle, phase: 'fight' })}>
+                    <Swords size={22} /> FIGHT
+                  </button>
+                  <span />
+                  <button type="button" className="cmd-btn cmd-party" onClick={() => setBattle({ ...battle, phase: 'party' })}>
+                    <PawPrint size={20} /> PARTY
+                  </button>
+                  <button type="button" className="cmd-btn cmd-items" onClick={() => setBattle({ ...battle, phase: 'items' })}>
+                    <Backpack size={20} /> ITEMS
+                  </button>
+                  <button type="button" className="cmd-btn cmd-run" onClick={runAway}>RUN</button>
+                </div>
+              )}
+              {battle.phase === 'fight' && (
+                <div className="grid grid-cols-2 gap-2">
+                  {movesOf(activeMon).map((moveId) => {
+                    const mv = MOVES[moveId];
+                    const ppLeft = battle.pp[`${activeMon.uid}:${moveId}`] ?? ppMax(moveId);
+                    return (
+                      <button key={moveId} type="button" className="move-btn" disabled={ppLeft <= 0}
+                        style={{ background: `linear-gradient(180deg, ${TYPE_COLORS[mv.type]}, ${TYPE_COLORS[mv.type]}bb)` }}
+                        onClick={() => playerAttack(moveId)}>
+                        <span className="min-w-0">
+                          <span className="wrap-anywhere block leading-tight">{mv.name}</span>
+                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-black">PP {ppLeft}/{ppMax(moveId)}</span>
+                      </button>
+                    );
+                  })}
+                  <button type="button" className="cmd-btn cmd-run col-span-2 !min-h-[44px]" onClick={() => setBattle({ ...battle, phase: 'menu' })}>Back</button>
+                </div>
+              )}
+              {battle.phase === 'items' && (
+                <div className="mmo-panel max-h-[52dvh] overflow-y-auto p-2.5">
+                  {([
+                    ['🎾 Balls', ITEM_LIST.filter((i) => i.cat === 'balls')],
+                    ['🧪 Healing — pick a target next', ITEM_LIST.filter((i) => i.cat === 'healing')],
+                    ['⚔️ Battle boosts', ITEM_LIST.filter((i) => i.cat === 'battle')],
+                  ] as [string, ItemDef[]][]).map(([groupLabel, items]) => (
+                    <div key={groupLabel} className="mb-2.5 last:mb-0">
+                      <p className="mb-1.5 text-[11px] font-black tracking-[0.16em] text-[#ffd54d]">{groupLabel.toUpperCase()}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {items.map((item) => {
+                          const count = inventory[item.id] || 0;
+                          const sub = item.cat === 'balls'
+                            ? battle.kind === 'wild' || battle.kind === 'legendary'
+                              ? item.guaranteed ? 'Never fails to catch 👑'
+                                : `Catch chance ${Math.round(catchChanceForItem(item) * 100)}%${item.typeBoost ? ` · vs ${item.typeBoost}` : ''}`
+                              : 'Wild monsters only'
+                            : item.revive ? 'Revive fainted · half HP'
+                            : item.fullHeal ? 'Full HP + cure status'
+                            : item.heal ? `Restore ${item.heal} HP${item.cure ? ' + cure' : ''}`
+                            : item.boostStat ? `${item.boostStat === 'atk' ? 'Attack' : item.boostStat === 'def' ? 'Defense' : item.boostStat === 'spd' ? 'Speed/evasion' : 'Accuracy'} ▲ stage ${battle.boosts[item.boostStat]}/3`
+                            : item.ppRestore ? 'Restore all move PP'
+                            : item.escape ? 'Guaranteed escape (wild)'
+                            : item.desc;
+                          return (
+                            <button key={item.id} type="button" className="move-btn !min-h-[52px]"
+                              style={{
+                                background: `linear-gradient(180deg, ${item.color}, ${item.color}bb)`,
+                                opacity: count > 0 ? 1 : 0.55,
+                              }}
+                              aria-label={`${item.name}, ${count} owned. ${sub}`}
+                              onClick={() => item.cat === 'balls' ? throwBall(item.id)
+                                : item.cat === 'healing' ? chooseBattleHealing(item.id)
+                                : useBattleBoost(item.id)}>
+                              <ItemIcon item={item} size={34} />
+                              <span className="min-w-0 flex-1">
+                                <span className="wrap-anywhere block leading-tight">{item.name} ×{count}</span>
+                                <span className="block text-[11px] font-black text-white/85">{sub}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <button type="button" className="cmd-btn cmd-run w-full !min-h-[44px]" onClick={() => setBattle({ ...battle, phase: 'menu' })}>Back</button>
+                </div>
+              )}
+              {battle.phase === 'party' && (
+                <div className="mmo-panel grid max-h-[52dvh] gap-2 overflow-y-auto p-2 sm:grid-cols-2">
+                  {battle.pendingItem && ITEMS[battle.pendingItem] && (
+                    <p className="flex items-center gap-2 px-1 pt-1 font-black sm:col-span-2">
+                      <ItemIcon item={ITEMS[battle.pendingItem]} size={30} />
+                      Use {ITEMS[battle.pendingItem].name} ×{inventory[battle.pendingItem] || 0} on whom?
+                    </p>
+                  )}
+                  {party.map((m, i) => (
+                    <button key={m.uid} type="button" className="btn btn-soft !justify-start"
+                      onClick={() => battle.pendingItem ? applyBattleItemTo(i) : switchMonster(i)}>
+                      <MonsterSprite species={speciesOf(m)} fainted={m.hp <= 0} shiny={!!m.shiny} className="h-10 w-10 shrink-0" />
+                      <span className="min-w-0 text-left">
+                        <span className="wrap-anywhere block font-black">{speciesOf(m).name} · Lv {m.level}{m.shiny ? ' ★' : ''}{m.hp <= 0 ? ' · fainted' : ''}{i === battle.playerIndex ? ' · out now' : ''}</span>
+                        <span className="block text-xs font-bold text-white/70">HP {Math.max(0, m.hp)}/{maxHp(m)}</span>
+                      </span>
+                    </button>
+                  ))}
+                  <button type="button" className="btn sm:col-span-2"
+                    onClick={() => setBattle({ ...battle, phase: battle.pendingItem ? 'items' : 'menu', pendingItem: undefined })}>
+                    Back
+                  </button>
+                </div>
+              )}
+              {battle.phase === 'done' && (
+                <button type="button" className="cmd-btn cmd-fight w-full text-lg" onClick={finishBattle}>
+                  {battle.result === 'lost' ? 'Return to the heal center' : 'Continue'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ---------- HUD ---------- */}
+        {!battle && (
+          <>
+            {/* player portrait panel */}
+            <div className="mmo-panel absolute left-2 top-2 z-20 flex items-center gap-2.5 px-2.5 py-2 sm:left-3 sm:top-3">
+              <div className="relative shrink-0">
+                <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
+                  style={equippedFrame ? { borderColor: equippedFrame.color, borderWidth: 3, boxShadow: `0 0 12px ${equippedFrame.color}` } : undefined}>
+                  {lead && <MonsterSprite species={speciesOf(lead)} shiny={!!lead.shiny} scale={Math.min(1.25, speciesOf(lead).scale ?? 1)} className="h-12 w-12 sm:h-14 sm:w-14" />}
+                </div>
+                {equippedFrame && (
+                  <span aria-label={`Equipped ${equippedFrame.name}`} title={equippedFrame.name}
+                    className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full border border-white bg-black/55 text-[13px] shadow">
+                    {equippedFrame.emoji}
+                  </span>
+                )}
+                {lead?.shiny && (
+                  <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                )}
+                <span className="absolute -bottom-1 -right-1 rounded-full border border-white bg-[#1668b8] px-1.5 text-[11px] font-black leading-4">
+                  {playerLevel}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="wrap-anywhere font-display max-w-[9.5rem] text-base font-bold leading-tight sm:max-w-[12rem] sm:text-lg"
+                  style={equippedNameColor ? { color: equippedNameColor.color, textShadow: `0 0 8px ${equippedNameColor.color}88` } : undefined}>
+                  {trainerName || 'Trainer'} <span className="text-[#a5f29b]">Lv{playerLevel}</span>
+                  {badge && <Trophy size={15} className="mb-0.5 ml-1 inline text-[#ffd54d]" />}
+                </p>
+                {lead && (
+                  <>
+                    <div className="mt-0.5 w-32 sm:w-40"><HpBar mon={lead} dark /></div>
+                    <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40">
+                      <span className="text-[9px] font-black text-white/70">XP</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
+                        <div className="hp-fill h-full bg-[#b388eb]" style={{ width: `${Math.min(100, (lead.xp / xpNeed(lead.level)) * 100)}%` }} />
+                      </div>
+                    </div>
+                  </>
+                )}
+                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs font-black text-[#ffd54d]">
+                  <Coins size={13} /> {money}
+                  <button type="button" onClick={() => openStore('gems')}
+                    aria-label={`Vale Gems balance ${gems}. Open demo gem store`}
+                    title="Vale Gems — open demo gem store (G)"
+                    className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-[#3fd9c9]/80 bg-[#0b3b4a]/80 px-2 py-0.5 text-[#8ff5e8] shadow-[0_0_8px_rgba(63,217,201,.45)] transition hover:brightness-150 active:scale-95">
+                    💎 {gems.toLocaleString()} <Plus size={12} />
+                  </button>
+                  <span className="ml-1 hidden items-center gap-1 text-white/80 sm:inline-flex">
+                    <CircleDot size={13} /> {balls} · <FlaskConical size={13} /> {potions}
+                  </span>
+                </p>
+                <button type="button" onClick={() => openStore()}
+                  aria-label="Open demo gem store preview"
+                  className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">DEMO</span>
+                </button>
+                {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
+                  <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
+                    {gemBoosts.xp2xUntil > storeNow && (
+                      <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
+                    )}
+                    {gemBoosts.shinyCharmUntil > storeNow && (
+                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/100 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
+                    )}
+                  </p>
+                )}
+                <p className="mt-0.5 text-[11px] font-black leading-tight" aria-live="polite"
+                  style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : autosaveStatus === 'saving' ? '#7ec8f7' : '#a5f29b' }}>
+                  {autosaveLabel}
+                </p>
+              </div>
+            </div>
+
+            {/* minimap */}
+            <div className="absolute right-2 top-2 z-20 flex flex-col items-center sm:right-3 sm:top-3">
+              <div className="relative overflow-hidden rounded-full border-[3px] border-white/80 shadow-[0_6px_18px_rgba(8,30,45,.4)]">
+                <canvas ref={minimapRef} width={288} height={192} className="block h-[88px] w-[132px] sm:h-[104px] sm:w-[156px]" aria-label="Minimap of the whole open world" />
+                <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/45 px-1 text-[10px] font-black text-white">N</span>
+              </div>
+              <div className="mmo-panel mt-1.5 px-2.5 py-1 text-center">
+                <p className="font-display text-[13px] font-bold leading-tight">{location}</p>
+                <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{clock}</p>
+              </div>
+            </div>
+
+            {/* quest tracker */}
+            {questOpen && (
+              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-48 px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-56" aria-label="Quests">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em] text-[#ffd54d]">
+                  <ScrollText size={13} /> QUESTS
+                </p>
+                <ul className="mt-1.5 grid gap-1.5">
+                  {objectives.map((o) => (
+                    <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
+                      {o.done
+                        ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
+                        : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
+                      <span className="min-w-0">
+                        <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
+                        <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
+
+            {/* location toast */}
+            {toast && (
+              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[16%] z-30 px-3 text-center" aria-live="polite">
+                <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
+                  {toast}
+                </p>
+                <div className="mx-auto mt-2 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-[#ffd54d] to-transparent" />
+              </div>
+            )}
+
+            {/* interact prompt */}
+            {prompt && !dialogue && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
+                <button type="button" onClick={interact}
+                  className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5b921] text-sm font-black text-[#402c00]">E</span>
+                  {prompt}
+                </button>
+              </div>
+            )}
+            {notice && !dialogue && (
+              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[11.5rem] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-52" aria-live="polite">
+                {notice}
+              </p>
+            )}
+
+            {/* dialogue */}
+            {dialogue && (
+              <div className="modal-overlay z-40" onClick={() => setDialogue(null)} role="presentation">
+                <div className="mmo-panel-solid anim-pop modal-card px-4 py-3" aria-live="polite" onClick={(e) => e.stopPropagation()}>
+                <p className="font-display text-base font-bold text-[#ffd54d]">{dialogue.name}</p>
+                <p className="wrap-anywhere mt-0.5 text-[15px] font-semibold leading-snug">{dialogue.text}</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {dialogue.actionId && (
+                    <button type="button" className="btn btn-primary !min-h-[40px]" onClick={dialogueAction}>
+                      <Swords size={16} /> {dialogue.actionLabel}
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-soft !min-h-[40px]" onClick={() => setDialogue(null)}>
+                    {dialogue.actionId ? 'Not yet' : 'Close'}
+                  </button>
+                </div>
+                </div>
+              </div>
+            )}
+
+            {/* legendary shrine pop-up */}
+            {shrinePopup && (() => {
+              const shrine = shrineOf(shrinePopup);
+              if (!shrine) return null;
+              const sp = SPECIES[shrine.speciesId];
+              const dormant = !!flags[`legend_caught_${sp.id}`];
+              const seen = dex.seen.includes(sp.id) || dormant;
+              const allFainted = party.every((m) => m.hp <= 0);
+              return (
+                <div className="modal-overlay z-40" onClick={() => setShrinePopup(null)} role="presentation">
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center !border-2 !border-[#ffd54d]/70"
+                    role="dialog" aria-label={`Shrine of ${sp.name}`} onClick={(e) => e.stopPropagation()}>
+                    <p className="text-[11px] font-black tracking-[0.24em] text-[#ffd54d]">★ LEGENDARY SHRINE ★</p>
+                    <div className="relative mx-auto flex h-44 items-center justify-center">
+                      {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-40 w-40 rounded-full" />}
+                      <MonsterSprite species={sp} silhouette={!seen}
+                        scale={Math.min(1.35, sp.scale ?? 1)} className="anim-bob relative h-40 w-40" />
+                    </div>
+                    <p className="font-display text-2xl font-extrabold leading-tight">
+                      {dormant ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
+                      {dex.shinyCaught.includes(sp.id) && <> <ShinyBadge /></>}
+                    </p>
+                    <span className="mt-1 flex flex-wrap justify-center gap-1">
+                      <TypeChip type={sp.type} type2={sp.type2} />
+                      <span className="inline-block rounded-full bg-black/40 px-2 py-0.5 text-[11px] font-black text-[#ffd54d]">
+                        Lv {shrine.level} · {zoneAt(shrine.x, shrine.y)}
+                      </span>
+                    </span>
+                    <p className="wrap-anywhere mt-2 text-sm font-semibold leading-snug text-white/85">{shrine.lore}</p>
+                    <p className="mt-2 text-[13px] font-black text-[#7ec8f7]">
+                      {dormant
+                        ? 'This shrine is dormant — its legendary travels with you now.'
+                        : `Signature move: ${MOVES[sp.evoMove!].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
+                    </p>
+                    {party.length >= partyCap && !dormant && (
+                      <p className="mt-1 text-[13px] font-black text-[#ffb199]">Your party is full ({partyCap}) — you can battle, but not catch, until a slot frees up.</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      {!dormant && (
+                        <button type="button" className="btn btn-primary" disabled={allFainted}
+                          onClick={() => startShrineBattle(shrine)}>
+                          <Swords size={17} /> {allFainted ? 'Heal your party first' : `Challenge ${sp.name}`}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-soft" onClick={() => setShrinePopup(null)}>
+                        {dormant ? 'Close' : 'Not yet'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* chat */}
+            {chatOpen && !storeOpen && (
+              <div className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
+                <div ref={chatScrollRef} className="chat-scroll h-24 overflow-y-auto pr-1 sm:h-28" aria-live="polite">
+                  {chat.map((m, i) => (
+                    <p key={i} className="wrap-anywhere text-[12.5px] font-semibold leading-snug">
+                      <span className="font-black" style={{ color: m.color }}>[{m.channel}]</span>{' '}
+                      <span className="font-black text-white">{m.from}:</span>{' '}
+                      <span className="text-white/85">{m.text}</span>
+                    </p>
+                  ))}
+                </div>
+                <div className="mt-1.5 flex gap-1.5">
+                  <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') sendChat(); }}
+                    placeholder="Say something..."
+                    aria-label="Chat message"
+                    className="min-w-0 flex-1 rounded-lg border border-white/30 bg-black/40 px-2.5 py-1.5 text-sm font-semibold text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                  <button type="button" aria-label="Send chat message" onClick={sendChat}
+                    className="grid w-10 shrink-0 place-items-center rounded-lg bg-[#1668b8] text-white transition hover:brightness-125 active:scale-95">
+                    <Send size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* virtual joystick (bottom-left, transparent) */}
+            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+              <div
+                ref={joyBaseRef}
+                role="application"
+                aria-label="Virtual joystick. Drag to move."
+                className="absolute bottom-[124px] left-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                onPointerDown={joyStart}
+                onPointerMove={(e) => { if (joyActiveRef.current) joyUpdate(e); }}
+                onPointerUp={joyEnd}
+                onPointerCancel={joyEnd}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
+                  style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
+              </div>
+            )}
+
+            {/* hotbar */}
+            <nav className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1.5 sm:gap-2" aria-label="Hotbar">
+              <button type="button" className="hotbar-btn" aria-label="Open inventory" title="Inventory (B)" onClick={() => setPanel('bag')}>
+                <span className="hotbar-key">B</span><Backpack size={24} />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open shop" title="Shop" onClick={() => { setShopMsg(''); setPanel('shop'); }}>
+                <Store size={24} className="text-[#ffd54d]" />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open party" title="Party (P)" onClick={() => setPanel('party')}>
+                <span className="hotbar-key">P</span><PawPrint size={24} />
+                <span className="hotbar-count">{party.length}</span>
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open map" title="Map (M)" onClick={() => setPanel('map')}>
+                <span className="hotbar-key">M</span><MapIcon size={24} />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open Monster Dex" title="Monster Dex (K)" onClick={() => setPanel('dex')}>
+                <span className="hotbar-key">K</span><BookOpen size={24} />
+                <span className="hotbar-count">{dex.caught.length}</span>
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Balls" title="Balls — throw in battle"
+                onClick={() => showNotice(`Balls: ${ITEM_LIST.filter((i) => i.cat === 'balls' && (inventory[i.id] || 0) > 0).map((i) => `${i.name} ×${inventory[i.id]}`).join(' · ') || 'none — visit the shop!'} Throw one from ITEMS in a wild battle.`)}>
+                <CircleDot size={24} className="text-[#ff8a75]" />
+                <span className="hotbar-count">{ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)}</span>
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Use Berry Tonic on lead monster" title="Berry Tonic — heal lead"
+                onClick={() => usePotionOutside(party.findIndex((m) => m.hp > 0 && m.hp < maxHp(m)) >= 0
+                  ? party.findIndex((m) => m.hp > 0 && m.hp < maxHp(m))
+                  : party.findIndex((m) => m.hp > 0))}>
+                <FlaskConical size={24} className="text-[#7ee2c0]" />
+                <span className="hotbar-count">{potions}</span>
+              </button>
+            </nav>
+
+            {/* menu buttons */}
+            <div className="absolute right-2 top-[10.8rem] z-20 flex flex-col gap-2 sm:bottom-3 sm:right-3 sm:top-auto sm:flex-row">
+              <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
+                <Save size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Toggle quest tracker" title="Quests" onClick={() => setQuestOpen((o) => !o)}>
+                <ScrollText size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Toggle chat" title="Chat" onClick={() => setChatOpen((o) => !o)}>
+                <MessageCircle size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Help" title="Help" onClick={() => setPanel('help')}>
+                <HelpCircle size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Log out / switch trainer" title="Log out / switch trainer"
+                onClick={() => void logout()}>
+                <LogOut size={20} />
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* ---------- evolution ---------- */}
+        {currentEvo && (() => {
+          const from = SPECIES[currentEvo.fromId];
+          const to = SPECIES[currentEvo.toId];
+          const showNew = evoPhase === 'reveal' || (evoPhase === 'flash' && evoShowNew);
+          const shown = showNew ? to : from;
+          const evoShiny = !!party.find((m) => m.uid === currentEvo.uid)?.shiny;
+          return (
+            <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/80 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"
+              role="dialog" aria-label={`${from.name} is evolving`}>
+              <div className="flex min-h-full items-center justify-center">
+                <div className="anim-pop relative w-[min(94vw,520px)] overflow-hidden rounded-3xl border border-white/25 px-5 py-6 text-center text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+                  style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 38%, #3a5a8a 0%, #16263e 55%, #0a1424 100%)' }}>
+                  {[
+                    [12, 18], [24, 62], [38, 12], [52, 74], [66, 16], [78, 58],
+                    [88, 26], [18, 84], [84, 82], [46, 26], [60, 44], [30, 40],
+                  ].map(([left, top], i) => (
+                    <span key={i} aria-hidden="true" className="evo-sparkle"
+                      style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 0.22}s` }} />
+                  ))}
+                  <p className="font-display relative text-[clamp(1.35rem,5vw,1.9rem)] font-extrabold leading-tight" aria-live="polite">
+                    {evoPhase === 'reveal'
+                      ? `Congratulations! ${from.name} evolved into ${to.name}!`
+                      : evoPhase === 'cancelled'
+                        ? `Huh? ${from.name} stopped evolving!`
+                        : `What? ${from.name} is evolving!`}
+                  </p>
+                  {evoQueue.length > 1 && (
+                    <p className="relative mt-1 text-xs font-black text-white/60">
+                      Evolution 1 of {evoQueue.length} waiting
+                    </p>
+                  )}
+                  <div className="relative mx-auto flex h-64 items-center justify-center sm:h-72">
+                    <div aria-hidden="true" className="evo-glow-ring absolute h-52 w-52 rounded-full sm:h-60 sm:w-60" />
+                    <div className={evoPhase === 'reveal' ? 'anim-bob relative' : 'evo-pulse relative'}>
+                      <MonsterSprite species={shown} shiny={evoShiny}
+                        silhouette={showNew && evoPhase !== 'reveal'}
+                        scale={evoPhase === 'reveal' ? (to.scale ?? 1) * 1.12 : showNew ? (to.scale ?? 1) : 1}
+                        className="h-52 w-52 sm:h-60 sm:w-60" />
+                    </div>
+                  </div>
+                  {evoPhase === 'reveal' && (
+                    <div className="relative">
+                      <span className="flex flex-wrap justify-center gap-1">
+                        <TypeChip type={to.type} type2={to.type2} />
+                        {evoShiny && <ShinyBadge />}
+                      </span>
+                      <p className="mt-2 text-sm font-bold text-white/85">
+                        {stageLabel(to)} · HP {to.hp} · ATK {to.atk} · DEF {to.def} · SPD {to.spd}
+                        {to.evoMove ? ` · Learned ${MOVES[to.evoMove].name}!` : ''}
+                      </p>
+                    </div>
+                  )}
+                  {evoPhase === 'cancelled' && (
+                    <p className="relative text-sm font-bold text-white/80">
+                      {from.name} will try evolving again at its next level-up.
+                    </p>
+                  )}
+                  <div className="relative mt-4 flex justify-center">
+                    {(evoPhase === 'intro' || evoPhase === 'flash') ? (
+                      <button type="button" className="btn btn-soft" onClick={cancelEvolution}>
+                        <X size={17} /> Cancel evolution (B)
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-primary" onClick={finishEvolutionStep}>
+                        <Sparkles size={17} /> Continue
+                      </button>
+                    )}
+                  </div>
+                  <div aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-white transition-opacity duration-500"
+                    style={{ opacity: evoFlashWhite ? 1 : 0 }} />
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ---------- DEMO gem store (preview — no real money) ---------- */}
+        {storeOpen && !battle && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+            <div className="flex min-h-full items-center justify-center">
+              <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+                role="dialog" aria-label="Demo gem store preview"
+                style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 42%, #0d1b2e 100%)' }}>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-24"
+                  style={{ background: 'radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255,213,77,.35), transparent 70%)' }} aria-hidden="true" />
+                <div className="relative px-4 py-4 sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">DEMO / PREVIEW</span>
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
+                      💎 {gems.toLocaleString()}
+                    </span>
+                    <button type="button" aria-label="Close demo gem store" className="menu-btn shrink-0"
+                      onClick={() => { setStoreOpen(false); setCheckout(null); }}>
+                      <X size={19} />
+                    </button>
+                  </div>
+                  <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
+                    DEMO / PREVIEW — no real money. Nothing here can be bought for real;
+                    checkout is a mock screen and never asks for card details.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
+                    {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
+                      <button key={id} type="button" role="tab" aria-selected={storeTab === id}
+                        className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
+                          storeTab === id
+                            ? 'border-[#ffd54d] bg-gradient-to-b from-[#ffc93d] to-[#e89b0c] text-[#402c00] shadow-[0_0_12px_rgba(255,213,77,.5)]'
+                            : 'border-white/30 bg-white/10 text-white hover:brightness-150'}`}
+                        onClick={() => setStoreTab(id)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {storeMsg && (
+                    <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/45 px-4 py-2.5 text-sm font-black text-[#a5f29b]" aria-live="polite">
+                      {storeMsg}
+                    </p>
+                  )}
+
+                  {storeTab === 'gems' && (
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {GEM_BUNDLES.map((bundle) => (
+                        <div key={bundle.id} className={`store-card relative flex flex-col items-center rounded-2xl border px-3 py-3.5 text-center ${
+                          bundle.badge === 'BEST VALUE' ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]'
+                          : bundle.badge ? 'border-2 border-[#3fd9c9]/80' : 'border-white/20'}`}
+                          style={{ background: 'linear-gradient(180deg, rgba(63,217,201,.22), rgba(255,255,255,.06))' }}>
+                          {bundle.badge && (
+                            <span className={`absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide shadow ${
+                              bundle.badge === 'BEST VALUE' ? 'bg-[#ffd54d] text-[#402c00]' : 'bg-[#0e7c86] text-white'}`}>
+                              {bundle.badge}
+                            </span>
+                          )}
+                          <span className="gem-bob text-4xl" aria-hidden="true">{bundle.emoji}</span>
+                          <p className="font-display mt-1 text-lg font-extrabold leading-tight">{bundle.label}</p>
+                          {bundle.bonus
+                            ? <p className="text-[11px] font-black text-[#7ee2c0]">{bundle.bonus}</p>
+                            : <p className="text-[11px] font-black text-white/45">Starter pouch</p>}
+                          <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
+                          <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
+                            aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
+                            onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
+                            {bundle.price} · Demo
+                          </button>
+                        </div>
+                      ))}
+                      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/30 px-3 py-3.5 text-center">
+                        <span className="text-3xl" aria-hidden="true">🪙</span>
+                        <p className="mt-1 text-[13px] font-bold leading-snug text-white/70">
+                          Coins are still earned free in game — gems are the premium-currency preview.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {storeTab === 'cosmetics' && (
+                    <div className="mt-1">
+                      {COSMETIC_SLOTS.map((slot) => (
+                        <div key={slot.id} className="mt-3.5">
+                          <h3 className="font-display text-base font-extrabold text-[#ffd54d]">{slot.label}</h3>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            {COSMETICS.filter((c) => c.slot === slot.id).map((c) => {
+                              const owned = cosmeticsOwned.includes(c.id);
+                              const equipped = cosmeticsEquipped[c.slot] === c.id;
+                              return (
+                                <div key={c.id} className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${
+                                  equipped ? 'border-2 shadow-[0_0_12px_rgba(255,213,77,.35)]' : 'border-white/20'}`}
+                                  style={{ background: 'rgba(255,255,255,.07)', borderColor: equipped ? c.color : undefined }}>
+                                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 text-xl"
+                                    style={{ borderColor: c.color, background: `${c.color}33`, boxShadow: `0 0 10px ${c.color}66` }}>
+                                    {c.emoji}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="wrap-anywhere font-black leading-tight" style={{ color: c.slot === 'nameColor' ? c.color : undefined }}>
+                                      {c.name}
+                                      {equipped && <span className="ml-2 rounded-full bg-[#57c84c] px-2 py-0.5 text-[10px] font-black text-white">EQUIPPED</span>}
+                                      {owned && !equipped && <span className="ml-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#7ee2c0]">OWNED</span>}
+                                    </p>
+                                    <p className="wrap-anywhere text-[12.5px] font-semibold leading-snug text-white/65">{c.desc}</p>
+                                  </div>
+                                  {owned ? (
+                                    <button type="button" className={`btn shrink-0 !min-h-[40px] !px-3 text-sm ${equipped ? 'btn-soft' : 'btn-teal'}`}
+                                      aria-label={`${equipped ? 'Unequip' : 'Equip'} ${c.name}`}
+                                      onClick={() => toggleEquip(c)}>
+                                      {equipped ? 'Unequip' : 'Equip'}
+                                    </button>
+                                  ) : (
+                                    <button type="button" className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm"
+                                      aria-label={`Buy ${c.name} for ${c.price} Vale Gems (demo)`}
+                                      onClick={() => requestSpend('cosmetic', c.id, c.name, c.price)}>
+                                      💎 {c.price}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {storeTab === 'boosts' && (
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                      {GEM_BOOSTS.map((boost) => {
+                        const activeUntil = boost.id === 'xp2x' ? gemBoosts.xp2xUntil
+                          : boost.id === 'shinyCharm' ? gemBoosts.shinyCharmUntil : 0;
+                        const active = activeUntil > storeNow;
+                        const maxed = boost.id === 'extraSlot' && gemBoosts.extraSlots >= 2;
+                        return (
+                          <div key={boost.id} className={`store-card relative flex flex-col rounded-2xl border px-4 py-3.5 ${
+                            active ? 'border-2 border-[#57c84c] shadow-[0_0_14px_rgba(87,200,76,.4)]' : 'border-white/20'}`}
+                            style={{ background: 'linear-gradient(180deg, rgba(179,136,235,.20), rgba(255,255,255,.06))' }}>
+                            <p className="font-display text-lg font-extrabold leading-tight">
+                              <span aria-hidden="true">{boost.emoji}</span> {boost.name}
+                            </p>
+                            <p className="mt-0.5 flex-1 text-[13px] font-semibold leading-snug text-white/70">{boost.desc}</p>
+                            {active && (
+                              <p className="mt-1.5 inline-block w-max rounded-full bg-[#57c84c]/85 px-2.5 py-0.5 text-[12px] font-black text-white" aria-live="polite">
+                                ⏳ Active · {formatCountdown(activeUntil - storeNow)} left
+                              </p>
+                            )}
+                            {boost.id === 'extraSlot' && (
+                              <p className="mt-1.5 text-[12px] font-black text-[#7ec8f7]">
+                                Party cap now {partyCap}/8{maxed ? ' · maxed' : ''}
+                              </p>
+                            )}
+                            <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
+                              disabled={maxed}
+                              aria-label={`Buy ${boost.name} for ${boost.price} Vale Gems (demo)`}
+                              onClick={() => requestSpend('boost', boost.id, boost.name, boost.price)}>
+                              {maxed ? 'Maxed out' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {storeTab === 'special' && (
+                    <div className="mt-3 grid gap-2.5">
+                      {SPECIAL_OFFERS.map((offer) => {
+                        const passActive = offer.id === 'monthlyPass' && monthlyPass.until > storeNow;
+                        const claimedToday = monthlyPass.lastClaimDay === new Date(storeNow).toISOString().slice(0, 10);
+                        const midnight = new Date(storeNow); midnight.setHours(24, 0, 0, 0);
+                        const leftMs = Math.max(0, midnight.getTime() - storeNow);
+                        const leftH = Math.floor(leftMs / 3600000);
+                        const leftM = Math.floor((leftMs % 3600000) / 60000);
+                        const leftS = Math.floor((leftMs % 60000) / 1000);
+                        return (
+                          <div key={offer.id} className="store-card relative flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3.5"
+                            style={{
+                              borderColor: offer.id === 'limitedBundle' ? '#ff8a3d' : offer.id === 'monthlyPass' ? '#3fd9c9' : '#ffd54d',
+                              background: 'linear-gradient(120deg, rgba(255,213,77,.18), rgba(179,136,235,.14) 55%, rgba(255,255,255,.05))',
+                            }}>
+                            <span className="gem-bob text-4xl" aria-hidden="true">{offer.emoji}</span>
+                            <div className="min-w-[180px] flex-1">
+                              <p className="font-display text-lg font-extrabold leading-tight">
+                                {offer.label}
+                                {offer.badge && (
+                                  <span className="ml-2 rounded-full bg-[#e63b2e] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-white">{offer.badge}</span>
+                                )}
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/75">{offer.desc}</p>
+                              {offer.id === 'limitedBundle' && (
+                                <p className="mt-1 inline-block rounded-full bg-black/50 px-2.5 py-0.5 text-[12px] font-black tabular-nums text-[#ffb199]" aria-live="polite">
+                                  ⏰ Ends in {String(leftH).padStart(2, '0')}:{String(leftM).padStart(2, '0')}:{String(leftS).padStart(2, '0')} (demo timer)
+                                </p>
+                              )}
+                              {passActive && (
+                                <p className="mt-1 text-[12px] font-black text-[#7ee2c0]">
+                                  Pass active until {new Date(monthlyPass.until).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                                  {claimedToday ? ' · today’s 50 gems claimed ✓' : ' · today’s 50 gems ready!'}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 flex-col gap-1.5">
+                              <button type="button" className="btn btn-gold !min-h-[42px]"
+                                aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
+                                onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
+                                {offer.price} · Demo
+                              </button>
+                              {offer.id === 'monthlyPass' && (
+                                <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
+                                  aria-label="Claim daily 50 Vale Gems from Monthly Vale Pass (demo)"
+                                  onClick={claimMonthlyPass}>
+                                  Claim 💎 50 today
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* purchase history + restore */}
+                  <div className="mt-5 rounded-2xl border border-white/20 bg-black/35 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-base font-extrabold">🧾 Purchase history (demo)</h3>
+                      <button type="button" className="btn btn-soft ml-auto !min-h-[38px] !px-3 text-sm" onClick={restorePurchases}>
+                        <RefreshCw size={15} /> Restore purchases
+                      </button>
+                    </div>
+                    {purchaseHistory.length === 0 ? (
+                      <p className="mt-1.5 text-sm font-bold text-white/55">No demo purchases yet on this profile.</p>
+                    ) : (
+                      <ul className="chat-scroll mt-2 grid max-h-36 gap-1 overflow-y-auto pr-1">
+                        {purchaseHistory.map((p) => (
+                          <li key={p.id} className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-bold">
+                            <span className="wrap-anywhere min-w-0 flex-1">{p.label}</span>
+                            <span className="text-[#ffd54d]">{p.price}</span>
+                            <span className="text-white/50">
+                              {new Date(p.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              {' '}{new Date(p.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <p className="mt-3 text-center text-[11.5px] font-semibold leading-snug text-white/50">
+                    Demo preview only — no real money, no real purchases, nothing is charged.
+                    Illustrative prices in GBP, VAT included. If this were real, under-18s would
+                    need a parent or guardian’s permission before buying. Gems and demo items
+                    are saved to this trainer profile{guestMode ? ' — except guests, whose progress is not saved' : ' and autosave'}.
+                  </p>
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* spend-gems confirmation */}
+        {pendingSpend && (
+          <div className="modal-overlay z-[60]" role="presentation" onClick={() => setPendingSpend(null)}>
+            <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
+              aria-label={`Confirm demo gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
+              <p className="text-4xl" aria-hidden="true">💎</p>
+              <h2 className="font-display wrap-anywhere mt-1 text-xl font-extrabold">Spend {pendingSpend.price} Vale Gems?</h2>
+              <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
+                {pendingSpend.name} · balance 💎 {gems.toLocaleString()} → 💎 {(gems - pendingSpend.price).toLocaleString()}.
+                Demo preview — no real money is involved.
+              </p>
+              <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn btn-gold" onClick={confirmSpend}>
+                  💎 Spend {pendingSpend.price} (Demo)
+                </button>
+                <button type="button" className="btn btn-soft" onClick={() => setPendingSpend(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* insufficient gems prompt */}
+        {insufficient && (
+          <div className="modal-overlay z-[60]" role="presentation" onClick={() => setInsufficient(null)}>
+            <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
+              aria-label="Not enough Vale Gems" onClick={(e) => e.stopPropagation()}>
+              <p className="text-4xl" aria-hidden="true">💎</p>
+              <h2 className="font-display mt-1 text-xl font-extrabold">Not enough Vale Gems</h2>
+              <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
+                {insufficient.name} costs 💎 {insufficient.price} — you have 💎 {gems.toLocaleString()}.
+                Grab a demo gem bundle first (no real money).
+              </p>
+              <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn btn-gold"
+                  onClick={() => { setInsufficient(null); setStoreTab('gems'); setStoreOpen(true); }}>
+                  💎 Get Gems (Demo)
+                </button>
+                <button type="button" className="btn btn-soft" onClick={() => setInsufficient(null)}>Not now</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* mock checkout sheet */}
+        {checkout && (
+          <div className="modal-overlay z-[70]" role="presentation"
+            onClick={() => { if (checkout.stage !== 'processing') setCheckout(null); }}>
+            <div className="anim-pop modal-card relative overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 px-5 py-4 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+              role="dialog" aria-label={`Demo checkout for ${checkout.offer.label}`}
+              style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 55%, #0d1b2e 100%)' }}
+              onClick={(e) => e.stopPropagation()}>
+              {checkout.stage === 'success' && (
+                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                  {Array.from({ length: 28 }).map((_, i) => (
+                    <span key={i} className="confetti-piece"
+                      style={{
+                        left: `${(i * 37) % 100}%`,
+                        background: ['#ffd54d', '#3fd9c9', '#f29bb4', '#7ee2c0', '#b388eb'][i % 5],
+                        animationDelay: `${(i % 9) * 0.12}s`,
+                      }} />
+                  ))}
+                </div>
+              )}
+              <div className="relative">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-extrabold leading-none">Checkout</h2>
+                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">DEMO / PREVIEW — NO REAL MONEY</span>
+                </div>
+                {checkout.stage === 'pay' && (
+                  <>
+                    <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
+                      <span className="text-4xl" aria-hidden="true">{checkout.offer.emoji}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="wrap-anywhere font-display text-lg font-extrabold leading-tight">{checkout.offer.label}</p>
+                        <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{checkout.offer.desc}</p>
+                      </div>
+                      <p className="shrink-0 font-display text-xl font-extrabold text-[#ffd54d]">{checkout.offer.price}</p>
+                    </div>
+                    <p className="mt-2 text-[12.5px] font-bold text-white/65">
+                      Price includes VAT (illustrative). This is a mock checkout — do not enter
+                      real card details; there is nowhere to enter them and nothing is charged.
+                    </p>
+                    <p className="mt-3 text-[11px] font-black tracking-[0.16em] text-[#7ec8f7]">FAKE PAYMENT METHOD (DEMO)</p>
+                    <div className="mt-1.5 grid gap-1.5">
+                      {['Card (demo)', 'Apple Pay (demo)', 'Google Pay (demo)'].map((method) => (
+                        <button key={method} type="button" aria-pressed={checkout.method === method}
+                          className={`flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left font-black transition active:scale-[.98] ${
+                            checkout.method === method
+                              ? 'border-[#ffd54d] bg-white/15 text-white'
+                              : 'border-white/25 bg-white/5 text-white/70 hover:brightness-150'}`}
+                          onClick={() => setCheckout({ ...checkout, method })}>
+                          <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
+                          {method}
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">NOT REAL</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
+                      <span>Total due today</span>
+                      <span className="text-[#7ee2c0]">£0.00 real · {checkout.offer.price} pretend</span>
+                    </div>
+                    <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
+                      Pay {checkout.offer.price} (Demo)
+                    </button>
+                    <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
+                      Cancel
+                    </button>
+                  </>
+                )}
+                {checkout.stage === 'processing' && (
+                  <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
+                    <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
+                    <p className="font-display text-lg font-bold">Pretending to process…</p>
+                    <p className="text-sm font-semibold text-white/70">
+                      Talking to absolutely no payment provider. No money is moving.
+                    </p>
+                  </div>
+                )}
+                {checkout.stage === 'success' && (
+                  <div className="text-center" aria-live="polite">
+                    <p className="mt-2 text-5xl" aria-hidden="true">🎉</p>
+                    <h3 className="font-display mt-1 text-2xl font-extrabold text-[#7ee2c0]">Demo purchase complete!</h3>
+                    <div className="mx-auto mt-3 max-w-sm rounded-2xl border border-dashed border-white/40 bg-black/40 px-4 py-3 text-left text-sm font-bold">
+                      <p className="text-center text-[11px] font-black tracking-[0.2em] text-white/55">— DEMO RECEIPT —</p>
+                      <p className="wrap-anywhere mt-1.5 flex justify-between gap-2"><span>{checkout.offer.label}</span><span>{checkout.offer.price}</span></p>
+                      <p className="flex justify-between gap-2 text-white/70"><span>Payment method</span><span>{checkout.method}</span></p>
+                      <p className="flex justify-between gap-2 text-white/70"><span>VAT</span><span>included (illustrative)</span></p>
+                      <p className="flex justify-between gap-2 text-[#7ee2c0]"><span>Actually charged</span><span>£0.00</span></p>
+                      <p className="mt-1.5 flex justify-between gap-2 border-t border-white/20 pt-1.5">
+                        <span>New gem balance</span><span className="text-[#8ff5e8]">💎 {gems.toLocaleString()}</span>
+                      </p>
+                    </div>
+                    <p className="mt-2.5 text-sm font-semibold text-white/75">
+                      Granted to {trainerName || 'your trainer'}’s profile and autosaved
+                      {guestMode ? ' (guests: not saved)' : ''}. Added to purchase history below.
+                    </p>
+                    <button type="button" className="btn btn-gold mt-3.5 w-full text-base" onClick={() => setCheckout(null)}>
+                      Done
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ---------- panels ---------- */}
+        {panel && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+            <div className="flex min-h-full items-center justify-center">
+              <section className="mmo-panel-solid anim-pop modal-card px-5 py-5" role="dialog"
+                style={panel === 'dex' || panel === 'party' || panel === 'map' || panel === 'bag' || panel === 'shop' ? { width: 'min(94vw, 720px)' } : undefined}
+                aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-2xl font-extrabold">
+                    {panel === 'party' && `Your party (${party.length}/${partyCap})`}
+                    {panel === 'bag' && '🎒 Inventory'}
+                    {panel === 'shop' && '🏪 Vale Shop'}
+                    {panel === 'map' && 'The Open Valley'}
+                    {panel === 'dex' && 'Monster Dex'}
+                    {panel === 'help' && 'How to play'}
+                  </h2>
+                  {(panel === 'shop' || panel === 'bag') && (
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffd54d]/70 bg-black/40 px-3 py-1.5 font-black text-[#ffd54d]" aria-label={`Coin balance ${money}`}>
+                      <Coins size={17} /> {money} coins
+                    </span>
+                  )}
+                  <button type="button" aria-label="Close panel" className="menu-btn shrink-0" onClick={() => setPanel(null)}>
+                    <X size={19} />
+                  </button>
+                </div>
+
+                {panel === 'party' && (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-white/70">
+                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Sunpetal Badge' : ''}
+                    </p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {party.map((m, i) => {
+                        const s = speciesOf(m); const st = statsOf(m);
+                        return (
+                          <article key={m.uid} className={`rounded-2xl border bg-white/10 px-4 py-3 ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
+                            <div className="flex items-center gap-3">
+                              <div className="relative shrink-0">
+                                <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-16 w-16" />
+                                {m.shiny && m.hp > 0 && <ShinySparkles />}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="wrap-anywhere font-black">{s.name} <span className="text-white/60">Lv {m.level}</span>
+                                  {m.shiny && <> <ShinyBadge className="ml-1" /></>}
+                                  {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
+                                </p>
+                                <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
+                                <p className="mt-1 text-xs font-black text-white/60">ATK {st.atk} · DEF {st.def} · SPD {st.spd}</p>
+                                <p className="text-xs font-black text-[#7ee2c0]">
+                                  {stageLabel(s)}
+                                  {EVOLUTIONS[s.id]
+                                    ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}`
+                                    : s.legendary ? ' · Does not evolve' : ' · Final form'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="mt-2"><HpBar mon={m} showNumbers dark /></div>
+                            <p className="mt-2 text-sm font-bold">
+                              {movesOf(m).map((mv) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}
+                            </p>
+                            <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
+                            <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
+                              <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {panel === 'bag' && (
+                  <>
+                    <p className="wrap-anywhere mt-1 text-sm font-bold text-white/70">
+                      Trainer profile: <span className="text-white">{trainerName || 'Trainer'}</span>
+                      {' '}· <span style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : '#a5f29b' }}>{autosaveLabel}</span>
+                      {xpBoostLeft > 0 && <span className="text-[#ffd54d]"> · 🪔 XP Incense: next {xpBoostLeft} XP award{xpBoostLeft === 1 ? '' : 's'} doubled</span>}
+                    </p>
+
+                    {/* party picker for the chosen item */}
+                    {pickerItem && ITEMS[pickerItem] && (
+                      <div className="anim-pop mt-3 rounded-2xl border-2 border-[#ffd54d]/80 bg-black/35 px-4 py-3">
+                        <p className="flex flex-wrap items-center gap-2 font-black">
+                          <ItemIcon item={ITEMS[pickerItem]} size={34} />
+                          Use {ITEMS[pickerItem].name} ×{inventory[pickerItem] || 0} on whom?
+                        </p>
+                        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                          {party.map((m, i) => (
+                            <button key={m.uid} type="button" className="btn btn-soft !justify-start"
+                              onClick={() => { if (useItemOutside(pickerItem, i)) setPickerItem(null); }}>
+                              <MonsterSprite species={speciesOf(m)} fainted={m.hp <= 0} shiny={!!m.shiny} className="h-10 w-10 shrink-0" />
+                              <span className="min-w-0 text-left">
+                                <span className="wrap-anywhere block font-black">
+                                  {speciesOf(m).name} · Lv {m.level}{m.shiny ? ' ★' : ''}{m.hp <= 0 ? ' · fainted' : ''}
+                                </span>
+                                <span className="block text-xs font-bold text-white/70">
+                                  HP {Math.max(0, m.hp)}/{maxHp(m)} · XP {m.xp}/{xpNeed(m.level)}
+                                  {EVOLUTIONS[resolveSpeciesId(m.speciesId)]
+                                    ? ` · evolves Lv${EVOLUTIONS[resolveSpeciesId(m.speciesId)].level} → ${SPECIES[EVOLUTIONS[resolveSpeciesId(m.speciesId)].to].name}`
+                                    : ''}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <button type="button" className="btn btn-soft mt-2.5 !min-h-[40px]" onClick={() => setPickerItem(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+
+                    {ITEM_CATEGORIES.map((cat) => {
+                      const owned = ITEM_LIST.filter((i) => i.cat === cat.id && (inventory[i.id] || 0) > 0);
+                      return (
+                        <div key={cat.id} className="mt-4">
+                          <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : '💎'} {cat.label}
+                          </h3>
+                          {owned.length === 0 ? (
+                            <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
+                          ) : (
+                            <div className="mt-2 grid gap-2">
+                              {owned.map((item) => {
+                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts';
+                                return (
+                                  <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5">
+                                    <ItemIcon item={item} size={42} />
+                                    <div className="min-w-[150px] flex-1">
+                                      <p className="wrap-anywhere font-black leading-tight">
+                                        {item.name} <span className="rounded-full bg-black/40 px-2 py-0.5 text-xs text-[#ffd54d]">×{inventory[item.id]}</span>
+                                      </p>
+                                      <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{item.desc}</p>
+                                    </div>
+                                    {usableOutside ? (
+                                      <button type="button" className="btn btn-teal !min-h-[42px] shrink-0"
+                                        aria-label={`Use ${item.name}`}
+                                        onClick={() => item.xpIncense ? useItemOutside(item.id, -1) : setPickerItem(item.id)}>
+                                        Use
+                                      </button>
+                                    ) : (
+                                      <span className="shrink-0 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-white/65">
+                                        {item.cat === 'balls' ? 'Throw in battle' : 'Battle only'}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button type="button" className="btn btn-gold" onClick={() => { setShopMsg(''); setPanel('shop'); }}>
+                        <Store size={16} /> Open shop
+                      </button>
+                      <button type="button" className="btn btn-teal" onClick={() => void saveGame()}><Save size={16} /> Save now</button>
+                      <button type="button" className={`btn col-span-2 ${logoutArmed ? 'btn-primary' : 'btn-soft'}`} onClick={() => void logout()}>
+                        <LogOut size={16} /> {logoutArmed ? 'Log out anyway?' : 'Log out / switch trainer'}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'shop' && (
+                  <>
+                    <p className="wrap-anywhere mt-1 text-sm font-bold text-white/70">
+                      Shopkeeper June: “Everything’s fresh! I buy items back at half price.”
+                      {' '}· <span style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : '#a5f29b' }}>{autosaveLabel}</span>
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Shop categories">
+                      {ITEM_CATEGORIES.map((cat) => (
+                        <button key={cat.id} type="button" role="tab" aria-selected={shopTab === cat.id}
+                          className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
+                            shopTab === cat.id
+                              ? 'border-[#ffd54d] bg-[#f5b921] text-[#402c00]'
+                              : 'border-white/30 bg-white/10 text-white hover:brightness-125'}`}
+                          onClick={() => setShopTab(cat.id)}>
+                          {cat.id === 'balls' ? '🎾 ' : cat.id === 'healing' ? '🧪 ' : cat.id === 'battle' ? '⚔️ ' : '💎 '}{cat.label}
+                        </button>
+                      ))}
+                    </div>
+                    {shopMsg && (
+                      <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/40 px-4 py-2.5 text-sm font-black"
+                        style={{ color: shopMsg.startsWith('✓') ? '#a5f29b' : '#ffb199' }} aria-live="polite">
+                        {shopMsg}
+                      </p>
+                    )}
+                    <div className="mt-3 grid gap-2">
+                      {ITEM_LIST.filter((i) => i.cat === shopTab).map((item) => {
+                        const owned = inventory[item.id] || 0;
+                        const qty = Math.max(1, Math.min(99, shopQty[item.id] || 1));
+                        const setQty = (n: number) =>
+                          setShopQty((q) => ({ ...q, [item.id]: Math.max(1, Math.min(99, n)) }));
+                        const cantAfford = money < item.price * qty;
+                        return (
+                          <div key={item.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border bg-white/10 px-3.5 py-3 ${item.guaranteed ? 'border-2 border-[#ffd54d]/80 shadow-[0_0_14px_rgba(255,213,77,.35)]' : 'border-white/20'}`}>
+                            <ItemIcon item={item} size={48} />
+                            <div className="min-w-[160px] flex-1">
+                              <p className="wrap-anywhere font-black leading-tight">
+                                {item.name}
+                                <span className="ml-2 rounded-full bg-black/40 px-2 py-0.5 text-xs font-black text-[#7ec8f7]">Owned ×{owned}</span>
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{item.desc}</p>
+                              <p className="mt-0.5 text-[13px] font-black text-[#ffd54d]">
+                                {item.price} coins{item.sellable === false ? ' · no buy-back' : ` · sells for ${sellPriceOf(item)}`}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                              <div className="flex items-center gap-1 rounded-full border border-white/30 bg-black/35 px-1 py-1">
+                                <button type="button" aria-label={`Decrease quantity of ${item.name}`}
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  onClick={() => setQty(qty - 1)}>
+                                  <Minus size={15} />
+                                </button>
+                                <span className="min-w-[2ch] text-center font-black tabular-nums" aria-label={`Quantity ${qty}`}>{qty}</span>
+                                <button type="button" aria-label={`Increase quantity of ${item.name}`}
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  onClick={() => setQty(qty + 1)}>
+                                  <Plus size={15} />
+                                </button>
+                              </div>
+                              {[1, 5, 10].map((n) => (
+                                <button key={n} type="button" aria-label={`Set quantity of ${item.name} to ${n}`}
+                                  className={`rounded-full px-2 py-1 text-[11px] font-black transition active:scale-95 ${qty === n ? 'bg-[#f5b921] text-[#402c00]' : 'bg-white/15 text-white/80 hover:brightness-150'}`}
+                                  onClick={() => setQty(n)}>
+                                  ×{n}
+                                </button>
+                              ))}
+                              <button type="button" className="btn btn-gold !min-h-[42px] !px-3.5"
+                                style={cantAfford ? { opacity: 0.65 } : undefined}
+                                aria-label={`Buy ${qty} ${item.name} for ${item.price * qty} coins`}
+                                onClick={() => buyItem(item.id, qty)}>
+                                Buy · {item.price * qty}
+                              </button>
+                              <button type="button" className="btn btn-soft !min-h-[42px] !px-3.5"
+                                style={owned < qty || item.sellable === false ? { opacity: 0.65 } : undefined}
+                                aria-label={`Sell ${qty} ${item.name} for ${sellPriceOf(item) * qty} coins`}
+                                onClick={() => sellItem(item.id, qty)}>
+                                Sell · {sellPriceOf(item) * qty}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button type="button" className="btn btn-teal" onClick={() => setPanel('bag')}>
+                        <Backpack size={16} /> View inventory
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setPanel(null)}>Done shopping</button>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'map' && (
+                  <>
+                    <div className="mt-3 overflow-hidden rounded-2xl border-2 border-white/40">
+                      <canvas ref={bigmapRef} width={768} height={512} className="block h-auto w-full" aria-label="World map" />
+                    </div>
+                    <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#1668b8]" />Shops — both towns</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#2e3f8f]" />Summit Gym — far northeast</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#3d7a34]" />Dark green — tall grass encounters</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#4aa8d9]" />Mirror Lake & river — cross by bridge</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#e63b2e]" />You are the red dot</li>
+                      <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — 8 legendary shrines ({SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 discovered)</li>
+                    </ul>
+                    <div className="mt-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
+                      <p className="font-black">Wild spawn rates</p>
+                      <p className="mt-1 text-sm font-bold text-white/85">
+                        Stage weights — Base {SPAWN_WEIGHTS.base} (~50%) · Stage 2 {SPAWN_WEIGHTS.stage2} (~33%) · Final form {SPAWN_WEIGHTS.final} (~17%)
+                        where all three stages are eligible.
+                      </p>
+                      <p className="wrap-anywhere mt-1 text-sm font-bold text-[#7ec8f7]">
+                        Here in {location}: {spawnStagePercents(location).map((e) => `${e.tier === 'base' ? 'Base' : e.tier === 'stage2' ? 'Stage 2' : 'Final form'} ~${e.percent.toFixed(1).replace(/\.0$/, '')}%`).join(' · ')}
+                        {(LEGENDARY_RATES[location] ?? 0) > 0 ? ' · Legendary ~1%' : ''}
+                      </p>
+                      <p className="mt-1 text-sm font-bold text-white/70">
+                        Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
+                      </p>
+                      <p className="mt-1 text-sm font-bold text-[#ffd54d]">
+                        ✨ Plus a 1 in 500 shiny chance on every wild encounter and shrine challenge, rolled independently.
+                      </p>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'dex' && (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-white/70">
+                      Seen {dex.seen.length}/{Object.keys(SPECIES).length} · Caught {dex.caught.length} · Evolved into {dex.evolved.length}
+                      {' '}· <span className="text-[#ffd54d]">✨ Shiny seen {dex.shinySeen.length} · Shiny caught {dex.shinyCaught.length}</span>
+                    </p>
+                    {([
+                      ['', Object.values(SPECIES).filter((s) => !s.legendary)],
+                      [`★ Legendaries (${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught)`,
+                        Object.values(SPECIES).filter((s) => s.legendary)],
+                    ] as [string, Species[]][]).map(([sectionTitle, list]) => (
+                      <div key={sectionTitle || 'main'}>
+                        {sectionTitle && (
+                          <h3 className="font-display mt-5 text-lg font-extrabold text-[#ffd54d]">{sectionTitle}</h3>
+                        )}
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {list.map((s) => {
+                        const seen = dex.seen.includes(s.id);
+                        const caught = dex.caught.includes(s.id);
+                        const evolvedInto = dex.evolved.includes(s.id);
+                        const shinySeen = dex.shinySeen.includes(s.id);
+                        const shinyCaught = dex.shinyCaught.includes(s.id);
+                        const showShiny = shinySeen && dexShinyIds.includes(s.id);
+                        return (
+                          <article key={s.id} className={`rounded-2xl border bg-white/10 px-3 py-3 text-center ${s.legendary || shinyCaught ? 'border-2 border-[#ffd54d]/80 shadow-[0_0_12px_rgba(255,213,77,.35)]' : 'border-white/20'}`}>
+                            <div className="relative flex justify-center">
+                              <MonsterSprite species={s} silhouette={!seen} shiny={showShiny}
+                                scale={Math.min(1.2, s.scale ?? 1)} className="h-20 w-20" />
+                              {showShiny && <ShinySparkles />}
+                              {shinySeen && (
+                                <span aria-label="Shiny seen" title="Shiny seen"
+                                  className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-full border border-white bg-[#f5b921] text-[13px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                              )}
+                            </div>
+                            <p className="wrap-anywhere mt-1 font-black leading-tight">{seen ? s.name : '???'}{caught && s.legendary ? ' ✓' : ''}{shinySeen ? ' ★' : ''}</p>
+                            {shinySeen && (
+                              <button type="button"
+                                className="mt-1.5 rounded-full border border-[#ffd54d]/80 bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#ffd54d] transition hover:brightness-150 active:scale-95"
+                                aria-pressed={showShiny}
+                                onClick={() => setDexShinyIds((ids) => ids.includes(s.id) ? ids.filter((id) => id !== s.id) : [...ids, s.id])}>
+                                {showShiny ? 'View normal' : '✨ View shiny'}
+                              </button>
+                            )}
+                            {seen ? (
+                              <>
+                                <span className="mt-1 flex flex-wrap justify-center gap-1">
+                                  <TypeChip type={s.type} type2={s.type2} />
+                                </span>
+                                <p className="mt-1 text-[11px] font-black text-white/60">{stageLabel(s)}</p>
+                                <p className="text-[11px] font-black text-[#7ee2c0]">
+                                  {EVOLUTIONS[s.id]
+                                    ? `Evolves at Lv${EVOLUTIONS[s.id].level}`
+                                    : s.legendary ? 'Legendary · no evolution' : 'Final form'}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="mt-1 text-[11px] font-black text-white/50">Not seen yet</p>
+                            )}
+                            <p className="mt-1.5 inline-block rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-black"
+                              style={{ color: evolvedInto ? '#ffd54d' : caught ? '#a5f29b' : seen ? '#7ec8f7' : 'rgba(255,255,255,.5)' }}>
+                              {evolvedInto ? 'Evolved' : caught ? 'Caught' : seen ? 'Seen' : 'Unseen'}
+                            </p>
+                            {shinySeen && (
+                              <p className="mt-1"><ShinyBadge />{' '}
+                                <span className="text-[11px] font-black text-[#ffd54d]">{shinyCaught ? 'caught' : 'seen'}</span>
+                              </p>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                {panel === 'help' && (
+                  <ul className="mt-3 grid gap-2 text-[15px] font-semibold text-white/85">
+                    <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
+                    <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
+                    <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Vale Ball.</li>
+                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
+                    <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Vale XP Candy, Level-Up Bonbons, XP Incense, and the Vale Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
+                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast, past the lake or up the east cliff road — Captain Marisol's team is levels 16–19.</li>
+                    <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
+                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 75 (~50%), Stage 2 / evolved 50 (~33%), Final form 25 (~17%) — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
+                    <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
+                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
+                    <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
+                    <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
+                    <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
+                  </ul>
+                )}
+
+                {status && <p className="wrap-anywhere mt-3 text-sm font-black text-[#7ee2c0]" aria-live="polite">{status}</p>}
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+  );
+
+  return (
+    <div data-safe-area-inset-root className="overflow-x-clip"
+      style={{ boxSizing: 'border-box', paddingTop: 'var(--safe-area-inset-top)' }}>
+      {screen}
+    </div>
+  );
+}

@@ -4367,10 +4367,10 @@ export default function App() {
             </div>
 
             {/* battle log */}
-            <div className="mmo-panel absolute left-1/2 top-[7.5rem] z-20 w-[min(540px,94vw)] -translate-x-1/2 px-4 py-2 text-center sm:top-4" aria-live="polite">
+            <div className="mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
-                <p key={i} className="wrap-anywhere text-[15px] font-bold leading-snug"
+                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
                   style={i === 0 && enemy.shiny
                     ? { color: '#ffd54d' }
                     : i === 0 && battle.rarity && battle.rarity !== 'base'

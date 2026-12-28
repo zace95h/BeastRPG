@@ -5,17 +5,17 @@ import {
   MessageCircle, Minus, PawPrint, Play, Plus, RefreshCw, Save, ScrollText, Search, Send, Sparkles,
   Store, Swords, Trash2, Trophy, UserPlus, X,
 } from 'lucide-react';
-import sheet1Url from 'container:///mnt/data/src/assets/725bb0bd767d8cc8-monsters_sheet1_cutout.png';
-import sheet2Url from 'container:///mnt/data/src/assets/c388e1ab23924420-monsters_sheet2_cutout.png';
-import sheet3Url from 'container:///mnt/data/src/assets/fd49ecec12868558-monsters_sheet3_cutout.png';
-import sheet4Url from 'container:///mnt/data/src/assets/08e40b85e139f512-monsters_sheet4_cutout.png';
-import evoSheet1Url from 'container:///mnt/data/src/assets/5b50237f897535c4-evo_sheet1_cutout.png';
-import evoSheet2Url from 'container:///mnt/data/src/assets/4c8a9f2da4163c5a-evo_sheet2_cutout.png';
-import evoSheet3Url from 'container:///mnt/data/src/assets/4767f8b450e23a6e-evo_sheet3_cutout.png';
-import evoSheet4Url from 'container:///mnt/data/src/assets/7b56ace8e7ba25b0-evo_sheet4_cutout.png';
-import evoSheet5Url from 'container:///mnt/data/src/assets/bb9aab32f69563bc-evo_sheet5_cutout.png';
-import legendarySheet1Url from 'container:///mnt/data/src/assets/052f98452441d937-legendary_sheet1_cutout.png';
-import legendarySheet2Url from 'container:///mnt/data/src/assets/17452799cfa12f00-legendary_sheet2_cutout.png';
+import sheet1Url from './725bb0bd767d8cc8-monsters_sheet1_cutout.png';
+import sheet2Url from './c388e1ab23924420-monsters_sheet2_cutout.png';
+import sheet3Url from './fd49ecec12868558-monsters_sheet3_cutout.png';
+import sheet4Url from './08e40b85e139f512-monsters_sheet4_cutout.png';
+import evoSheet1Url from './5b50237f897535c4-evo_sheet1_cutout.png';
+import evoSheet2Url from './4c8a9f2da4163c5a-evo_sheet2_cutout.png';
+import evoSheet3Url from './4767f8b450e23a6e-evo_sheet3_cutout.png';
+import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
+import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
+import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
+import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and

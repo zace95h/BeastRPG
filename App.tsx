@@ -383,6 +383,8 @@ const BUILDINGS: Building[] = [
   { x: 71, y: 31, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
   { x: 82, y: 42, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
   { x: 86, y: 8, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
+  { x: 83, y: 51, w: 6, h: 6, label: 'GYM 2', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
+  { x: 89, y: 39, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
 ];
 const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
 const SIGNS: Record<string, string> = {
@@ -394,6 +396,7 @@ const SIGNS: Record<string, string> = {
   '67,27': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
   '80,14': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
   '72,46': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
+  '80,46': 'Emberfall Basin — the southeast Cinder Hills. Gym Leader Pyra waits in the red-roofed gym south; her team is level 24-28. Heal center east. Tougher wild monsters roam here!',
   '50,46': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
 };
 const LAMPS = [[9, 46], [17, 46], [24, 46], [34, 46], [34, 21], [61, 21], [70, 27], [79, 14], [70, 46], [90, 17], [12, 30], [67, 33]] as const;
@@ -418,13 +421,14 @@ const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === spec
 function zoneAt(x: number, y: number): string {
   if (x >= 80 && y < 30) return 'Summit Gym Grounds';
   if (x >= 60 && y < 36) return 'Pebblebrook Village';
+  if (x >= 80 && y >= 36) return 'Emberfall Basin';
   if (x >= 56 && y >= 36) return 'Cinder Hills';
   if (x >= 28 && y < 36) return 'Mirror Lake';
   if (x < 28 && y < 36) return 'Whisperwood Forest';
   if (x >= 24 && y >= 36) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
-const ALL_ZONES = ['Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds'];
+const ALL_ZONES = ['Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
 const ZONE_FLAG: Record<string, string> = {
   'Bramblevale Town': 'visited_town',
   'Sunpetal Route': 'visited_route',
@@ -433,6 +437,7 @@ const ZONE_FLAG: Record<string, string> = {
   'Pebblebrook Village': 'visited_village',
   'Cinder Hills': 'visited_hills',
   'Summit Gym Grounds': 'visited_gymgrounds',
+  'Emberfall Basin': 'visited_basin',
 };
 const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
   'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon'], min: 3, max: 5 },
@@ -442,6 +447,7 @@ const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> =
   'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix'], min: 10, max: 13 },
   'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool'], min: 12, max: 16 },
   'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn'], min: 15, max: 19 },
+  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw'], min: 18, max: 23 },
 };
 /* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
    One weighted roll per grass encounter, partitioned by stage so the
@@ -463,6 +469,7 @@ const STAGE2_POOLS: Record<string, string[]> = {
   'Pebblebrook Village': ['voltiram', 'rosalume', 'granipaw', 'lagoonaga', 'cosmihoot'],
   'Cinder Hills': ['erupticlaw', 'granipaw', 'solmane', 'aegihorn', 'pyrovix', 'voltiram'],
   'Summit Gym Grounds': ['prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'pyrovix'],
+  'Emberfall Basin': ['erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw'],
 };
 const FINAL_POOLS: Record<string, string[]> = {
   'Whisperwood Forest': ['sylvatitan'],
@@ -470,12 +477,14 @@ const FINAL_POOLS: Record<string, string[]> = {
   'Pebblebrook Village': ['aegislume'],
   'Cinder Hills': ['infernovix'],
   'Summit Gym Grounds': ['infernovix', 'sylvatitan'],
+  'Emberfall Basin': ['infernovix'],
 };
 const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 75, stage2: 50, final: 25 };
 /* Legendary encounters are unchanged from before this weighting. */
 const LEGENDARY_RATES: Record<string, number> = {
   'Mirror Lake': 0.01,
   'Cinder Hills': 0.01,
+  'Emberfall Basin': 0.01,
 };
 /* Eligible stages for an area with their 75/50/25 weights; ineligible
    stages are omitted so the rest renormalize proportionally. */
@@ -507,6 +516,7 @@ const STAGE2_LEVELS: Record<string, [number, number]> = {
   'Pebblebrook Village': [20, 25],
   'Cinder Hills': [22, 28],
   'Summit Gym Grounds': [24, 30],
+  'Emberfall Basin': [26, 32],
 };
 const FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
@@ -515,6 +525,7 @@ const FINAL_LEVELS: Record<string, [number, number]> = {
   'Pebblebrook Village': [34, 38],
   'Cinder Hills': [34, 39],
   'Summit Gym Grounds': [36, 42],
+  'Emberfall Basin': [38, 44],
 };
 const EVO_LEVEL_OF: Record<string, number> = {};
 for (const evo of Object.values(EVOLUTIONS)) EVO_LEVEL_OF[evo.to] = evo.level;
@@ -634,7 +645,7 @@ function buildMap(): string[][] {
       const zone = zoneAt(x, y);
       const roll = hash(x, y, 11);
       if (zone === 'Whisperwood Forest') { if (roll < 0.34) set(x, y, 'T'); }
-      else if (zone === 'Cinder Hills' || zone === 'Summit Gym Grounds') {
+      else if (zone === 'Cinder Hills' || zone === 'Summit Gym Grounds' || zone === 'Emberfall Basin') {
         if (roll < 0.09) set(x, y, 'R');
         else if (roll < 0.115) set(x, y, 'M');
         else if (roll < 0.135) set(x, y, 'T');
@@ -652,7 +663,7 @@ function buildMap(): string[][] {
   /* keep a clear 3x3 clearing around every legendary shrine */
   for (const shrine of SHRINES) {
     const base = zoneAt(shrine.x, shrine.y) === 'Whisperwood Forest' ? 'f'
-      : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' ? 'r' : '.';
+      : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' || zoneAt(shrine.x, shrine.y) === 'Emberfall Basin' ? 'r' : '.';
     for (let j = Math.floor(shrine.y) - 1; j <= Math.floor(shrine.y) + 1; j++) {
       for (let i = Math.floor(shrine.x) - 1; i <= Math.floor(shrine.x) + 1; i++) {
         if (['T', 'R', 'M', ',', '#'].includes(g[j]?.[i])) set(i, j, base);
@@ -697,6 +708,8 @@ const NPCS: Npc[] = [
   { id: 'boulder', name: 'Trainer Boulder', x: 78.5, y: 46.5, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
   { id: 'miner', name: 'Miner Gus', x: 86.5, y: 49.5, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
   { id: 'vega', name: 'Trainer Vega', x: 84.5, y: 15.5, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Only trainers who beat me may knock on Captain Marisol\'s door. Prove yourself!'] },
+  { id: 'ashka', name: 'Trainer Ashka', x: 81.5, y: 44.5, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra only faces trainers who can stand the heat — like me!'] },
+  { id: 'brannock', name: 'Trainer Brannock', x: 92.5, y: 47.5, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
   { id: 'liora', name: 'Elder Liora', x: 70.5, y: 33.5, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
 ];
 const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
@@ -705,9 +718,12 @@ const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLi
   sable: { team: [['noctivane', 10], ['petalume', 11]], reward: 300, winLine: 'Sable: "The shadows approve of you. Pebblebrook lies across the lake bridge."' },
   marina: { team: [['caphopper', 12], ['lagoonix', 13]], reward: 380, winLine: 'Marina: "Splendid! Cross the bridge to Pebblebrook, then brave the Cinder Hills or the gym road."' },
   boulder: { team: [['aegihorn', 15], ['erupticlaw', 16]], reward: 520, winLine: 'Boulder: "Rock solid! The east cliff road climbs straight to the Summit Gym Grounds."' },
+  ashka: { team: [['pyrovix', 22], ['erupticlaw', 24]], reward: 900, winLine: 'Ashka: "Scorching! Pyra\'s gym is just south — heal east first, her ace is level 28."' },
+  brannock: { team: [['aegihorn', 23], ['solmane', 25]], reward: 1000, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
   vega: { team: [['prismastag', 17], ['umbrivane', 18]], reward: 650, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
 };
 const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
+const GYM2_TEAM: [string, number][] = [['erupticlaw', 24], ['solmane', 26], ['infernovix', 28]];
 
 type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;
@@ -2197,6 +2213,10 @@ export default function App() {
     startBattle('trainer', t.team.map(([s, l]) => makeMonster(s, l)), npc.name,
       `${npc.name} sent out ${SPECIES[t.team[0][0]].name}!`, npc.id);
   }
+  function startGym2() {
+    startBattle('gym', GYM2_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Pyra',
+      `Pyra: "The basin forged my team in fire. Show me yours can take the heat!" She sent out ${SPECIES[GYM2_TEAM[0][0]].name}!`, 'gym2');
+  }
   function startGym() {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
@@ -2223,7 +2243,11 @@ export default function App() {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} coins!`);
     }
-    if (b.kind === 'gym') {
+    if (b.kind === 'gym' && b.trainerId === 'gym2') {
+      setMoney((m) => m + 1200);
+      setFlags((f) => ({ ...f, badge2: true }));
+      logs.push('You won 1200 coins and the Emberfall Badge!');
+    } else if (b.kind === 'gym') {
       setMoney((m) => m + 600);
       setBadge(true);
       logs.push('You won 600 coins and the Sunpetal Badge!');
@@ -2539,6 +2563,8 @@ export default function App() {
       setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });
     } else if (b.kind === 'legendary' && b.result === 'caught') {
       showNotice('Legendary caught! Its shrine has gone dormant.');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — two badges down, champion. The basin bows to you!' });
     } else if (b.kind === 'gym' && b.result === 'won') {
       setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Sunpetal Badge is yours. Bramblevale is proud of you, champion!' });
     } else if (b.kind === 'trainer' && b.trainerId && b.result === 'won') {
@@ -2569,6 +2595,13 @@ export default function App() {
         name: 'Summit Gym',
         text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
         actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
+      });
+    } else if (kind === 'gym2') {
+      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back for more heat, champion? That Emberfall Badge suits you.' });
+      else setDialogue({
+        name: 'Emberfall Gym',
+        text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
+        actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
       });
     } else if (kind === 'house') {
       setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
@@ -2603,7 +2636,7 @@ export default function App() {
       const d = doorFront(b);
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
         run: () => triggerDoor(b.kind),
       });
     }
@@ -2641,6 +2674,7 @@ export default function App() {
   function dialogueAction() {
     if (!dialogue?.actionId) return;
     if (dialogue.actionId === 'gym') startGym();
+    else if (dialogue.actionId === 'gym2') startGym2();
     else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
     else if (dialogue.actionId.startsWith('trainer:')) {
       const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
@@ -3350,7 +3384,7 @@ export default function App() {
         ctx.arc(doorCx, FL.y - doorH + doorW / 2, doorW / 2 + 6, Math.PI, 0);
         ctx.lineTo(doorCx + doorW / 2 + 6, FL.y);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : '#7a5fa8';
+        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : b.kind === 'gym2' ? '#c93a12' : '#7a5fa8';
         ctx.beginPath();
         ctx.moveTo(doorCx - doorW / 2, FL.y);
         ctx.lineTo(doorCx - doorW / 2, FL.y - doorH + doorW / 2);
@@ -3421,7 +3455,7 @@ export default function App() {
         ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(ridgeL.x, ridgeL.y); ctx.lineTo(ridgeR.x, ridgeR.y); ctx.stroke();
         /* chimney */
-        if (b.kind === 'lab' || b.kind === 'gym') {
+        if (b.kind === 'lab' || b.kind === 'gym' || b.kind === 'gym2') {
           const chx = ridgeR.x - TILE * 0.9;
           ctx.fillStyle = '#b08968';
           ctx.fillRect(chx, ridgeR.y - TILE * 0.42, TILE * 0.3, TILE * 0.48);
@@ -4297,6 +4331,7 @@ export default function App() {
     { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
     { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
     { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
+    { label: 'Win the Emberfall Badge', progress: flags.badge2 ? 'Two badges!' : 'Emberfall Basin, far southeast · Pyra Lv24-28', done: !!flags.badge2 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -4335,9 +4370,10 @@ export default function App() {
     { id: 'evo5', name: 'Evolution Expert', desc: 'Evolve 5 monsters', icon: '🌟', current: counters.evolutions, target: 5, coins: 0, gems: 15 },
     { id: 'trainer1', name: 'Trainer Tamer', desc: 'Beat 1 route trainer', icon: '⚔️', current: trainersBeaten, target: 1, coins: 400, gems: 0 },
     { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
-    { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 6 route trainers', icon: '🏅', current: trainersBeaten, target: 6, coins: 0, gems: 20 },
+    { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 8 route trainers', icon: '🏅', current: trainersBeaten, target: 8, coins: 0, gems: 20 },
     { id: 'badge', name: 'Sunpetal Champion', desc: 'Win the Sunpetal Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
-    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 7 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 7, coins: 0, gems: 15 },
+    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
+    { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
     { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
     { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
     { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
@@ -4686,7 +4722,7 @@ export default function App() {
                   <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
                   <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
                   <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
-                  <li>Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast!</li>
+                  <li>Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
                   <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 75 (~50%), Stage 2 50 (~33%), Final form 25 (~17%) where each stage is eligible.</li>
@@ -6244,7 +6280,7 @@ export default function App() {
                     <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Vale Ball.</li>
                     <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
                     <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Vale XP Candy, Level-Up Bonbons, XP Incense, and the Vale Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
-                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast, past the lake or up the east cliff road — Captain Marisol's team is levels 16–19.</li>
+                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast — Captain Marisol Lv16–19. Then Emberfall Gym far southeast in Emberfall Basin — Pyra Lv24–28, with its own heal center.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 75 (~50%), Stage 2 / evolved 50 (~33%), Final form 25 (~17%) — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>

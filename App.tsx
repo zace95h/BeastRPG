@@ -1174,6 +1174,8 @@ export default function App() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [badge, setBadge] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [nearbyTrainerId, setNearbyTrainerId] = useState<string | null>(null);
+  const nearbyTrainerRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
@@ -2443,15 +2445,12 @@ export default function App() {
             return;
           }
         }
-        if (now > trainerCooldownRef.current) {
-          const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
-            && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.1);
-          if (trainer) {
-            trainerCooldownRef.current = now + 9000;
-            talkToNpc(trainer);
-            return;
-          }
-        }
+        /* Nearby trainer: show a non-blocking battle prompt only.
+           Movement stays free, walking away dismisses it. */
+        const trainer = NPCS.find((n) => n.kind === 'trainer' && !stateRef.current.flags[`trainer_${n.id}`]
+          && Math.hypot(n.x - pos.x, n.y - pos.y) < 2.6);
+        const tid = trainer ? trainer.id : null;
+        if (tid !== nearbyTrainerRef.current) { nearbyTrainerRef.current = tid; setNearbyTrainerId(tid); }
       }
 
       /* wanderers */
@@ -4638,6 +4637,21 @@ export default function App() {
                 {notice}
               </p>
             )}
+
+            {/* nearby trainer prompt (non-blocking) */}
+            {nearbyTrainerId && !dialogue && !panel && !storeOpen && !shrinePopup && (() => {
+              const npc = NPCS.find((n) => n.id === nearbyTrainerId);
+              if (!npc || flags[`trainer_${npc.id}`]) return null;
+              return (
+                <div className="anim-pop absolute inset-x-0 bottom-[11rem] z-30 mx-auto w-max max-w-[92vw] sm:bottom-48">
+                  <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
+                    onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
+                    <Swords size={18} /> Battle {npc.name}
+                  </button>
+                  <p className="mt-1 text-center text-xs font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">or just walk away</p>
+                </div>
+              );
+            })()}
 
             {/* dialogue */}
             {dialogue && (

@@ -1209,7 +1209,7 @@ function HpBar({ mon, showNumbers, dark, boss }: { mon: Monster; showNumbers?: b
     <div className="flex items-center gap-2">
       <span className={`text-[10px] font-black ${dark ? 'text-white/70' : 'text-[var(--muted)]'}`}>{boss ? 'BOSS' : 'HP'}</span>
       <div className={`${boss ? 'h-4 border-2 border-[#ffd54d] shadow-[0_0_10px_rgba(255,213,77,.7)]' : 'h-3 border border-black/50'} flex-1 overflow-hidden rounded-full bg-black/40`}>
-        <div className="hp-fill h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(180deg, #ffffff88, transparent 45%), linear-gradient(180deg, ${color}, ${color}cc)` }} />
+        <div className="hp-fill h-full rounded-full" style={{ width: `${pct}%`, transition: 'width .6s ease', background: `linear-gradient(180deg, #ffffff88, transparent 45%), linear-gradient(180deg, ${color}, ${color}cc)` }} />
       </div>
       {showNumbers && <span className="text-xs font-black tabular-nums">{Math.max(0, mon.hp)}/{maxHp(mon)}</span>}
     </div>
@@ -1274,7 +1274,7 @@ function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monste
   /* Swift Charm stages raise evasion, so foe accuracy drops. */
   if (Math.random() * 100 > move.acc * (1 - 0.12 * boosts.spd)) {
     logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
-    return { party, activeIndex, logs, lost: false };
+    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
   }
   const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
   target.hp = Math.max(0, target.hp - dmg);
@@ -1284,11 +1284,11 @@ function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monste
   if (target.hp <= 0) {
     logs.push(`${speciesOf(target).name} fainted!`);
     const next = party.findIndex((m) => m.hp > 0);
-    if (next === -1) return { party, activeIndex, logs, lost: true };
+    if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
-    return { party, activeIndex: next, logs, lost: false };
+    return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
   }
-  return { party, activeIndex, logs, lost: false };
+  return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
 }
 
 /* ---------------- app ---------------- */
@@ -1364,6 +1364,24 @@ export default function App() {
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
   const [hitSide, setHitSide] = useState<'player' | 'enemy' | null>(null);
+  const [dmgPop, setDmgPop] = useState<{ side: 'player' | 'enemy'; dmg: number; crit: boolean; eff: number; key: number } | null>(null);
+  const showDmgPop = (side: 'player' | 'enemy', hit: { dmg: number; crit: boolean; eff: number }, delay = 220) => {
+    setTimeout(() => {
+      setDmgPop({ side, ...hit, key: Date.now() });
+      setTimeout(() => setDmgPop(null), 1100);
+    }, delay);
+  };
+  /* Battle animations: type burst on the target, screen shake on crits
+     and super-effective hits, MISS pop on a whiff. */
+  const [battleFx, setBattleFx] = useState<{ side: 'player' | 'enemy'; type: string; crit: boolean; miss?: boolean; key: number } | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const playFx = (side: 'player' | 'enemy', type: string, crit: boolean, eff: number, delay = 200, miss = false) => {
+    setTimeout(() => {
+      setBattleFx({ side, type, crit, miss, key: Date.now() + Math.random() });
+      if (crit || eff > 1) setShakeKey(Date.now());
+      setTimeout(() => setBattleFx(null), 750);
+    }, delay);
+  };
   const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | null>(null);
   const [dex, setDex] = useState<DexState>({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] });
   const [dexShinyIds, setDexShinyIds] = useState<string[]>([]);
@@ -2310,14 +2328,18 @@ export default function App() {
     setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), 420); }, 200);
     if (Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
       logs.push('But it missed!');
+      playFx('enemy', move.type, false, 1, 200, true);
       const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
       newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
       if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
       if (r.lost) { phase = 'done'; result = 'lost'; }
+      if (r.hit) { showDmgPop('player', r.hit, 950); playFx('player', r.hit.type, r.hit.crit, r.hit.eff, 950); }
       enemyLungeSoon();
     } else {
       const { dmg, eff, crit } = damageCalc(activeMon, foe, move, 1 + 0.3 * battle.boosts.atk);
       foe.hp = Math.max(0, foe.hp - dmg);
+      showDmgPop('enemy', { dmg, crit, eff });
+      playFx('enemy', move.type, crit, eff);
       if (crit) logs.push('A critical hit!');
       if (eff > 1) logs.push("It's super effective!");
       if (eff < 1) logs.push("It's not very effective...");
@@ -2355,6 +2377,7 @@ export default function App() {
         newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
         if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
         if (r.lost) { phase = 'done'; result = 'lost'; }
+        if (r.hit) { showDmgPop('player', r.hit, 950); playFx('player', r.hit.type, r.hit.crit, r.hit.eff, 950); }
         enemyLungeSoon();
       }
     }
@@ -4844,7 +4867,16 @@ export default function App() {
 
         {/* ---------- battle scene ---------- */}
         {battle && enemy && activeMon && (
-          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden">
+          <div key={shakeKey} className="battle-scene anim-pop absolute inset-0 overflow-hidden" style={shakeKey ? { animation: 'bv-shake .45s ease' } : undefined}>
+            <style>{`
+              @keyframes bv-shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
+              @keyframes bv-burst { 0%{transform:translate(-50%,-50%) scale(.25);opacity:.95} 100%{transform:translate(-50%,-50%) scale(1.5);opacity:0} }
+              @keyframes bv-rise { 0%{transform:translate(-50%,0) scale(.6);opacity:0} 25%{opacity:1} 100%{transform:translate(-50%,-90px) scale(1.25);opacity:0} }
+              @keyframes bv-flash { 0%{opacity:.75} 100%{opacity:0} }
+              @keyframes bv-enter-l { 0%{transform:translateX(-46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
+              @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
+              @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
+            `}</style>
             <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%]" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
               <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
               <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
@@ -4900,7 +4932,8 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}>
+            <div key={enemy.uid} className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+              style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
                 <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
@@ -4911,10 +4944,30 @@ export default function App() {
               {enemy.shiny && enemy.hp > 0 && (
                 <ShinySparkles burst={battle.phase === 'done' && battle.result === 'caught'} />
               )}
+              {battleFx?.side === 'enemy' && (battleFx.miss ? (
+                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
+              ) : (
+                <>
+                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
+                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
+                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
+                  </div>
+                </>
+              ))}
+              {dmgPop?.side === 'enemy' && (
+                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
+                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : dmgPop.eff > 1 ? '#ff8a5c' : '#fff' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
+                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
+                  {dmgPop.eff < 1 && <p className="text-xs font-black text-white/80 drop-shadow">not very effective</p>}
+                </div>
+              )}
             </div>
 
             {/* player monster */}
-            <div className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}>
+            <div key={activeMon.uid} className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+              style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {/* DEMO cosmetic: equipped battle aura */}
               {equippedAura && activeMon.hp > 0 && (
@@ -4924,8 +4977,26 @@ export default function App() {
               <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
                 className="anim-bob relative h-48 w-48 sm:h-80 sm:w-80" />
               {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
+              {battleFx?.side === 'player' && (battleFx.miss ? (
+                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
+              ) : (
+                <>
+                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
+                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
+                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
+                  </div>
+                </>
+              ))}
+              {dmgPop?.side === 'player' && (
+                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
+                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : '#ff6a4d' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
+                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
+                </div>
+              )}
             </div>
-            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4">
+            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
                 <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
@@ -4954,7 +5025,10 @@ export default function App() {
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
                 <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
-                  style={i === 0 && enemy.shiny
+                  style={line.includes('critical') ? { color: '#ffd54d' }
+                    : line.includes('super effective') ? { color: '#ffb199' }
+                    : line.includes('fainted') ? { color: '#a5f29b' }
+                    : i === 0 && enemy.shiny
                     ? { color: '#ffd54d' }
                     : i === 0 && battle.rarity && battle.rarity !== 'base'
                       ? { color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d' }
@@ -4999,7 +5073,7 @@ export default function App() {
                         onClick={() => playerAttack(moveId)}>
                         <span className="min-w-0">
                           <span className="wrap-anywhere block leading-tight">{mv.name}</span>
-                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}</span>
+                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}{(() => { const e = effectiveness(mv.type, speciesOf(enemy).type) * (speciesOf(enemy).type2 ? effectiveness(mv.type, speciesOf(enemy).type2!) : 1); return e > 1 ? ' · 🔥 Super effective!' : e < 1 ? ' · weak vs foe' : ''; })()}</span>
                         </span>
                         <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-black">PP {ppLeft}/{ppMax(moveId)}</span>
                       </button>

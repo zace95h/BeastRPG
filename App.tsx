@@ -3780,8 +3780,8 @@ export default function App() {
         const torso = add(new THREE.CylinderGeometry(0.24, 0.3, 0.58, 14), body, 0, 0.78, 0);
         torso.scale.z = 0.82;
         add(new THREE.CylinderGeometry(0.305, 0.315, 0.09, 14), '#2e2a33', 0, 0.52, 0).scale.z = 0.82;
-        add(new THREE.BoxGeometry(0.07, 0.5, 0.03), '#ffffff', 0, 0.8, 0.235, 0.6);
-        add(new THREE.BoxGeometry(0.34, 0.09, 0.03), '#ffffff', 0, 0.94, 0.225, 0.6);
+        add(new THREE.BoxGeometry(0.035, 0.5, 0.03), '#ffffff', 0, 0.8, 0.235, 0.6);
+        add(new THREE.BoxGeometry(0.13, 0.05, 0.03), '#ffffff', -0.13, 0.92, 0.225, 0.6);
         const collar = add(new THREE.TorusGeometry(0.15, 0.055, 8, 16), cap, 0, 1.08, 0);
         collar.rotation.x = Math.PI / 2;
         /* arms: sleeve, cuff, hand; pivoted at shoulder */
@@ -3818,7 +3818,7 @@ export default function App() {
         const mouth = add(new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI), '#9a4a3a', 0, 1.3, 0.255, 0.6);
         mouth.rotation.z = Math.PI;
         /* hair at sides and back, under the cap */
-        add(new THREE.SphereGeometry(0.285, 16, 12, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.4), hair, 0, 1.4, -0.015, 0.9);
+        add(new THREE.SphereGeometry(0.285, 16, 12, Math.PI, Math.PI, Math.PI * 0.4, Math.PI * 0.42), hair, 0, 1.4, -0.015, 0.9);
         if (variant % 4 === 3) add(new THREE.SphereGeometry(0.13, 12, 10), hair, 0, 1.62, -0.24, 0.9);
         /* cap: dome, button, curved brim, front badge */
         if (variant % 5 !== 4) {
@@ -3842,7 +3842,7 @@ export default function App() {
         if (g.userData.arms) { g.userData.arms[0].rotation.x = a; g.userData.arms[1].rotation.x = -a; }
         if (g.userData.legs) { g.userData.legs[0].rotation.x = -a * 0.9; g.userData.legs[1].rotation.x = a * 0.9; }
       };
-      const player = makePerson('#e4572e', '#1668b8', 0); player.scale.setScalar(1.3); scene.add(player);
+      const player = makePerson('#e4572e', '#1668b8', 0); player.scale.setScalar(1.16); scene.add(player);
 
       /* companion monster: detailed flame fox */
       const comp = new THREE.Group();
@@ -5898,7 +5898,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · chars1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · chars2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

@@ -3,7 +3,7 @@ import { Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { formatLastPlayed, legendaryCaughtCount, profileDisplayName } from './game-systems';
 import { Heart, Minus } from 'lucide-react';
 import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
-import { LEGENDARY_RATES, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
+import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
@@ -628,7 +628,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
-  const { lead, knob, toast, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate } = ctx;
+  const { lead, knob, toast, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
   return (
     <>
         {!battle && (
@@ -748,6 +748,9 @@ export function Hud(ctx: Record<string, any>) {
                         {o.done
                           ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
                           : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
+                        <button type="button" aria-label={pinnedQuest === o.label ? 'Unpin quest' : 'Pin quest to HUD'} aria-pressed={pinnedQuest === o.label}
+                          onClick={() => setPinnedQuest(pinnedQuest === o.label ? null : o.label)}
+                          className={`shrink-0 rounded px-1 text-[12px] leading-none ${pinnedQuest === o.label ? 'text-[#ffd54d]' : 'text-white/40'}`}>📌</button>
                         <span className="min-w-0">
                           <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
                           <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
@@ -831,6 +834,17 @@ export function Hud(ctx: Record<string, any>) {
               </aside>
             )}
 
+            {!questOpen && pinnedQuest && (() => { const o = objectives.find((q: any) => q.label === pinnedQuest); if (!o || o.done) return null; return (
+              <div className="mmo-panel absolute left-2 top-[12.4rem] z-20 max-w-[13.75rem] px-3 py-2 sm:left-auto sm:right-3 sm:top-[11.5rem]">
+                <p className="text-[13px] font-bold leading-tight">📌 {o.label}</p>
+                <p className="text-[11px] font-black text-[#7ec8f7]">{o.progress}</p>
+              </div> ); })()}
+            {mapMarker && (
+              <button type="button" onClick={() => setMapMarker(null)} aria-label="Clear map marker"
+                className="mmo-panel absolute bottom-40 left-2 z-20 px-3 py-1.5 text-[12px] font-black text-[#ffd54d] sm:bottom-36">
+                📍 Following marker · tap to clear
+              </button>
+            )}
             {/* location toast */}
             {toast && (
               <div className="anim-toast pointer-events-none absolute inset-x-0 top-[25%] z-30 px-3 text-center" aria-live="polite">
@@ -1555,7 +1569,10 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker } = ctx;
+  const [dexQuery, setDexQuery] = useState('');
+  const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
+  const [dexType, setDexType] = useState('all');
   return (
     <>
         {panel && (
@@ -1852,7 +1869,12 @@ export function Panels(ctx: Record<string, any>) {
                 {panel === 'map' && (
                   <>
                     <div className="mt-3 overflow-hidden rounded-2xl border-2 border-white/40">
-                      <canvas ref={bigmapRef} width={768} height={512} className="block h-auto w-full" aria-label="World map" />
+                      <canvas ref={bigmapRef} width={768} height={512} className="block h-auto w-full cursor-pointer" aria-label="World map. Tap to place a marker"
+                        onClick={(e) => { const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect(); setMapMarker({ x: Math.max(1, Math.min(MAP_W - 1, ((e.clientX - r.left) / r.width) * MAP_W)), y: Math.max(1, Math.min(MAP_H - 1, ((e.clientY - r.top) / r.height) * MAP_H)) }); }} />
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-white/85">📍 Tap anywhere on the map to place a marker. A gold dotted trail will guide you there in the world and on the minimap. It clears itself when you arrive.</p>
+                      {mapMarker && <button type="button" className="btn btn-soft !min-h-[38px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
                     </div>
                     <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
@@ -1861,6 +1883,8 @@ export function Panels(ctx: Record<string, any>) {
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#3d7a34]" />Dark green — tall grass encounters</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#4aa8d9]" />Mirror Lake & river — cross by bridge</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#e63b2e]" />You are the red dot</li>
+                      <li><span className="mr-1 font-black text-[#ffd54d]">+ ♥</span> Heal · <span className="font-black text-[#7ec8f7]">S</span> Shop · <span className="font-black text-[#b9c6ff]">G</span> Gym</li>
+                      <li><span className="mr-1">📍</span> Your marker, with gold trail</li>
                       <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — 8 legendary shrines ({SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 discovered)</li>
                     </ul>
                     <div className="mt-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
@@ -1889,11 +1913,33 @@ export function Panels(ctx: Record<string, any>) {
                       Seen {dex.seen.length}/{Object.keys(SPECIES).length} · Caught {dex.caught.length} · Evolved into {dex.evolved.length}
                       {' '}· <span className="text-[#ffd54d]">✨ Shiny seen {dex.shinySeen.length} · Shiny caught {dex.shinyCaught.length}</span>
                     </p>
+                    <div className="mt-3 grid gap-2">
+                      <input value={dexQuery} onChange={(e) => setDexQuery(e.target.value)} placeholder="🔍 Search by name…"
+                        aria-label="Search Monster Dex by name"
+                        className="w-full rounded-xl border border-white/25 bg-black/35 px-3 py-2.5 font-bold text-white placeholder:text-white/45" />
+                      <div className="flex flex-wrap gap-1.5">
+                        {(['all', 'caught', 'seen', 'unseen', 'shiny'] as const).map((f) => (
+                          <button key={f} type="button" aria-pressed={dexFilter === f} onClick={() => setDexFilter(f)}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] font-black capitalize ${dexFilter === f ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]' : 'border-white/25 bg-white/10 text-white/75'}`}>{f}</button>
+                        ))}
+                        <select value={dexType} onChange={(e) => setDexType(e.target.value)} aria-label="Filter by type"
+                          className="rounded-full border border-white/25 bg-black/40 px-3 py-1.5 text-[12px] font-black text-white">
+                          <option value="all">All types</option>
+                          {[...new Set(Object.values(SPECIES).flatMap((s) => [s.type, s.type2].filter(Boolean)))].sort().map((t) => <option key={t as string} value={t as string}>{t as string}</option>)}
+                        </select>
+                      </div>
+                    </div>
                     {([
                       ['', Object.values(SPECIES).filter((s) => !s.legendary)],
                       [`★ Legendaries (${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught)`,
                         Object.values(SPECIES).filter((s) => s.legendary)],
-                    ] as [string, Species[]][]).map(([sectionTitle, list]) => (
+                    ] as [string, Species[]][])
+                      .map(([sectionTitle, list]) => [sectionTitle, list.filter((s) =>
+                        (!dexQuery.trim() || (dex.seen.includes(s.id) && s.name.toLowerCase().includes(dexQuery.trim().toLowerCase()))) &&
+                        (dexType === 'all' || s.type === dexType || s.type2 === dexType) &&
+                        (dexFilter === 'all' || (dexFilter === 'caught' && dex.caught.includes(s.id)) || (dexFilter === 'seen' && dex.seen.includes(s.id) && !dex.caught.includes(s.id)) || (dexFilter === 'unseen' && !dex.seen.includes(s.id)) || (dexFilter === 'shiny' && dex.shinySeen.includes(s.id))))] as [string, Species[]])
+                      .filter(([, list]) => list.length > 0)
+                      .map(([sectionTitle, list]) => (
                       <div key={sectionTitle || 'main'}>
                         {sectionTitle && (
                           <h3 className="font-display mt-5 text-lg font-extrabold text-[#ffd54d]">{sectionTitle}</h3>
@@ -2013,6 +2059,7 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
                     <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the party screen, sort by level in one tap, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
+                    <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
                     <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
                     <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>

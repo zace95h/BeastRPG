@@ -752,6 +752,11 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const trailMat = new THREE.MeshStandardMaterial({ color: '#ffd54d', emissive: '#ffd54d', emissiveIntensity: 1.4, transparent: true, opacity: 0.95 });
       const trailSparks = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), trailMat); m.visible = false; scene.add(m); return m; });
 
+      const guideMat = new THREE.MeshStandardMaterial({ color: '#ffd54d', emissive: '#ff9d00', emissiveIntensity: 1.6, transparent: true, opacity: 0.95 });
+      const guideDots = Array.from({ length: 30 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), guideMat); m.visible = false; scene.add(m); return m; });
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 7, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: '#ffd54d', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+      beacon.visible = false; scene.add(beacon);
       const npcMeshes = NPCS.map((n: any, i: number) => {
         const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], ['#3a3238', '#e8b13d', '#2e8b7a', '#c9577b'][i % 4], i + 1);
         const marker = new THREE.Group();
@@ -824,6 +829,20 @@ export function use3DRenderer(ctx: Record<string, any>) {
           const sc = Math.max(0.25, 1 - i * 0.06) * (0.75 + 0.35 * Math.abs(Math.sin(now / 260 + i * 1.7)));
           m.scale.set(sc, sc * 1.7, sc);
         });
+        const marker = stateRef.current.mapMarker;
+        if (marker) {
+          const dx = marker.x - p.x; const dy = marker.y - p.y; const dist = Math.hypot(dx, dy);
+          beacon.visible = dist > 1.2;
+          beacon.position.set(marker.x, 3.5 + Math.sin(now / 400) * 0.25, marker.y);
+          guideDots.forEach((m: any, i: number) => {
+            const step = 1.4 + i * 1.5;
+            m.visible = dist > 1.2 && step < dist;
+            if (!m.visible) return;
+            const flow = ((now / 450 + i * 0.55) % 1);
+            m.position.set(p.x + (dx / dist) * step, 0.32 + Math.sin(now / 260 + i * 0.9) * 0.1, p.y + (dy / dist) * step);
+            const sc = 0.75 + flow * 0.7; m.scale.set(sc, sc * 0.55, sc);
+          });
+        } else { beacon.visible = false; guideDots.forEach((m: any) => { m.visible = false; }); }
         wanderersRef.current.forEach((w: any, i: number) => {
           const m = wanderMeshes[i]; if (!m) return;
           m.position.set(w.x, w.moving ? Math.abs(Math.sin(now / 140 + i)) * 0.04 : 0, w.y);
@@ -894,7 +913,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
 /* ---------- canvas world hook (2D loop: movement, encounters, drawing, minimap) ---------- */
 export function useCanvasWorld(ctx: Record<string, any>) {
-  const { battle, bigmapRef, camYawRef, canvasRef, clockAccRef, clockMinRef, companionPosRef, cosmeticsEquipped, currentEvo, currentEvoKey, dialogue, faceRef, findInteractable, flags, interact, joyRef, keysRef, lastTileRef, markVisited, minimapBaseRef, minimapRef, nearbyTrainerRef, panel, party, posRef, promptKeyRef, roamerHiddenRef, roamerPresenceRef, setClock, setLocation, setNearbyTrainerId, setPrompt, showToast, shrinePopup, startEncounter, startWild, started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef } = ctx;
+  const { battle, bigmapRef, camYawRef, canvasRef, clockAccRef, clockMinRef, companionPosRef, cosmeticsEquipped, currentEvo, currentEvoKey, dialogue, faceRef, findInteractable, flags, interact, joyRef, keysRef, lastTileRef, markVisited, minimapBaseRef, minimapRef, nearbyTrainerRef, panel, party, posRef, promptKeyRef, roamerHiddenRef, roamerPresenceRef, setClock, setLocation, setNearbyTrainerId, setPrompt, showToast, shrinePopup, startEncounter, startWild, started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef, setMapMarker } = ctx;
   useEffect(() => {
     if (!started || battle) return;
     const canvas = canvasRef.current;
@@ -2193,6 +2212,24 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,40,60,.20)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 
+      const marker2d = stateRef.current.mapMarker;
+      if (marker2d) {
+        const mdx = marker2d.x - pos.x; const mdy = marker2d.y - pos.y; const mdist = Math.hypot(mdx, mdy);
+        if (mdist <= 1.2) { if (setMapMarker) setMapMarker(null); }
+        else {
+          for (let step = 1.4; step < Math.min(mdist, 46); step += 1.5) {
+            const gx = sx(pos.x + (mdx / mdist) * step); const gy = sy(pos.y + (mdy / mdist) * step);
+            const pulse = 0.7 + 0.3 * Math.sin(t * 6 - step * 0.8);
+            ctx.fillStyle = 'rgba(255,213,77,.95)'; ctx.strokeStyle = 'rgba(90,60,0,.8)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.ellipse(gx, gy, TILE * 0.16 * pulse, TILE * 0.09 * pulse, 0, 0, 7); ctx.fill(); ctx.stroke();
+          }
+          const bx = sx(marker2d.x); const by = sy(marker2d.y);
+          if (bx > -40 && bx < W + 40 && by > -80 && by < H + 40) {
+            ctx.font = `${Math.round(TILE * 0.85)}px sans-serif`; ctx.textAlign = 'center';
+            ctx.fillText('📍', bx, by - TILE * 0.4 + Math.sin(t * 4) * 4);
+          }
+        }
+      }
       drawMinimap(minimapRef.current, pos);
     };
     raf = requestAnimationFrame(frame);
@@ -2272,6 +2309,25 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    if (labels) {
+      ctx.font = `900 ${Math.max(10, W / 52)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const b of BUILDINGS) {
+        const glyph = b.kind === 'heal' ? '♥' : b.kind === 'shop' ? 'S' : b.kind.startsWith('gym') ? 'G' : '';
+        if (!glyph) continue;
+        const gx = (b.x + b.w / 2) * cw; const gy = (b.y + b.h / 2) * ch;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,20,.8)'; ctx.strokeText(glyph, gx, gy);
+        ctx.fillStyle = b.kind === 'heal' ? '#ffb3ab' : b.kind === 'shop' ? '#a8dcf7' : '#dbe4ff'; ctx.fillText(glyph, gx, gy);
+      }
+    }
+    const mm = stateRef.current.mapMarker;
+    if (mm) {
+      ctx.save();
+      ctx.strokeStyle = '#ffd54d'; ctx.lineWidth = labels ? 3.5 : 2.2; ctx.setLineDash([labels ? 9 : 5, labels ? 7 : 4]);
+      ctx.beginPath(); ctx.moveTo(pos.x * cw, pos.y * ch); ctx.lineTo(mm.x * cw, mm.y * ch); ctx.stroke();
+      ctx.restore();
+      ctx.font = `${labels ? 22 : 13}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('📍', mm.x * cw, mm.y * ch + 2);
+    }
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(pos.x * cw, pos.y * ch, labels ? 7 : 4.6, 0, 7); ctx.fill();
     ctx.fillStyle = '#e63b2e';
@@ -2279,5 +2335,5 @@ export function useCanvasWorld(ctx: Record<string, any>) {
   }
   useEffect(() => {
     if (panel === 'map') drawMinimap(bigmapRef.current, posRef.current, true);
-  }, [panel]);
+  }, [panel, stateRef.current.mapMarker]);
 }

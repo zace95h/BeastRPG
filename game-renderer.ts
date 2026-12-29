@@ -53,10 +53,11 @@ export function use3DRenderer(ctx: Record<string, any>) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const ultraTier = (navigator.hardwareConcurrency || 4) >= 8 && ((navigator as any).deviceMemory || 8) >= 8;
-      const pixelCap = ultraTier ? 3 : 2.5; const pixelFloor = ultraTier ? 2 : 1.25;
+      const pixelCap = ultraTier ? 2.5 : 2.25; const pixelFloor = ultraTier ? 1.75 : 1.25;
       let pixelScale = Math.min(pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      glCanvas.addEventListener('webglcontextlost', (e: any) => { e.preventDefault(); pixelScale = 1.25; renderer.setPixelRatio(pixelScale); }, { once: true });
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#87ceeb');
       scene.fog = new THREE.Fog('#a8dcf7', 42, 105);
@@ -74,7 +75,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const hemi = new THREE.HemisphereLight('#d8f0ff', '#4a7a3d', 1.18); scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff0c8', 2.3);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(ultraTier ? 4096 : 3072, ultraTier ? 4096 : 3072);
+      sun.shadow.mapSize.set(ultraTier ? 3072 : 2048, ultraTier ? 3072 : 2048);
       sun.shadow.camera.left = -36; sun.shadow.camera.right = 36;
       sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
       sun.shadow.camera.far = 160; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;

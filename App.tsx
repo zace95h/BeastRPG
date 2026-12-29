@@ -16,36 +16,6 @@ import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
 import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
 import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
 import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
-import wave2Sheet1Url from './wave2_sheet1_cutout.png';
-import wave2Sheet2Url from './wave2_sheet2_cutout.png';
-import wave2Sheet3Url from './wave2_sheet3_cutout.png';
-import wave2Sheet4Url from './wave2_sheet4_cutout.png';
-import batch2Sheet1Url from './batch2_sheet1_cutout.png';
-import batch2Sheet2Url from './batch2_sheet2_cutout.png';
-import batch2Sheet3Url from './batch2_sheet3_cutout.png';
-import batch2Sheet4Url from './batch2_sheet4_cutout.png';
-import batch3Sheet1Url from './batch3_sheet1_cutout.png';
-import batch3Sheet2Url from './batch3_sheet2_cutout.png';
-import batch3Sheet3Url from './batch3_sheet3_cutout.png';
-import batch3Sheet4Url from './batch3_sheet4_cutout.png';
-import batch4Sheet1Url from './batch4_sheet1_cutout.png';
-import batch4Sheet2Url from './batch4_sheet2_cutout.png';
-import batch4Sheet3Url from './batch4_sheet3_cutout.png';
-import batch4Sheet4Url from './batch4_sheet4_cutout.png';
-import batch5Sheet1Url from './batch5_sheet1_cutout.png';
-import batch5Sheet2Url from './batch5_sheet2_cutout.png';
-import batch5Sheet3Url from './batch5_sheet3_cutout.png';
-import batch5Sheet4Url from './batch5_sheet4_cutout.png';
-import batch6Sheet1Url from './batch6_sheet1_cutout.png';
-import batch6Sheet2Url from './batch6_sheet2_cutout.png';
-import batch6Sheet3Url from './batch6_sheet3_cutout.png';
-import batch6Sheet4Url from './batch6_sheet4_cutout.png';
-import batch7Sheet1Url from './batch7_sheet1_cutout.png';
-import finalSheet1Url from './final_sheet1_cutout.png';
-import finalSheet2Url from './final_sheet2_cutout.png';
-import terrain1Url from './terrain1.png';
-import terrain2Url from './terrain2.png';
-import terrain3Url from './terrain3.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -59,30 +29,9 @@ const SHEETS = [
   sheet1Url, sheet2Url, sheet3Url, sheet4Url,
   evoSheet1Url, evoSheet2Url, evoSheet3Url, evoSheet4Url, evoSheet5Url,
   legendarySheet1Url, legendarySheet2Url,
-  wave2Sheet1Url, wave2Sheet2Url, wave2Sheet3Url, wave2Sheet4Url, /* sheets 11-14: wave 2 */
-  batch2Sheet1Url, batch2Sheet2Url, batch2Sheet3Url, batch2Sheet4Url, /* sheets 15-18: batch 2 */
-  batch3Sheet1Url, batch3Sheet2Url, batch3Sheet3Url, batch3Sheet4Url, /* sheets 19-22: batch 3 */
-  batch4Sheet1Url, batch4Sheet2Url, batch4Sheet3Url, batch4Sheet4Url, /* sheets 23-26: batch 4 */
-  batch5Sheet1Url, batch5Sheet2Url, batch5Sheet3Url, batch5Sheet4Url, /* sheets 27-30: batch 5 */
-  batch6Sheet1Url, batch6Sheet2Url, batch6Sheet3Url, batch6Sheet4Url, /* sheets 31-34: batch 6 */
-  batch7Sheet1Url, /* sheet 35: batch 7, monster 100 */
-  finalSheet1Url, finalSheet2Url, /* sheets 36-37: final forms */
 ];
-const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
-/* painted terrain textures: 3 sheets, each a 2x2 of ground textures */
-const TERRAIN_URLS = [terrain1Url, terrain2Url, terrain3Url];
-const TERRAIN_IMGS: (HTMLImageElement | null)[] = TERRAIN_URLS.map(() => null);
-/* tile char -> [sheet, col, row] */
-const TILE_TEXTURE: Record<string, [number, number, number]> = {
-  '.': [0, 0, 0], 'f': [0, 1, 0], ',': [0, 0, 1], 'F': [0, 1, 1],
-  '=': [1, 0, 0], 'P': [2, 1, 1], 'r': [1, 1, 0], 'R': [1, 1, 0], 'M': [1, 1, 0], 's': [1, 0, 1], 'd': [1, 0, 1], 'n': [1, 1, 1],
-  'W': [2, 0, 0], 'l': [2, 1, 0], 'c': [2, 0, 1], 'B': [2, 1, 1],
-};
+const SPRITE_IMGS: (HTMLImageElement | null)[] = [null, null, null, null, null, null, null, null, null, null, null];
 function preloadSprites(onReady?: () => void) {
-  TERRAIN_URLS.forEach((url, i) => {
-    if (TERRAIN_IMGS[i]) return;
-    const img = new Image(); img.src = url; TERRAIN_IMGS[i] = img;
-  });
   SHEETS.forEach((url, i) => {
     if (!url) return;
     if (SPRITE_IMGS[i]) { if (SPRITE_IMGS[i]!.complete && onReady) onReady(); return; }
@@ -224,122 +173,6 @@ const SPECIES: Record<string, Species> = {
   sakuriel: { id: 'sakuriel', name: 'Sakuriel', type: 'Leaf', type2: 'Life', desc: 'A blossom life guardian deer; wherever its hooves touch, the forest flowers out of season.', hp: 124, atk: 116, def: 114, spd: 112, moves: ['petaldance', 'spore'], body: '#f7e8ef', accent: '#c9577b', belly: '#ffffff', feature: 'horns', sheet: 10, col: 1, row: 0, stage: 1, scale: 1.5, evoMove: 'bloomrequiem', legendary: true },
   pyrovex: { id: 'pyrovex', name: 'Pyrovex', type: 'Ember', type2: 'Stone', desc: 'A magma phoenix dragon nesting in the volcanic corner of the hills, reborn in every eruption.', hp: 120, atk: 130, def: 108, spd: 116, moves: ['magmabite', 'flamefang'], body: '#d93a1a', accent: '#5c0f08', belly: '#ffd9c2', feature: 'wings', sheet: 10, col: 0, row: 1, stage: 1, scale: 1.55, evoMove: 'magmaeruption', legendary: true },
   chronowl: { id: 'chronowl', name: 'Chronowl', type: 'Time', type2: 'Shade', desc: 'A timekeeper clockwork owl that winds the hours of the valley and hoots a minute before it happens.', hp: 118, atk: 120, def: 116, spd: 108, moves: ['hootgust', 'moonbeam'], body: '#2e4a7a', accent: '#8a6a1d', belly: '#e8dcc4', feature: 'wings', sheet: 10, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'chronostrike', legendary: true },
-  /* ---- wave 2: drawn-sprite species (sheet 99 = procedural sprite) ---- */
-  bramblekit: { id: 'bramblekit', name: 'Bramblekit', type: 'Leaf', desc: 'A thorn-pelted kitten that naps inside bramble bushes and wakes up covered in berries.', hp: 50, atk: 58, def: 50, spd: 60, moves: ['thorn', 'quickjab'], body: '#7ab648', accent: '#3d6b2a', belly: '#f2f7d8', feature: 'ears', sheet: 11, col: 0, row: 0 },
-  thornmane: { id: 'thornmane', name: 'Thornmane', type: 'Leaf', type2: 'Stone', desc: 'Its mane is a living hedge; birds nest in it and pay rent in shiny pebbles.', hp: 72, atk: 82, def: 78, spd: 66, moves: ['thorn', 'rockroll'], body: '#5c9440', accent: '#2f5220', belly: '#eef7cf', feature: 'spikes', sheet: 11, col: 1, row: 0, stage: 2, scale: 1.22 },
-  puddleimp: { id: 'puddleimp', name: 'Puddleimp', type: 'Splash', type2: 'Shade', desc: 'A giggling puddle sprite that only appears in other monsters reflections.', hp: 48, atk: 60, def: 46, spd: 64, moves: ['mudsplash', 'shade'], body: '#4a7ab8', accent: '#24365e', belly: '#cde6f7', feature: 'antenna', sheet: 13, col: 0, row: 0 },
-  mirephantasm: { id: 'mirephantasm', name: 'Mirephantasm', type: 'Splash', type2: 'Shade', desc: 'A misty marsh phantom whose lantern eyes guide lost trainers home, mostly.', hp: 70, atk: 86, def: 68, spd: 78, moves: ['tide', 'umbral'], body: '#35507e', accent: '#16233e', belly: '#a8c8e8', feature: 'wings', sheet: 13, col: 1, row: 0, stage: 2, scale: 1.22 },
-  embermole: { id: 'embermole', name: 'Embermole', type: 'Ember', type2: 'Stone', desc: 'It digs tunnels so warm that Cinder Hills farmers plant potatoes in them.', hp: 58, atk: 60, def: 62, spd: 36, moves: ['magmabite', 'pebble'], body: '#a85a38', accent: '#5e2c14', belly: '#f7ddc4', feature: 'spikes', sheet: 14, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.96, h: 1 } },
-  calderamole: { id: 'calderamole', name: 'Calderamole', type: 'Ember', type2: 'Stone', desc: 'A walking caldera; its back vents sigh steam when it dreams of deep earth.', hp: 84, atk: 84, def: 88, spd: 44, moves: ['lavaclaw', 'basaltbash'], body: '#8a3d22', accent: '#421a0c', belly: '#ffd9b8', feature: 'spikes', sheet: 14, col: 1, row: 0, stage: 2, scale: 1.26 },
-  gustrel2: { id: 'gustrel2', name: 'Zephyrel', type: 'Gale', desc: 'A ribbon-tailed wind ferret that races falling leaves and always wins.', hp: 46, atk: 56, def: 44, spd: 72, moves: ['reeddart', 'quickjab'], body: '#bfe8dd', accent: '#2e8b7a', belly: '#ffffff', feature: 'longears', sheet: 12, col: 0, row: 0 },
-  cycloferret: { id: 'cycloferret', name: 'Cycloferret', type: 'Gale', type2: 'Spark', desc: 'It sleeps curled inside a personal dust devil that never quite touches the ground.', hp: 66, atk: 80, def: 62, spd: 96, moves: ['cyclone', 'voltbite'], body: '#8fd8c8', accent: '#1c6b5a', belly: '#f2fffb', feature: 'longears', sheet: 12, col: 1, row: 0, stage: 2, scale: 1.2 },
-  frosthare: { id: 'frosthare', name: 'Frosthare', type: 'Frost', desc: 'A snow hare whose ears frost over with patterns that predict tomorrow weather.', hp: 48, atk: 58, def: 46, spd: 70, moves: ['frost', 'quickjab'], body: '#e8f4fb', accent: '#6aa8cf', belly: '#ffffff', feature: 'longears', sheet: 14, col: 0, row: 1 },
-  blizzabbit: { id: 'blizzabbit', name: 'Blizzabbit', type: 'Frost', type2: 'Gale', desc: 'Every hop kicks up a miniature blizzard; summit hikers follow its tracks downhill.', hp: 68, atk: 82, def: 64, spd: 94, moves: ['icicle', 'cyclone'], body: '#cde9f7', accent: '#3d7ab8', belly: '#ffffff', feature: 'longears', sheet: 14, col: 1, row: 1, stage: 2, scale: 1.2 },
-  voltmole2: { id: 'voltmole2', name: 'Sparkit', type: 'Spark', desc: 'A static-charged kitten that sneezes tiny lightning and apologizes with purrs.', hp: 46, atk: 62, def: 44, spd: 68, moves: ['zap', 'quickjab'], body: '#f7d154', accent: '#b87a14', belly: '#fff6d8', feature: 'ears', sheet: 11, col: 0, row: 1 },
-  ampercat: { id: 'ampercat', name: 'Ampercat', type: 'Spark', type2: 'Shade', desc: 'Its fur stands in a permanent mohawk of crackling blue arcs.', hp: 66, atk: 88, def: 62, spd: 90, moves: ['voltbite', 'umbral'], body: '#e8b83d', accent: '#3b4a7a', belly: '#fff3c4', feature: 'ears', sheet: 11, col: 1, row: 1, stage: 2, scale: 1.2 },
-  coralpup: { id: 'coralpup', name: 'Coralpup', type: 'Splash', type2: 'Leaf', desc: 'A reef puppy that grows a new coral spot for every friend it makes.', hp: 54, atk: 56, def: 58, spd: 48, moves: ['coral', 'bubble'], body: '#f79b8a', accent: '#c94f3d', belly: '#ffe9e0', feature: 'fins', sheet: 13, col: 0, row: 1 },
-  reefhound: { id: 'reefhound', name: 'Reefhound', type: 'Splash', type2: 'Leaf', desc: 'A loyal reef guardian whose coral antlers bloom when the tide comes in.', hp: 78, atk: 80, def: 82, spd: 62, moves: ['coral', 'tide'], body: '#e87a5e', accent: '#8a2f22', belly: '#fff0e6', feature: 'horns', sheet: 13, col: 1, row: 1, stage: 2, scale: 1.24 },
-  duskmoth2: { id: 'duskmoth2', name: 'Velvetine', type: 'Shade', type2: 'Gale', desc: 'A velvet dusk moth that drinks moonlight and dusts the forest silver.', hp: 48, atk: 60, def: 46, spd: 62, moves: ['moonbeam', 'gust'], body: '#8a6ab8', accent: '#45306e', belly: '#e6dcf7', feature: 'wings', sheet: 12, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.89, h: 1 } },
-  umbramoth: { id: 'umbramoth', name: 'Umbramoth', type: 'Shade', type2: 'Gale', desc: 'Its wingbeats hush every sound in the Whisperwood for exactly one heartbeat.', hp: 68, atk: 86, def: 64, spd: 84, moves: ['umbral', 'cyclone'], body: '#5e4396', accent: '#241640', belly: '#cbbde8', feature: 'wings', sheet: 12, col: 1, row: 1, stage: 2, scale: 1.22 },
-  /* ---- batch 2 of the 100: sheets 15-18 ---- */
-  acornimp: { id: 'acornimp', name: 'Acornimp', type: 'Leaf', desc: 'A cheeky acorn-capped imp that buries shiny things and forgets where, growing whole orchards by accident.', hp: 48, atk: 56, def: 48, spd: 62, moves: ['vine', 'quickjab'], body: '#b5763a', accent: '#5e3a16', belly: '#f2ddba', feature: 'ears', sheet: 15, col: 0, row: 0 },
-  oakwarden: { id: 'oakwarden', name: 'Oakwarden', type: 'Leaf', type2: 'Stone', desc: 'An ancient oak guardian; Whisperwood paths politely rearrange themselves around its roots.', hp: 78, atk: 80, def: 86, spd: 48, moves: ['fernlash', 'rockroll'], body: '#7a5230', accent: '#3d5a22', belly: '#c9a876', feature: 'horns', sheet: 15, col: 1, row: 0, stage: 2, scale: 1.24 },
-  dewdrop: { id: 'dewdrop', name: 'Dewdrop', type: 'Splash', desc: 'A single living dewdrop that carries its leaf umbrella everywhere, just in case it rains upward.', hp: 46, atk: 54, def: 44, spd: 58, moves: ['bubble', 'quickjab'], body: '#6ab8e8', accent: '#2e6b9a', belly: '#e2f4fd', feature: 'antenna', sheet: 15, col: 0, row: 1 },
-  dewserpent: { id: 'dewserpent', name: 'Dewserpent', type: 'Splash', type2: 'Gale', desc: 'It swims through morning mist over Mirror Lake, leaving rainbows in its wake.', hp: 68, atk: 84, def: 62, spd: 88, moves: ['tide', 'cyclone'], body: '#4a9ad8', accent: '#1c4a7a', belly: '#eaf7ff', feature: 'fins', sheet: 15, col: 1, row: 1, stage: 2, scale: 1.22 },
-  cinderpup: { id: 'cinderpup', name: 'Cinderpup', type: 'Ember', desc: 'A soot-grey puppy whose ember spots glow brighter when it is happy, which is always.', hp: 50, atk: 60, def: 46, spd: 64, moves: ['ember', 'quickjab'], body: '#5a5a62', accent: '#2c2c32', belly: '#d8d2cc', feature: 'ears', sheet: 16, col: 0, row: 0 },
-  ashhound: { id: 'ashhound', name: 'Ashhound', type: 'Ember', type2: 'Shade', desc: 'Its mane is soft living flame; Cinder Hills shepherds light their lanterns from it at dusk.', hp: 72, atk: 88, def: 64, spd: 82, moves: ['flamefang', 'shade'], body: '#6e6a72', accent: '#33262a', belly: '#e8e0d8', feature: 'ears', sheet: 16, col: 1, row: 0, stage: 2, scale: 1.22 },
-  gustfinch: { id: 'gustfinch', name: 'Gustfinch', type: 'Gale', desc: 'A mint finch that rides Sunpetal breezes backwards just to show off.', hp: 44, atk: 54, def: 42, spd: 76, moves: ['gust', 'quickjab'], body: '#b8e8d8', accent: '#2e8b7a', belly: '#ffffff', feature: 'wings', sheet: 16, col: 0, row: 1 },
-  stormpetrel: { id: 'stormpetrel', name: 'Stormpetrel', type: 'Gale', type2: 'Spark', desc: 'Sailors on Mirror Lake follow it home; lightning politely steps aside for its wings.', hp: 66, atk: 84, def: 60, spd: 98, moves: ['cyclone', 'zap'], body: '#1c7a8b', accent: '#0c3a4a', belly: '#eafbfb', feature: 'wings', sheet: 16, col: 1, row: 1, stage: 2, scale: 1.2 },
-  pebbletoad: { id: 'pebbletoad', name: 'Pebbletoad', type: 'Stone', desc: 'A round stone toad that sits so still, other monsters use it as a stepping stone.', hp: 56, atk: 54, def: 64, spd: 34, moves: ['pebble', 'tackle'], body: '#a89a8a', accent: '#5e5244', belly: '#e8e0d2', feature: 'spikes', sheet: 17, col: 0, row: 0 },
-  boulderback: { id: 'boulderback', name: 'Boulderback', type: 'Stone', type2: 'Leaf', desc: 'A boulder-shelled toad with a pine tree on its back; birds hold meetings in its branches.', hp: 86, atk: 78, def: 94, spd: 38, moves: ['rockroll', 'vine'], body: '#8a8a92', accent: '#44484e', belly: '#e2e0d2', feature: 'spikes', sheet: 17, col: 1, row: 0, stage: 2, scale: 1.26 },
-  glowworm: { id: 'glowworm', name: 'Glowworm', type: 'Spark', desc: 'Its lantern tail glows warm gold; lost trainers in Whisperwood follow it like a streetlamp.', hp: 46, atk: 56, def: 44, spd: 50, moves: ['zap', 'tackle'], body: '#f2d88a', accent: '#b8862e', belly: '#fff6da', feature: 'antenna', sheet: 17, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.88, h: 1 } },
-  lumenmoth: { id: 'lumenmoth', name: 'Lumenmoth', type: 'Spark', type2: 'Gale', desc: 'Its wings hold captured lamplight; whole villages gather when it crosses the moon.', hp: 64, atk: 84, def: 58, spd: 86, moves: ['zap', 'gust'], body: '#f7ead0', accent: '#c9922e', belly: '#ffffff', feature: 'wings', sheet: 17, col: 1, row: 1, stage: 2, scale: 1.2, crop: { x: 0.07, y: 0, w: 0.93, h: 1 } },
-  shadepup: { id: 'shadepup', name: 'Shadepup', type: 'Shade', desc: 'A shadow puppy with smoke ears; it fetches things you lost in the dark and some you did not.', hp: 48, atk: 62, def: 44, spd: 68, moves: ['shade', 'quickjab'], body: '#3a2e4e', accent: '#17102a', belly: '#8a7ab8', feature: 'ears', sheet: 18, col: 0, row: 0 },
-  nightfang: { id: 'nightfang', name: 'Nightfang', type: 'Shade', desc: 'The crescent on its brow waxes and wanes with the real moon; on new moons it is nearly invisible.', hp: 70, atk: 90, def: 62, spd: 92, moves: ['umbral', 'quickjab'], body: '#2e2444', accent: '#0e0a1e', belly: '#7a68a8', feature: 'ears', sheet: 18, col: 1, row: 0, stage: 2, scale: 1.22 },
-  snowcub: { id: 'snowcub', name: 'Snowcub', type: 'Frost', desc: 'A polar cub whose ice paws leave tiny frozen pawprints that sparkle until noon.', hp: 54, atk: 58, def: 52, spd: 48, moves: ['frost', 'tackle'], body: '#f2f7fb', accent: '#8ab8d8', belly: '#ffffff', feature: 'ears', sheet: 18, col: 0, row: 1 },
-  glacierbear: { id: 'glacierbear', name: 'Glacierbear', type: 'Frost', type2: 'Stone', desc: 'Glacier crystals grow from its shoulders; summit climbers navigate by their blue shine.', hp: 84, atk: 86, def: 84, spd: 52, moves: ['icicle', 'rockroll'], body: '#eaf4fb', accent: '#5e94c4', belly: '#ffffff', feature: 'spikes', sheet: 18, col: 1, row: 1, stage: 2, scale: 1.26 },
-  /* ---- batch 3 of the 100: sheets 19-22 ---- */
-  brinecrab: { id: 'brinecrab', name: 'Brinecrab', type: 'Splash', type2: 'Stone', desc: 'A teal crab with one oversized claw it uses as a door, a shield and occasionally a hat.', hp: 52, atk: 58, def: 62, spd: 40, moves: ['bubble', 'pebble'], body: '#3aa8a0', accent: '#1c5a56', belly: '#d8f2ee', feature: 'antenna', sheet: 19, col: 0, row: 0 },
-  tideclaws: { id: 'tideclaws', name: 'Tideclaws', type: 'Splash', type2: 'Stone', desc: 'Its pearl claws open and close with the tide; Mirror Lake fishers set their watches by it.', hp: 76, atk: 86, def: 84, spd: 48, moves: ['tide', 'rockroll'], body: '#1c8b9a', accent: '#0c4452', belly: '#e2f7f5', feature: 'antenna', sheet: 19, col: 1, row: 0, stage: 2, scale: 1.24 },
-  pollenbee: { id: 'pollenbee', name: 'Pollenbee', type: 'Leaf', type2: 'Gale', desc: 'A chubby bee so dusted in pollen that Sunpetal flowers lean toward it as it passes.', hp: 46, atk: 56, def: 44, spd: 66, moves: ['spore', 'gust'], body: '#f2c94c', accent: '#6b4e12', belly: '#fff3cf', feature: 'wings', sheet: 19, col: 0, row: 1 },
-  queenbloom: { id: 'queenbloom', name: 'Queenbloom', type: 'Leaf', type2: 'Gale', desc: 'The bee queen of Sunpetal; her petal gown blooms a different flower every morning.', hp: 68, atk: 86, def: 62, spd: 80, moves: ['petaldance', 'cyclone'], body: '#f7d774', accent: '#8a6214', belly: '#fff8e2', feature: 'wings', sheet: 19, col: 1, row: 1, stage: 2, scale: 1.2 },
-  embernewt: { id: 'embernewt', name: 'Embernewt', type: 'Ember', desc: 'A bright orange newt whose ember gills flare when it sneezes, which is often and adorable.', hp: 48, atk: 60, def: 46, spd: 58, moves: ['ember', 'quickjab'], body: '#f2792e', accent: '#9a3d0c', belly: '#ffe3c4', feature: 'fins', sheet: 20, col: 0, row: 0 },
-  magmasalamander: { id: 'magmasalamander', name: 'Magmasalamander', type: 'Ember', type2: 'Splash', desc: 'It bathes in Emberfall hot springs and steams for an hour afterwards, very pleased with itself.', hp: 78, atk: 88, def: 74, spd: 52, moves: ['magmabite', 'tide'], body: '#4a3226', accent: '#1e120c', belly: '#f2a65a', feature: 'spikes', sheet: 20, col: 1, row: 0, stage: 2, scale: 1.24 },
-  voltmouse: { id: 'voltmouse', name: 'Voltmouse', type: 'Spark', desc: 'A yellow mouse with a plug tail; it naps in Bramblevale lamp posts and the street lights flicker in its dreams.', hp: 44, atk: 58, def: 42, spd: 78, moves: ['zap', 'quickjab'], body: '#ffd83d', accent: '#8a6a0c', belly: '#fff6cf', feature: 'ears', sheet: 20, col: 0, row: 1 },
-  thunderrat: { id: 'thunderrat', name: 'Thunderrat', type: 'Spark', desc: 'Storm-grey and crackling; thunder over Pebblebrook is just Thunderrat shaking off rain.', hp: 66, atk: 88, def: 58, spd: 98, moves: ['voltbite', 'quickjab'], body: '#7a8aa0', accent: '#2e3a4e', belly: '#e2ecf7', feature: 'ears', sheet: 20, col: 1, row: 1, stage: 2, scale: 1.2 },
-  mossdeer: { id: 'mossdeer', name: 'Mossdeer', type: 'Leaf', desc: 'A gentle deer with moss patches; clover grows wherever it sleeps in Whisperwood.', hp: 52, atk: 56, def: 52, spd: 62, moves: ['vine', 'tackle'], body: '#c9a876', accent: '#5e7a3a', belly: '#f7efdd', feature: 'horns', sheet: 21, col: 0, row: 0 },
-  elderstag: { id: 'elderstag', name: 'Elderstag', type: 'Leaf', desc: 'Its flowering antlers hold a whole spring; Whisperwood holds a festival when they first bloom.', hp: 78, atk: 86, def: 74, spd: 72, moves: ['fernlash', 'thorn'], body: '#b89a72', accent: '#4e6b2e', belly: '#fbf3e2', feature: 'horns', sheet: 21, col: 1, row: 0, stage: 2, scale: 1.24 },
-  duskbat: { id: 'duskbat', name: 'Duskbat', type: 'Shade', type2: 'Gale', desc: 'A round sleepy bat that wakes at dusk, yawns for a full minute, then hunts moonbeams.', hp: 46, atk: 58, def: 44, spd: 70, moves: ['shade', 'gust'], body: '#9a86c9', accent: '#4a3870', belly: '#e6dcf7', feature: 'wings', sheet: 21, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.99, h: 1 } },
-  echovampire: { id: 'echovampire', name: 'Echovampire', type: 'Shade', type2: 'Gale', desc: 'Its echo maps the whole Whisperwood; it always knows which trainers are lost and pretends not to.', hp: 68, atk: 88, def: 60, spd: 94, moves: ['umbral', 'cyclone'], body: '#4a2e7a', accent: '#1e1238', belly: '#b8a3dd', feature: 'wings', sheet: 21, col: 1, row: 1, stage: 2, scale: 1.22, crop: { x: 0, y: 0.08, w: 1, h: 0.92 } },
-  frostfox: { id: 'frostfox', name: 'Frostfox', type: 'Frost', desc: 'A white arctic fox whose tail is so fluffy, Snowcub use it as a pillow.', hp: 48, atk: 60, def: 46, spd: 72, moves: ['frost', 'quickjab'], body: '#eef6fb', accent: '#7ab8dd', belly: '#ffffff', feature: 'ears', sheet: 22, col: 0, row: 0 },
-  aurorafox: { id: 'aurorafox', name: 'Aurorafox', type: 'Frost', desc: 'Aurora ribbons stream from its tail; summit watchers say it paints the sky on clear nights.', hp: 70, atk: 88, def: 62, spd: 94, moves: ['icicle', 'glintshard'], body: '#e8f4fb', accent: '#2e8b9a', belly: '#ffffff', feature: 'ears', sheet: 22, col: 1, row: 0, stage: 2, scale: 1.22 },
-  dunepup: { id: 'dunepup', name: 'Dunepup', type: 'Stone', type2: 'Gale', desc: 'A sandy puppy with enormous ears that hear rain coming three hills away.', hp: 50, atk: 58, def: 48, spd: 64, moves: ['pebble', 'gust'], body: '#e8c48a', accent: '#9a743e', belly: '#fbf0da', feature: 'longears', sheet: 22, col: 0, row: 1 },
-  dunewyrm: { id: 'dunewyrm', name: 'Dunewyrm', type: 'Stone', type2: 'Gale', desc: 'A friendly sand wyrm that swims through Cinder Hills dunes and surfaces to say hello.', hp: 78, atk: 88, def: 76, spd: 68, moves: ['rockroll', 'cyclone'], body: '#dcae72', accent: '#8a5f2e', belly: '#f7ead2', feature: 'fins', sheet: 22, col: 1, row: 1, stage: 2, scale: 1.24 },
-  /* ---- batch 4 of the 100: sheets 23-26 ---- */
-  bubblefrog: { id: 'bubblefrog', name: 'Bubblefrog', type: 'Splash', desc: 'A round frog that blows one perfect bubble every morning and guards it all day.', hp: 50, atk: 56, def: 48, spd: 54, moves: ['bubble', 'tackle'], body: '#6ac94c', accent: '#35702a', belly: '#eaf7cf', feature: 'antenna', sheet: 23, col: 0, row: 0 },
-  foamprince: { id: 'foamprince', name: 'Foamprince', type: 'Splash', desc: 'The pearl-crowned prince of Mirror Lake; frogs bow, mostly because he asks so politely.', hp: 72, atk: 84, def: 68, spd: 66, moves: ['tide', 'bubble'], body: '#57b83e', accent: '#2c5e22', belly: '#f2f9d8', feature: 'antenna', sheet: 23, col: 1, row: 0, stage: 2, scale: 1.22 },
-  thornmouse: { id: 'thornmouse', name: 'Thornmouse', type: 'Leaf', type2: 'Stone', desc: 'A tiny mouse with thorn spikes; Whisperwood cats have learned to admire it from a distance.', hp: 46, atk: 60, def: 52, spd: 64, moves: ['thorn', 'quickjab'], body: '#b8835a', accent: '#5e4026', belly: '#f2e2cc', feature: 'spikes', sheet: 23, col: 0, row: 1 },
-  briarhog: { id: 'briarhog', name: 'Briarhog', type: 'Leaf', type2: 'Stone', desc: 'Its flowering briar coat blooms white in spring; bees queue politely for a turn.', hp: 76, atk: 84, def: 86, spd: 50, moves: ['thorn', 'rockroll'], body: '#8a6a4a', accent: '#45301c', belly: '#efe0c9', feature: 'spikes', sheet: 23, col: 1, row: 1, stage: 2, scale: 1.22 },
-  sparkfin: { id: 'sparkfin', name: 'Sparkfin', type: 'Spark', type2: 'Splash', desc: 'A floating electric fish that hums near lamp posts and glows when it laughs.', hp: 46, atk: 62, def: 44, spd: 72, moves: ['zap', 'bubble'], body: '#3aa8e8', accent: '#f2d83d', belly: '#dff4fd', feature: 'fins', sheet: 24, col: 0, row: 0 },
-  galvashark: { id: 'galvashark', name: 'Galvashark', type: 'Spark', type2: 'Splash', desc: 'Lightning swims in its wake; Mirror Lake storms start when it grins.', hp: 72, atk: 92, def: 62, spd: 90, moves: ['voltbite', 'tide'], body: '#1c7ad8', accent: '#f2d83d', belly: '#eaf7ff', feature: 'fins', sheet: 24, col: 1, row: 0, stage: 2, scale: 1.22 },
-  cindercat: { id: 'cindercat', name: 'Cindercat', type: 'Ember', type2: 'Shade', desc: 'A black kitten with ember paw prints that fade by morning, so nobody can prove where it went.', hp: 48, atk: 62, def: 46, spd: 70, moves: ['ember', 'shade'], body: '#2e2626', accent: '#f2792e', belly: '#6e5a52', feature: 'ears', sheet: 24, col: 0, row: 1 },
-  pyropanther: { id: 'pyropanther', name: 'Pyropanther', type: 'Ember', type2: 'Shade', desc: 'Its mane is living fire that never burns the forest; Emberfall nights glow where it patrols.', hp: 74, atk: 92, def: 66, spd: 88, moves: ['flamefang', 'umbral'], body: '#33262a', accent: '#f25a1a', belly: '#8a6a5e', feature: 'ears', sheet: 24, col: 1, row: 1, stage: 2, scale: 1.24 },
-  petalfaun: { id: 'petalfaun', name: 'Petalfaun', type: 'Leaf', type2: 'Gale', desc: 'A rose-crowned faun whose hooves tap out little dances on Sunpetal paths.', hp: 48, atk: 56, def: 46, spd: 68, moves: ['spore', 'gust'], body: '#e8c49a', accent: '#c94c3a', belly: '#fbf0dd', feature: 'horns', sheet: 25, col: 0, row: 0 },
-  rosecentaur: { id: 'rosecentaur', name: 'Rosecentaur', type: 'Leaf', type2: 'Gale', desc: 'Where it gallops, roses open out of season and the wind smells of summer.', hp: 72, atk: 86, def: 64, spd: 92, moves: ['petaldance', 'cyclone'], body: '#e0b98a', accent: '#b83a2a', belly: '#fdf3e2', feature: 'horns', sheet: 25, col: 1, row: 0, stage: 2, scale: 1.22 },
-  iciclemole: { id: 'iciclemole', name: 'Iciclemole', type: 'Frost', type2: 'Stone', desc: 'A white mole with icicle claws that digs perfect snow tunnels under the Summit.', hp: 54, atk: 58, def: 60, spd: 40, moves: ['frost', 'pebble'], body: '#f2f7fb', accent: '#6ab8dd', belly: '#ffffff', feature: 'spikes', sheet: 25, col: 0, row: 1 },
-  permafrost: { id: 'permafrost', name: 'Permafrost', type: 'Frost', type2: 'Stone', desc: 'Glacier armor grows over its back each winter and never quite melts by spring.', hp: 86, atk: 84, def: 92, spd: 42, moves: ['icicle', 'basaltbash'], body: '#e2f0f9', accent: '#3d8bc4', belly: '#ffffff', feature: 'spikes', sheet: 25, col: 1, row: 1, stage: 2, scale: 1.26 },
-  gustpup: { id: 'gustpup', name: 'Gustpup', type: 'Gale', desc: 'A cream puppy with swirl ears and a cloud tail; it chases its own breeze in circles.', hp: 48, atk: 58, def: 46, spd: 72, moves: ['gust', 'quickjab'], body: '#f7ecd8', accent: '#8ab8c9', belly: '#ffffff', feature: 'longears', sheet: 26, col: 0, row: 0 },
-  cyclonewolf: { id: 'cyclonewolf', name: 'Cyclonewolf', type: 'Gale', desc: 'A noble wolf wreathed in its own wind; fallen leaves orbit it like a tiny planet ring.', hp: 72, atk: 90, def: 64, spd: 96, moves: ['cyclone', 'quickjab'], body: '#eef4f7', accent: '#5e94b8', belly: '#ffffff', feature: 'ears', sheet: 26, col: 1, row: 0, stage: 2, scale: 1.22 },
-  umbralisk: { id: 'umbralisk', name: 'Umbralisk', type: 'Shade', desc: 'A small violet lizard whose markings glow brighter the darker the Whisperwood gets.', hp: 50, atk: 62, def: 52, spd: 56, moves: ['shade', 'tackle'], body: '#4a2e7a', accent: '#9a5ae8', belly: '#8a6ac9', feature: 'spikes', sheet: 26, col: 0, row: 1 },
-  voidbasilisk: { id: 'voidbasilisk', name: 'Voidbasilisk', type: 'Shade', desc: 'Stars shine inside its frill; staring too long feels like falling upward.', hp: 76, atk: 92, def: 72, spd: 70, moves: ['umbral', 'moonbeam'], body: '#2e1a5e', accent: '#7a3fd1', belly: '#5e4396', feature: 'spikes', sheet: 26, col: 1, row: 1, stage: 2, scale: 1.24 },
-  /* ---- batch 5 of the 100: sheets 27-30 ---- */
-  kelpling: { id: 'kelpling', name: 'Kelpling', type: 'Splash', type2: 'Leaf', desc: 'A kelp-wrapped seahorse sprite that naps in Mirror Lake reeds like a hammock.', hp: 48, atk: 56, def: 50, spd: 58, moves: ['bubble', 'vine'], body: '#4ac9b8', accent: '#2e8b4a', belly: '#e2f7ee', feature: 'fins', sheet: 27, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.95, h: 1 } },
-  kelpleviathan: { id: 'kelpleviathan', name: 'Kelpleviathan', type: 'Splash', type2: 'Leaf', desc: 'Its kelp mane drifts like a forest underwater; small fish hold parades through it.', hp: 78, atk: 88, def: 74, spd: 72, moves: ['tide', 'fernlash'], body: '#2eb8a8', accent: '#1c7a3a', belly: '#eafaf2', feature: 'fins', sheet: 27, col: 1, row: 0, stage: 2, scale: 1.24 },
-  magmoth: { id: 'magmoth', name: 'Magmoth', type: 'Ember', type2: 'Gale', desc: 'A soot moth with lava-lit wings, drawn to Emberfall lanterns and warm pockets.', hp: 46, atk: 62, def: 44, spd: 68, moves: ['ember', 'gust'], body: '#3a3238', accent: '#f2792e', belly: '#6e5a52', feature: 'wings', sheet: 27, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.84, h: 1 } },
-  volcanomoth: { id: 'volcanomoth', name: 'Volcanomoth', type: 'Ember', type2: 'Gale', desc: 'Tiny volcanoes erupt along its wings; the ash it sheds makes Cinder Hills soil rich.', hp: 70, atk: 92, def: 62, spd: 84, moves: ['magmabite', 'cyclone'], body: '#33262a', accent: '#f25a1a', belly: '#8a6a5e', feature: 'wings', sheet: 27, col: 1, row: 1, stage: 2, scale: 1.24 },
-  crystalbat: { id: 'crystalbat', name: 'Crystalbat', type: 'Frost', type2: 'Shade', desc: 'A pale bat with crystal wings that chime softly in Summit caves.', hp: 46, atk: 58, def: 48, spd: 70, moves: ['frost', 'shade'], body: '#a8d8f2', accent: '#5e94c4', belly: '#f2faff', feature: 'wings', sheet: 28, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.99, h: 1 } },
-  prismabat: { id: 'prismabat', name: 'Prismabat', type: 'Frost', type2: 'Shade', desc: 'Sunlight through its prism wings paints rainbows on snow; summit guides follow them home.', hp: 68, atk: 88, def: 64, spd: 92, moves: ['icicle', 'umbral'], body: '#8ab8e8', accent: '#4a6ac9', belly: '#eef6ff', feature: 'wings', sheet: 28, col: 1, row: 0, stage: 2, scale: 1.22 },
-  voltpup: { id: 'voltpup', name: 'Voltpup', type: 'Spark', type2: 'Gale', desc: 'A golden puppy whose paws spark when it runs; Bramblevale children race it for fun.', hp: 48, atk: 60, def: 46, spd: 74, moves: ['zap', 'gust'], body: '#ffd83d', accent: '#d89a1a', belly: '#fff6cf', feature: 'ears', sheet: 28, col: 0, row: 1 },
-  stormhound: { id: 'stormhound', name: 'Stormhound', type: 'Spark', type2: 'Gale', desc: 'Storm clouds trail its mane; it herds thunderheads away from Pebblebrook roofs.', hp: 74, atk: 92, def: 66, spd: 94, moves: ['voltbite', 'cyclone'], body: '#5e7a9a', accent: '#2e445e', belly: '#e8f0f7', feature: 'ears', sheet: 28, col: 1, row: 1, stage: 2, scale: 1.24 },
-  boulderpup: { id: 'boulderpup', name: 'Boulderpup', type: 'Stone', desc: 'A rocky puppy that fetches boulders and drops them at your feet, very proud.', hp: 56, atk: 58, def: 62, spd: 42, moves: ['pebble', 'tackle'], body: '#9a948c', accent: '#5e5850', belly: '#eae6de', feature: 'ears', sheet: 29, col: 0, row: 0 },
-  mountainmastiff: { id: 'mountainmastiff', name: 'Mountainmastiff', type: 'Stone', desc: 'A gentle giant with a peak on its back; birds nest in its pine trees and it pretends not to notice.', hp: 90, atk: 86, def: 90, spd: 40, moves: ['basaltbash', 'rockroll'], body: '#8a847c', accent: '#4e4a44', belly: '#e8e2d8', feature: 'ears', sheet: 29, col: 1, row: 0, stage: 2, scale: 1.28 },
-  mistkit: { id: 'mistkit', name: 'Mistkit', type: 'Splash', type2: 'Shade', desc: 'A kitten half made of mist; it vanishes when startled and reappears on your shoulder.', hp: 46, atk: 58, def: 44, spd: 72, moves: ['bubble', 'shade'], body: '#c9d4dd', accent: '#7a8a99', belly: '#f4f8fb', feature: 'ears', sheet: 29, col: 0, row: 1 },
-  mistlynx: { id: 'mistlynx', name: 'Mistlynx', type: 'Splash', type2: 'Shade', desc: 'It walks Mirror Lake fog like solid ground and leaves pawprints of dew.', hp: 70, atk: 90, def: 62, spd: 96, moves: ['tide', 'umbral'], body: '#aebfcc', accent: '#5e7285', belly: '#eef4f8', feature: 'ears', sheet: 29, col: 1, row: 1, stage: 2, scale: 1.22 },
-  emberfin: { id: 'emberfin', name: 'Emberfin', type: 'Ember', type2: 'Splash', desc: 'A flame-finned koi that swims Emberfall hot springs and steams happily.', hp: 48, atk: 60, def: 46, spd: 64, moves: ['ember', 'bubble'], body: '#f2792e', accent: '#c94c1a', belly: '#ffe8d2', feature: 'fins', sheet: 30, col: 0, row: 0 },
-  phoenixkoi: { id: 'phoenixkoi', name: 'Phoenixkoi', type: 'Ember', type2: 'Splash', desc: 'Its phoenix wings trail fire over water; old fishers swear it brings luck and warm weather.', hp: 72, atk: 92, def: 64, spd: 88, moves: ['flamefang', 'tide'], body: '#f25a1a', accent: '#b83a0c', belly: '#fff0dd', feature: 'wings', sheet: 30, col: 1, row: 0, stage: 2, scale: 1.24 },
-  thornowl: { id: 'thornowl', name: 'Thornowl', type: 'Leaf', type2: 'Shade', desc: 'A thorn-tufted owlet that glares at Whisperwood squirrels like a tiny judge.', hp: 48, atk: 60, def: 50, spd: 58, moves: ['thorn', 'shade'], body: '#b8835a', accent: '#6b4a2e', belly: '#f2e2cc', feature: 'wings', sheet: 30, col: 0, row: 1 },
-  elderowl: { id: 'elderowl', name: 'Elderowl', type: 'Leaf', type2: 'Shade', desc: 'Branch antlers and leaf plumage; the Whisperwood asks its advice by rustling.', hp: 74, atk: 88, def: 72, spd: 74, moves: ['fernlash', 'umbral'], body: '#9a7a5a', accent: '#4e6b2e', belly: '#f7efdd', feature: 'wings', sheet: 30, col: 1, row: 1, stage: 2, scale: 1.24 },
-  /* ---- batch 6 of the 100: sheets 31-34 ---- */
-  frostmoth: { id: 'frostmoth', name: 'Frostmoth', type: 'Frost', type2: 'Gale', desc: 'A snowflake-winged moth that dusts Summit paths with fresh powder as it flutters.', hp: 46, atk: 58, def: 46, spd: 66, moves: ['frost', 'gust'], body: '#f2f7fb', accent: '#8ab8d8', belly: '#ffffff', feature: 'wings', sheet: 31, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.99, h: 1 } },
-  auroramoth: { id: 'auroramoth', name: 'Auroramoth', type: 'Frost', type2: 'Gale', desc: 'Aurora light lives in its wings; whole villages watch it cross the winter sky.', hp: 68, atk: 90, def: 62, spd: 90, moves: ['icicle', 'cyclone'], body: '#e8f4fb', accent: '#2e8b9a', belly: '#ffffff', feature: 'wings', sheet: 31, col: 1, row: 0, stage: 2, scale: 1.24 },
-  sparknewt: { id: 'sparknewt', name: 'Sparknewt', type: 'Spark', desc: 'A sunny newt with spark frills that crackle when it is excited, which is often.', hp: 48, atk: 62, def: 46, spd: 60, moves: ['zap', 'quickjab'], body: '#ffc93d', accent: '#d87a1a', belly: '#fff0cf', feature: 'fins', sheet: 31, col: 0, row: 1 },
-  galvanewt: { id: 'galvanewt', name: 'Galvanewt', type: 'Spark', type2: 'Splash', desc: 'Lightning runs down its spine; it charges Pebblebrook lamps just by swimming past.', hp: 72, atk: 92, def: 64, spd: 86, moves: ['voltbite', 'tide'], body: '#1c4a8b', accent: '#3aa8e8', belly: '#dff4fd', feature: 'fins', sheet: 31, col: 1, row: 1, stage: 2, scale: 1.22 },
-  coralcat: { id: 'coralcat', name: 'Coralcat', type: 'Splash', desc: 'A teal kitten with coral antlers that grow a new branch every birthday.', hp: 48, atk: 58, def: 48, spd: 66, moves: ['bubble', 'quickjab'], body: '#4ac9b8', accent: '#e88a72', belly: '#e2f7f2', feature: 'horns', sheet: 32, col: 0, row: 0 },
-  reeflynx: { id: 'reeflynx', name: 'Reeflynx', type: 'Splash', type2: 'Leaf', desc: 'A living reef walks with it; starfish ride its mane like passengers.', hp: 72, atk: 88, def: 68, spd: 84, moves: ['tide', 'fernlash'], body: '#2eb8a8', accent: '#e8795a', belly: '#eafaf5', feature: 'ears', sheet: 32, col: 1, row: 0, stage: 2, scale: 1.24 },
-  shadefox: { id: 'shadefox', name: 'Shadefox', type: 'Shade', desc: 'A moon-marked fox cub whose smoke tail hides it whenever it naps.', hp: 48, atk: 62, def: 46, spd: 72, moves: ['shade', 'quickjab'], body: '#4a2e7a', accent: '#9a5ae8', belly: '#8a6ac9', feature: 'ears', sheet: 32, col: 0, row: 1 },
-  nightkitsune: { id: 'nightkitsune', name: 'Nightkitsune', type: 'Shade', desc: 'Nine shadow tails, one for each Whisperwood secret it keeps.', hp: 74, atk: 94, def: 66, spd: 94, moves: ['umbral', 'moonbeam'], body: '#3a1a7a', accent: '#7a3fd1', belly: '#6a4aa8', feature: 'ears', sheet: 32, col: 1, row: 1, stage: 2, scale: 1.26 },
-  leafdragon: { id: 'leafdragon', name: 'Leafdragon', type: 'Leaf', type2: 'Gale', desc: 'A baby dragon with leaf wings; it sneezes petals when spring arrives.', hp: 52, atk: 60, def: 52, spd: 58, moves: ['vine', 'gust'], body: '#6ac94c', accent: '#35702a', belly: '#eaf7cf', feature: 'wings', sheet: 33, col: 0, row: 0 },
-  verdantwyrm: { id: 'verdantwyrm', name: 'Verdantwyrm', type: 'Leaf', type2: 'Gale', desc: 'Canopy wings and flowering vines; the Whisperwood bows as it passes overhead.', hp: 80, atk: 92, def: 76, spd: 78, moves: ['fernlash', 'cyclone'], body: '#3d9a3a', accent: '#1c5e22', belly: '#f2f9d8', feature: 'wings', sheet: 33, col: 1, row: 0, stage: 2, scale: 1.26 },
-  stonebird: { id: 'stonebird', name: 'Stonebird', type: 'Stone', type2: 'Gale', desc: 'A pebble-feathered chick that sits on Cinder Hills rocks pretending to be one.', hp: 48, atk: 56, def: 58, spd: 52, moves: ['pebble', 'gust'], body: '#9a948c', accent: '#5e5850', belly: '#eae6de', feature: 'wings', sheet: 33, col: 0, row: 1 },
-  granitehawk: { id: 'granitehawk', name: 'Granitehawk', type: 'Stone', type2: 'Gale', desc: 'A granite hawk with crystal talons; summit winds part around its wings.', hp: 74, atk: 90, def: 80, spd: 84, moves: ['basaltbash', 'cyclone'], body: '#6e6a72', accent: '#3a363e', belly: '#d8d2cc', feature: 'wings', sheet: 33, col: 1, row: 1, stage: 2, scale: 1.24 },
-  tidepup: { id: 'tidepup', name: 'Tidepup', type: 'Splash', desc: 'A wave-eared puppy with foam paws that leaves tiny surf wherever it runs.', hp: 50, atk: 58, def: 48, spd: 66, moves: ['bubble', 'quickjab'], body: '#3aa8e8', accent: '#1c6ab8', belly: '#e2f4fd', feature: 'longears', sheet: 34, col: 0, row: 0 },
-  tsunamihound: { id: 'tsunamihound', name: 'Tsunamihound', type: 'Splash', type2: 'Gale', desc: 'It carries a curling wave on its back and never once gets its paws wet.', hp: 76, atk: 92, def: 68, spd: 90, moves: ['tide', 'cyclone'], body: '#1c7ad8', accent: '#0c4a8b', belly: '#eaf7ff', feature: 'ears', sheet: 34, col: 1, row: 0, stage: 2, scale: 1.24 },
-  emberbat: { id: 'emberbat', name: 'Emberbat', type: 'Ember', type2: 'Gale', desc: 'A lava-winged bat that roosts in Emberfall chimneys and glows at dusk.', hp: 46, atk: 62, def: 44, spd: 72, moves: ['ember', 'gust'], body: '#8b2a2a', accent: '#f2792e', belly: '#e8b89a', feature: 'wings', sheet: 34, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.96, h: 1 } },
-  pyrebat: { id: 'pyrebat', name: 'Pyrebat', type: 'Ember', type2: 'Gale', desc: 'Phoenix fire wings over Emberfall; ash falls like warm snow in its wake.', hp: 70, atk: 94, def: 62, spd: 94, moves: ['flamefang', 'cyclone'], body: '#7a1a1a', accent: '#f25a1a', belly: '#f2c49a', feature: 'wings', sheet: 34, col: 1, row: 1, stage: 2, scale: 1.26 },
-  /* ---- batch 7: the final 4 of the 100, sheet 35 ---- */
-  aurorakit: { id: 'aurorakit', name: 'Aurorakit', type: 'Frost', type2: 'Spark', desc: 'A starry-eared kitten with aurora ribbons in its fur; it only appears on clear Summit nights.', hp: 50, atk: 62, def: 50, spd: 70, moves: ['frost', 'zap'], body: '#f2f7fb', accent: '#2eb8a8', belly: '#ffffff', feature: 'ears', sheet: 35, col: 0, row: 0 },
-  aurorawolf: { id: 'aurorawolf', name: 'Aurorawolf', type: 'Frost', type2: 'Spark', desc: 'Its aurora mane lights the whole summit; climbers follow it like a moving dawn.', hp: 76, atk: 94, def: 70, spd: 92, moves: ['icicle', 'voltbite'], body: '#eef6fb', accent: '#2eb8a8', belly: '#ffffff', feature: 'ears', sheet: 35, col: 1, row: 0, stage: 2, scale: 1.26 },
-  voidkit: { id: 'voidkit', name: 'Voidkit', type: 'Shade', type2: 'Spark', desc: 'A galaxy kitten whose purr sounds like distant thunder over the Whisperwood.', hp: 50, atk: 64, def: 50, spd: 70, moves: ['shade', 'zap'], body: '#17102a', accent: '#7a3fd1', belly: '#4a2e7a', feature: 'ears', sheet: 35, col: 0, row: 1 },
-  voidpanther: { id: 'voidpanther', name: 'Voidpanther', type: 'Shade', type2: 'Spark', desc: 'A nebula-maned panther; stars drift through its fur and never fall out.', hp: 78, atk: 96, def: 72, spd: 94, moves: ['umbral', 'voltbite'], body: '#0e0a1e', accent: '#7a3fd1', belly: '#33265e', feature: 'ears', sheet: 35, col: 1, row: 1, stage: 2, scale: 1.26 },
-  /* ---- final forms (stage 3): sheets 36-37 ---- */
-  thornsovereign: { id: 'thornsovereign', name: 'Thornsovereign', type: 'Leaf', type2: 'Stone', desc: 'The rose-crowned sovereign of the briars; every hedge in Bramblevale bows when it passes.', hp: 96, atk: 108, def: 102, spd: 78, moves: ['rosestorm', 'rockroll'], body: '#3d7a2e', accent: '#b83a2a', belly: '#f2e8cf', feature: 'spikes', sheet: 36, col: 0, row: 0, stage: 3, scale: 1.38 },
-  polarisfox: { id: 'polarisfox', name: 'Polarisfox', type: 'Frost', desc: 'Nine aurora tails and a star crown; sailors and summit climbers alike navigate by its light.', hp: 92, atk: 112, def: 84, spd: 112, moves: ['glaciallance', 'auroraveil'], body: '#eef6fb', accent: '#2eb8a8', belly: '#ffffff', feature: 'ears', sheet: 36, col: 1, row: 0, stage: 3, scale: 1.38 },
-  solpanther: { id: 'solpanther', name: 'Solpanther', type: 'Ember', type2: 'Shade', desc: 'A sun-maned panther; dawn breaks a little earlier wherever it sleeps.', hp: 98, atk: 118, def: 88, spd: 104, moves: ['solarinferno', 'umbral'], body: '#2e2626', accent: '#f2a61a', belly: '#8a6a5e', feature: 'ears', sheet: 36, col: 0, row: 1, stage: 3, scale: 1.38 },
-  abyssbasilisk: { id: 'abyssbasilisk', name: 'Abyssbasilisk', type: 'Shade', desc: 'Galaxies turn inside its frill; looking into its eyes is looking into deep space.', hp: 100, atk: 118, def: 94, spd: 86, moves: ['voidcollapse', 'galaxynova'], body: '#1a2a7a', accent: '#7a3fd1', belly: '#e8e2f7', feature: 'spikes', sheet: 36, col: 1, row: 1, stage: 3, scale: 1.38 },
-  tsukikitsune: { id: 'tsukikitsune', name: 'Tsukikitsune', type: 'Shade', desc: 'The moon fox of Whisperwood; a crescent hangs on each of its nine silver tails.', hp: 96, atk: 116, def: 88, spd: 112, moves: ['galaxynova', 'moonbeam'], body: '#e8ecf2', accent: '#c9a83d', belly: '#ffffff', feature: 'ears', sheet: 37, col: 0, row: 0, stage: 3, scale: 1.38 },
-  worldrootwyrm: { id: 'worldrootwyrm', name: 'Worldrootwyrm', type: 'Leaf', type2: 'Gale', desc: 'A flowering world-tree grows from its back; its roots are said to hold the whole forest together.', hp: 106, atk: 114, def: 98, spd: 92, moves: ['eldergrove', 'cyclone'], body: '#5e9a3a', accent: '#3d7a2e', belly: '#f2f9d8', feature: 'wings', sheet: 37, col: 1, row: 0, stage: 3, scale: 1.38 },
-  polariswolf: { id: 'polariswolf', name: 'Polariswolf', type: 'Frost', type2: 'Spark', desc: 'Aurora wings and the north star on its brow; lost climbers follow it down from the Summit.', hp: 100, atk: 116, def: 92, spd: 110, moves: ['auroraveil', 'tempestfang'], body: '#eef6fb', accent: '#3aa8c9', belly: '#ffffff', feature: 'wings', sheet: 37, col: 0, row: 1, stage: 3, scale: 1.38 },
-  nebulapanther: { id: 'nebulapanther', name: 'Nebulapanther', type: 'Shade', type2: 'Spark', desc: 'A galaxy mane swirls around it; new stars are born in its fur and drift away at night.', hp: 102, atk: 120, def: 94, spd: 112, moves: ['galaxynova', 'tempestfang'], body: '#17102a', accent: '#7a3fd1', belly: '#6a5a9a', feature: 'ears', sheet: 37, col: 1, row: 1, stage: 3, scale: 1.38 },
 };
 const SHRINE_LEGENDARIES = ['solmira', 'nyxalor', 'terrathos', 'aurorune', 'voltris', 'sakuriel', 'pyrovex', 'chronowl'];
 /* Evolution chains: starters evolve at Lv16 and Lv36; the other twelve
@@ -363,64 +196,6 @@ const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   lagoonix: { to: 'lagoonaga', level: 26 },
   alloyhorn: { to: 'aegihorn', level: 27 },
   crystafawn: { to: 'prismastag', level: 28 },
-  bramblekit: { to: 'thornmane', level: 20 },
-  puddleimp: { to: 'mirephantasm', level: 22 },
-  embermole: { to: 'calderamole', level: 24 },
-  gustrel2: { to: 'cycloferret', level: 20 },
-  frosthare: { to: 'blizzabbit', level: 22 },
-  voltmole2: { to: 'ampercat', level: 21 },
-  coralpup: { to: 'reefhound', level: 23 },
-  duskmoth2: { to: 'umbramoth', level: 23 },
-  acornimp: { to: 'oakwarden', level: 22 },
-  dewdrop: { to: 'dewserpent', level: 21 },
-  cinderpup: { to: 'ashhound', level: 22 },
-  gustfinch: { to: 'stormpetrel', level: 20 },
-  pebbletoad: { to: 'boulderback', level: 23 },
-  glowworm: { to: 'lumenmoth', level: 20 },
-  shadepup: { to: 'nightfang', level: 23 },
-  snowcub: { to: 'glacierbear', level: 24 },
-  brinecrab: { to: 'tideclaws', level: 23 },
-  pollenbee: { to: 'queenbloom', level: 21 },
-  embernewt: { to: 'magmasalamander', level: 24 },
-  voltmouse: { to: 'thunderrat', level: 22 },
-  mossdeer: { to: 'elderstag', level: 24 },
-  duskbat: { to: 'echovampire', level: 23 },
-  frostfox: { to: 'aurorafox', level: 24 },
-  dunepup: { to: 'dunewyrm', level: 23 },
-  bubblefrog: { to: 'foamprince', level: 22 },
-  thornmouse: { to: 'briarhog', level: 22 },
-  sparkfin: { to: 'galvashark', level: 24 },
-  cindercat: { to: 'pyropanther', level: 24 },
-  petalfaun: { to: 'rosecentaur', level: 23 },
-  iciclemole: { to: 'permafrost', level: 24 },
-  gustpup: { to: 'cyclonewolf', level: 23 },
-  umbralisk: { to: 'voidbasilisk', level: 25 },
-  kelpling: { to: 'kelpleviathan', level: 24 },
-  magmoth: { to: 'volcanomoth', level: 24 },
-  crystalbat: { to: 'prismabat', level: 23 },
-  voltpup: { to: 'stormhound', level: 23 },
-  boulderpup: { to: 'mountainmastiff', level: 25 },
-  mistkit: { to: 'mistlynx', level: 23 },
-  emberfin: { to: 'phoenixkoi', level: 24 },
-  thornowl: { to: 'elderowl', level: 24 },
-  frostmoth: { to: 'auroramoth', level: 23 },
-  sparknewt: { to: 'galvanewt', level: 24 },
-  coralcat: { to: 'reeflynx', level: 24 },
-  shadefox: { to: 'nightkitsune', level: 25 },
-  leafdragon: { to: 'verdantwyrm', level: 26 },
-  stonebird: { to: 'granitehawk', level: 24 },
-  tidepup: { to: 'tsunamihound', level: 24 },
-  emberbat: { to: 'pyrebat', level: 25 },
-  aurorakit: { to: 'aurorawolf', level: 26 },
-  voidkit: { to: 'voidpanther', level: 26 },
-  thornmane: { to: 'thornsovereign', level: 38 },
-  aurorafox: { to: 'polarisfox', level: 40 },
-  pyropanther: { to: 'solpanther', level: 40 },
-  voidbasilisk: { to: 'abyssbasilisk', level: 42 },
-  nightkitsune: { to: 'tsukikitsune', level: 42 },
-  verdantwyrm: { to: 'worldrootwyrm', level: 42 },
-  aurorawolf: { to: 'polariswolf', level: 42 },
-  voidpanther: { to: 'nebulapanther', level: 42 },
 };
 const stageOf = (s: Species) => s.stage ?? 1;
 const stageLabel = (s: Species) => (s.legendary ? 'Legendary' : `Stage ${stageOf(s)}${stageOf(s) >= 3 ? ' · Final form' : ''}`);
@@ -496,13 +271,12 @@ const ppMax = (moveId: string) => (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId
 
 /* ---------------- items / shop catalog ---------------- */
 
-type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts' | 'tools';
+type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts';
 const ITEM_CATEGORIES: { id: ItemCategory; label: string }[] = [
   { id: 'balls', label: 'Balls' },
   { id: 'healing', label: 'Healing' },
   { id: 'battle', label: 'Battle' },
   { id: 'boosts', label: 'Evolution/Boosts' },
-  { id: 'tools', label: 'Tools' },
 ];
 type ItemDef = {
   id: string; name: string; cat: ItemCategory; price: number; emoji: string; color: string;
@@ -510,7 +284,7 @@ type ItemDef = {
   ballMult?: number; typeBoost?: string; guaranteed?: boolean;
   heal?: number; revive?: boolean; fullHeal?: boolean; cure?: boolean;
   boostStat?: 'atk' | 'def' | 'spd' | 'acc'; ppRestore?: boolean; escape?: boolean;
-  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean; keyItem?: boolean; bait?: boolean;
+  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean;
 };
 const ITEMS: Record<string, ItemDef> = {
   valeBall: { id: 'valeBall', name: 'Vale Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
@@ -536,8 +310,6 @@ const ITEMS: Record<string, ItemDef> = {
   levelBonbon: { id: 'levelBonbon', name: 'Level-Up Bonbon', cat: 'boosts', price: 2500, emoji: '🍭', color: '#b388eb', levelUp: true, desc: 'A rare bonbon that raises one monster by a whole level.' },
   valeStone: { id: 'valeStone', name: 'Vale Evolution Stone', cat: 'boosts', price: 3000, emoji: '💎', color: '#3fa7e8', evoStone: true, desc: 'Triggers evolution right away for a monster that still has a form to grow into — no level needed. Refunded if you cancel the evolution.' },
   xpIncense: { id: 'xpIncense', name: 'XP Incense', cat: 'boosts', price: 700, emoji: '🪔', color: '#e89b0c', xpIncense: true, desc: 'Light it to double the next 3 XP awards your party earns in battle.' },
-  valeRod: { id: 'valeRod', name: 'Vale Fishing Rod', cat: 'tools', price: 500, emoji: '🎣', color: '#2e86c9', keyItem: true, sellable: false, desc: 'Key item. Stand by any water — Mirror Lake, the river — and press E to cast. Splash monsters you cannot find in grass bite here!' },
-  sweetBait: { id: 'sweetBait', name: 'Sweet Bait', cat: 'tools', price: 60, emoji: '🪱', color: '#c9577b', bait: true, desc: 'Used automatically when fishing: guarantees a bite and doubles the chance of a rare catch. One per cast.' },
 };
 const ITEM_LIST = Object.values(ITEMS);
 const sellPriceOf = (item: ItemDef) => Math.floor(item.price / 2);
@@ -595,174 +367,78 @@ function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, atkMult
 
 /* ---------------- world ---------------- */
 
-/* One seamless open world: 192x128 tiles, ten towns, one seamless open world, no zones or loading. */
-const MAP_W = 192; const MAP_H = 128;
+/* One seamless open world: 96x64 tiles (~8x the old town map), no zones or loading. */
+const MAP_W = 96; const MAP_H = 64;
 type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
 const BUILDINGS: Building[] = [
-  { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 24, y: 84, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 8, y: 102, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
-  { x: 24, y: 102, w: 5, h: 5, label: 'HOUSE', roof: '#b5651d', wall: '#fff3e0', kind: 'house' },
-  { x: 10, y: 26, w: 5, h: 5, label: 'COTTAGE', roof: '#2f7a3d', wall: '#f2f9e8', kind: 'house' },
-  { x: 62, y: 26, w: 4, h: 4, label: 'LAKE HUT', roof: '#2e86c9', wall: '#eef6ff', kind: 'house' },
-  { x: 124, y: 44, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 142, y: 44, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
-  { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
-  { x: 164, y: 84, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
-  { x: 172, y: 16, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
-  { x: 166, y: 102, w: 6, h: 6, label: 'GYM 2', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
-  { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 52, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff8ee', kind: 'house' },
-  { x: 75, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#f4fbf2', kind: 'house' },
-  { x: 64, y: 106, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff2f6', kind: 'house' },
-  { x: 44, y: 40, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
-  { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
-  { x: 56, y: 56, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff2f6', kind: 'house' },
-  { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
-  { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 28, y: 36, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff2f6', kind: 'house' },
-  { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
-  { x: 181, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#f4fbf2', kind: 'house' },
-  { x: 170, y: 26, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff2f6', kind: 'house' },
-  { x: 122, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
-  { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
-  { x: 134, y: 98, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff2f6', kind: 'house' },
-  { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
-  { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 98, y: 118, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff2f6', kind: 'house' },
-  { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
-  { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
-  { x: 164, y: 68, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff2f6', kind: 'house' },
-  { x: 126, y: 14, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 149, y: 14, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
-  { x: 126, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff8ee', kind: 'house' },
-  { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
-  { x: 138, y: 30, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff2f6', kind: 'house' },
+  { x: 4, y: 42, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 12, y: 42, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+  { x: 4, y: 51, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
+  { x: 12, y: 51, w: 5, h: 5, label: 'HOUSE', roof: '#b5651d', wall: '#fff3e0', kind: 'house' },
+  { x: 5, y: 13, w: 5, h: 5, label: 'COTTAGE', roof: '#2f7a3d', wall: '#f2f9e8', kind: 'house' },
+  { x: 31, y: 13, w: 4, h: 4, label: 'LAKE HUT', roof: '#2e86c9', wall: '#eef6ff', kind: 'house' },
+  { x: 62, y: 22, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 71, y: 22, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+  { x: 62, y: 31, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
+  { x: 71, y: 31, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
+  { x: 82, y: 42, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
+  { x: 86, y: 8, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
 ];
 const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
 const SIGNS: Record<string, string> = {
-  '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. Sunpetal Route east, Whisperwood Forest north.',
-  '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
-  '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
-  '68,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
-  '122,36': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
-  '134,54': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
-  '160,28': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
-  '144,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
-  '160,92': 'Emberfall Basin — the southeast Cinder Hills. Gym Leader Pyra waits in the red-roofed gym south; her team is level 24-28. Heal center east. Tougher wild monsters roam here!',
-  '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
-  '66,92': 'Sunpetal Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '58,42': 'Mirrorport — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '30,22': 'Verdant Hollow — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '172,12': 'Frostpeak Village — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '136,84': 'Coral Bay Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '100,104': 'Dunehaven — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '166,54': 'Crystalford — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '140,16': 'Stormreach Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+  '18,46': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. Sunpetal Route east, Whisperwood Forest north.',
+  '25,46': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
+  '12,18': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
+  '34,18': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Legend says a deep-sea leviathan, Pelagorath, rarely surfaces in the shore reeds.',
+  '61,18': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
+  '67,27': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
+  '80,14': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
+  '72,46': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
+  '50,46': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
 };
-const LAMPS = [[18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
-const FLOWERBEDS = [[6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
-const FOUNTAIN = { x: 21, y: 101 };
+const LAMPS = [[9, 46], [17, 46], [24, 46], [34, 46], [34, 21], [61, 21], [70, 27], [79, 14], [70, 46], [90, 17], [12, 30], [67, 33]] as const;
+const FLOWERBEDS = [[3, 49], [18, 49], [26, 49], [77, 29], [84, 17], [58, 49], [34, 22], [64, 29]] as const;
+const FOUNTAIN = { x: 10.5, y: 50.5 };
 
 /* ---- legendary shrines: one altar per shrine legendary, in its habitat ---- */
 type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
 const SHRINES: Shrine[] = [
-  { speciesId: 'solmira', x: 169, y: 9, level: 55, color: '#ffd54d', hint: 'Sunny rocky heights, far northeast past the gym', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
-  { speciesId: 'nyxalor', x: 9, y: 7, level: 54, color: '#b388eb', hint: 'Dark far corner of Whisperwood Forest', lore: 'The trees lean away from this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
-  { speciesId: 'terrathos', x: 141, y: 117, level: 52, color: '#7ee2c0', hint: 'Rocky southern Cinder Hills', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill breathes in its sleep.' },
-  { speciesId: 'aurorune', x: 121, y: 25, level: 50, color: '#7ec8f7', hint: 'Far eastern shore of Mirror Lake', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
-  { speciesId: 'voltris', x: 89, y: 113, level: 45, color: '#a8ecff', hint: 'Route hills south of Sunpetal Route', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
-  { speciesId: 'sakuriel', x: 9, y: 19, level: 48, color: '#f29bb4', hint: 'Deep western Whisperwood Forest', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed.' },
-  { speciesId: 'pyrovex', x: 185, y: 119, level: 53, color: '#ff8a5c', hint: 'Volcanic southeast corner of the Cinder Hills', lore: 'The altar stone is warm to the touch and veined with cooling magma. Ash falls here like slow snow.' },
-  { speciesId: 'chronowl', x: 163, y: 35, level: 51, color: '#e8c87a', hint: 'Gym grounds, east of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
+  { speciesId: 'solmira', x: 84.5, y: 4.5, level: 55, color: '#ffd54d', hint: 'Sunny rocky heights, far northeast past the gym', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
+  { speciesId: 'nyxalor', x: 4.5, y: 3.5, level: 54, color: '#b388eb', hint: 'Dark far corner of Whisperwood Forest', lore: 'The trees lean away from this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
+  { speciesId: 'terrathos', x: 70.5, y: 58.5, level: 52, color: '#7ee2c0', hint: 'Rocky southern Cinder Hills', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill breathes in its sleep.' },
+  { speciesId: 'aurorune', x: 60.5, y: 12.5, level: 50, color: '#7ec8f7', hint: 'Far eastern shore of Mirror Lake', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
+  { speciesId: 'voltris', x: 44.5, y: 56.5, level: 45, color: '#a8ecff', hint: 'Route hills south of Sunpetal Route', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
+  { speciesId: 'sakuriel', x: 4.5, y: 9.5, level: 48, color: '#f29bb4', hint: 'Deep western Whisperwood Forest', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed.' },
+  { speciesId: 'pyrovex', x: 92.5, y: 59.5, level: 53, color: '#ff8a5c', hint: 'Volcanic southeast corner of the Cinder Hills', lore: 'The altar stone is warm to the touch and veined with cooling magma. Ash falls here like slow snow.' },
+  { speciesId: 'chronowl', x: 81.5, y: 17.5, level: 51, color: '#e8c87a', hint: 'Gym grounds, east of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
 ];
 const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === speciesId);
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
 function zoneAt(x: number, y: number): string {
-  if (x >= 49 && x < 83 && y >= 87 && y < 113) return 'Sunpetal Town';
-  if (x >= 41 && x < 75 && y >= 37 && y < 63) return 'Mirrorport';
-  if (x >= 13 && x < 47 && y >= 17 && y < 43) return 'Verdant Hollow';
-  if (x >= 155 && x < 189 && y >= 7 && y < 33) return 'Frostpeak Village';
-  if (x >= 119 && x < 153 && y >= 79 && y < 105) return 'Coral Bay Town';
-  if (x >= 83 && x < 117 && y >= 99 && y < 125) return 'Dunehaven';
-  if (x >= 149 && x < 183 && y >= 49 && y < 75) return 'Crystalford';
-  if (x >= 123 && x < 157 && y >= 11 && y < 37) return 'Stormreach Town';
-  if (x >= 160 && y < 60) return 'Summit Gym Grounds';
-  if (x >= 120 && y < 72) return 'Pebblebrook Village';
-  if (x >= 160 && y >= 72) return 'Emberfall Basin';
-  if (x >= 112 && y >= 72) return 'Cinder Hills';
-  if (x >= 56 && y < 72) return 'Mirror Lake';
-  if (x < 56 && y < 72) return 'Whisperwood Forest';
-  if (x >= 48 && y >= 72) return 'Sunpetal Route';
+  if (x >= 80 && y < 30) return 'Summit Gym Grounds';
+  if (x >= 60 && y < 36) return 'Pebblebrook Village';
+  if (x >= 56 && y >= 36) return 'Cinder Hills';
+  if (x >= 28 && y < 36) return 'Mirror Lake';
+  if (x < 28 && y < 36) return 'Whisperwood Forest';
+  if (x >= 24 && y >= 36) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
-const ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
-/* Day/night + weather: weather rotates every 3 game hours on a fixed
-   daily pattern (1 game minute = 1 real second, full day = 24 min).
-   Night is 18:00-06:00. Both change wild spawn pools. */
-type Weather = 'Sunny' | 'Rain' | 'Storm' | 'Fog' | 'Snow';
-const WEATHER_PATTERN: Weather[] = ['Fog', 'Sunny', 'Sunny', 'Rain', 'Sunny', 'Storm', 'Snow', 'Rain'];
-const weatherAtMinute = (min: number): Weather => WEATHER_PATTERN[Math.floor(((min % 1440) + 1440) % 1440 / 180)];
-const isNightMinute = (min: number) => { const h = Math.floor(min / 60) % 24; return h >= 18 || h < 6; };
-const WEATHER_ICON: Record<Weather, string> = { Sunny: '☀️', Rain: '🌧️', Storm: '⛈️', Fog: '🌫️', Snow: '❄️' };
-const NIGHT_POOL = ['astrhoot', 'noctivane', 'caphopper'];
-const WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
-  Rain: ['lagoonix', 'shellume', 'chillipen'],
-  Storm: ['nimbwool', 'astrhoot', 'noctivane'],
-  Fog: ['astrhoot', 'noctivane', 'petalume'],
-  Snow: ['chillipen', 'crystafawn', 'shellume'],
-};
 const ZONE_FLAG: Record<string, string> = {
-  'Sunpetal Town': 'visited_sunpetal',
-  'Mirrorport': 'visited_mirrorport',
-  'Verdant Hollow': 'visited_verdant',
-  'Frostpeak Village': 'visited_frostpeak',
-  'Coral Bay Town': 'visited_coral',
-  'Dunehaven': 'visited_dunehaven',
-  'Crystalford': 'visited_crystalford',
-  'Stormreach Town': 'visited_stormreach',
-  'Bramblevale Town': 'visited_town',
-  'Sunpetal Route': 'visited_route',
   'Whisperwood Forest': 'visited_forest',
   'Mirror Lake': 'visited_lake',
   'Pebblebrook Village': 'visited_village',
   'Cinder Hills': 'visited_hills',
   'Summit Gym Grounds': 'visited_gymgrounds',
-  'Emberfall Basin': 'visited_basin',
 };
 const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
-  'Sunpetal Town': { pool: ['petalume', 'pollenbee', 'petalfaun', 'gustpup', 'voltpup', 'mossdeer', 'leafdragon', 'nimbwool'], min: 6, max: 9 },
-  'Mirrorport': { pool: ['tidepup', 'coralcat', 'bubblefrog', 'kelpling', 'mistkit', 'dewdrop', 'sparkfin', 'brinecrab'], min: 10, max: 14 },
-  'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'thornowl', 'shadefox', 'mossdeer', 'duskbat', 'glowworm', 'leafdragon'], min: 8, max: 12 },
-  'Frostpeak Village': { pool: ['snowcub', 'frostfox', 'frostmoth', 'iciclemole', 'crystalbat', 'chillipen', 'crystafawn', 'aurorakit'], min: 16, max: 21 },
-  'Coral Bay Town': { pool: ['coralpup', 'coralcat', 'brinecrab', 'tidepup', 'kelpling', 'sparkfin', 'dewdrop', 'bubblefrog'], min: 14, max: 18 },
-  'Dunehaven': { pool: ['dunepup', 'pebbletoad', 'boulderpup', 'stonebird', 'embermole', 'cinderpup', 'gustpup', 'thornmouse'], min: 12, max: 16 },
-  'Crystalford': { pool: ['crystalbat', 'sparknewt', 'voltmouse', 'crystafawn', 'stonebird', 'boulderpup', 'frostmoth', 'umbralisk'], min: 15, max: 20 },
-  'Stormreach Town': { pool: ['voltpup', 'gustfinch', 'sparkfin', 'voltmouse', 'gustpup', 'sparknewt', 'nimbwool', 'astrhoot'], min: 13, max: 17 },
-  'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon', 'bramblekit', 'voltmole2', 'acornimp', 'gustfinch', 'pollenbee', 'voltmouse', 'gustpup', 'voltpup', 'tidepup'], min: 3, max: 5 },
-  'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen', 'bramblekit', 'gustrel2', 'voltmole2', 'acornimp', 'gustfinch', 'glowworm', 'pollenbee', 'mossdeer', 'petalfaun', 'gustpup', 'voltpup', 'leafdragon'], min: 4, max: 7 },
-  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon', 'duskmoth2', 'bramblekit', 'acornimp', 'glowworm', 'shadepup', 'mossdeer', 'duskbat', 'thornmouse', 'umbralisk', 'thornowl', 'shadefox', 'leafdragon', 'voidkit'], min: 6, max: 10 },
-  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'puddleimp', 'coralpup', 'dewdrop', 'pebbletoad', 'brinecrab', 'bubblefrog', 'sparkfin', 'kelpling', 'mistkit', 'coralcat', 'tidepup'], min: 8, max: 12 },
-  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'gustrel2', 'coralpup', 'dewdrop', 'pebbletoad', 'gustfinch', 'brinecrab', 'voltmouse', 'bubblefrog', 'kelpling', 'mistkit', 'coralcat', 'sparknewt'], min: 10, max: 13 },
-  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'embermole', 'voltmole2', 'cinderpup', 'pebbletoad', 'embernewt', 'dunepup', 'cindercat', 'magmoth', 'boulderpup', 'stonebird'], min: 12, max: 16 },
-  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk', 'crystalbat', 'boulderpup', 'frostmoth', 'stonebird', 'aurorakit'], min: 15, max: 19 },
-  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk', 'magmoth', 'emberfin', 'emberbat', 'voidkit'], min: 18, max: 23 },
+  'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon'], min: 3, max: 5 },
+  'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen'], min: 4, max: 7 },
+  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon'], min: 6, max: 10 },
+  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume'], min: 8, max: 12 },
+  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix'], min: 10, max: 13 },
+  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool'], min: 12, max: 16 },
+  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn'], min: 15, max: 19 },
 };
 /* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
    One weighted roll per grass encounter, partitioned by stage so the
@@ -784,7 +460,6 @@ const STAGE2_POOLS: Record<string, string[]> = {
   'Pebblebrook Village': ['voltiram', 'rosalume', 'granipaw', 'lagoonaga', 'cosmihoot'],
   'Cinder Hills': ['erupticlaw', 'granipaw', 'solmane', 'aegihorn', 'pyrovix', 'voltiram'],
   'Summit Gym Grounds': ['prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'pyrovix'],
-  'Emberfall Basin': ['erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw'],
 };
 const FINAL_POOLS: Record<string, string[]> = {
   'Whisperwood Forest': ['sylvatitan'],
@@ -792,14 +467,12 @@ const FINAL_POOLS: Record<string, string[]> = {
   'Pebblebrook Village': ['aegislume'],
   'Cinder Hills': ['infernovix'],
   'Summit Gym Grounds': ['infernovix', 'sylvatitan'],
-  'Emberfall Basin': ['infernovix'],
 };
 const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 75, stage2: 50, final: 25 };
 /* Legendary encounters are unchanged from before this weighting. */
 const LEGENDARY_RATES: Record<string, number> = {
   'Mirror Lake': 0.01,
   'Cinder Hills': 0.01,
-  'Emberfall Basin': 0.01,
 };
 /* Eligible stages for an area with their 75/50/25 weights; ineligible
    stages are omitted so the rest renormalize proportionally. */
@@ -831,7 +504,6 @@ const STAGE2_LEVELS: Record<string, [number, number]> = {
   'Pebblebrook Village': [20, 25],
   'Cinder Hills': [22, 28],
   'Summit Gym Grounds': [24, 30],
-  'Emberfall Basin': [26, 32],
 };
 const FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
@@ -840,7 +512,6 @@ const FINAL_LEVELS: Record<string, [number, number]> = {
   'Pebblebrook Village': [34, 38],
   'Cinder Hills': [34, 39],
   'Summit Gym Grounds': [36, 42],
-  'Emberfall Basin': [38, 44],
 };
 const EVO_LEVEL_OF: Record<string, number> = {};
 for (const evo of Object.values(EVOLUTIONS)) EVO_LEVEL_OF[evo.to] = evo.level;
@@ -854,31 +525,31 @@ const randLevel = ([lo, hi]: [number, number]) => lo + Math.floor(Math.random() 
    plate so an evolved spawn can be spotted. */
 type Roamer = { speciesId: string; x: number; y: number; r: number; phase: number; level: number; tier: RarityTier; shiny?: boolean };
 const WILD_ROAMERS: Roamer[] = [
-  { speciesId: 'petalume', x: 42, y: 88, r: 1.1, phase: 0.4, level: 4, tier: 'base' },
-  { speciesId: 'nimbwool', x: 58, y: 85, r: 1.4, phase: 1.7, level: 6, tier: 'base' },
-  { speciesId: 'pebblepaw', x: 78, y: 109, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
-  { speciesId: 'caphopper', x: 12, y: 54, r: 1.5, phase: 2.2, level: 8, tier: 'base' },
-  { speciesId: 'astrhoot', x: 33, y: 57, r: 1.0, phase: 4.0, level: 9, tier: 'base' },
-  { speciesId: 'noctivane', x: 48, y: 30, r: 1.2, phase: 5.3, level: 9, tier: 'base' },
-  { speciesId: 'lagoonix', x: 65, y: 54, r: 0.9, phase: 0.9, level: 10, tier: 'base' },
-  { speciesId: 'shellume', x: 106, y: 67, r: 1.1, phase: 2.8, level: 10, tier: 'base' },
-  { speciesId: 'chillipen', x: 121, y: 52, r: 0.8, phase: 4.6, level: 11, tier: 'base' },
-  { speciesId: 'magmaclaw', x: 126, y: 109, r: 1.3, phase: 1.2, level: 14, tier: 'base' },
-  { speciesId: 'solcub', x: 177, y: 109, r: 1.2, phase: 3.7, level: 15, tier: 'base' },
-  { speciesId: 'alloyhorn', x: 133, y: 84, r: 1.0, phase: 5.9, level: 14, tier: 'base' },
-  { speciesId: 'crystafawn', x: 168, y: 44, r: 1.1, phase: 2.5, level: 17, tier: 'base' },
-  { speciesId: 'cindervix', x: 104, y: 84, r: 1.0, phase: 4.9, level: 6, tier: 'base' },
-  { speciesId: 'umbrivane', x: 47, y: 63, r: 1.0, phase: 0.2, level: 23, tier: 'stage2' },
-  { speciesId: 'verdanodon', x: 42, y: 62, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
-  { speciesId: 'myceliking', x: 9, y: 51, r: 0.9, phase: 4.4, level: 19, tier: 'stage2' },
-  { speciesId: 'lagoonaga', x: 108, y: 66, r: 0.9, phase: 3.3, level: 27, tier: 'stage2' },
-  { speciesId: 'tidellume', x: 86, y: 66, r: 0.9, phase: 1.4, level: 20, tier: 'stage2' },
-  { speciesId: 'erupticlaw', x: 130, y: 106, r: 1.0, phase: 5.6, level: 26, tier: 'stage2' },
-  { speciesId: 'solmane', x: 182, y: 82, r: 1.1, phase: 1.9, level: 26, tier: 'stage2' },
-  { speciesId: 'prismastag', x: 166, y: 41.6, r: 0.9, phase: 0.7, level: 29, tier: 'stage2' },
-  { speciesId: 'aegislume', x: 157, y: 48, r: 0.8, phase: 2.1, level: 36, tier: 'final' },
-  { speciesId: 'infernovix', x: 184, y: 79, r: 0.9, phase: 3.9, level: 38, tier: 'final' },
-  { speciesId: 'sylvatitan', x: 171, y: 43, r: 0.8, phase: 5.1, level: 40, tier: 'final' },
+  { speciesId: 'petalume', x: 21, y: 44, r: 1.1, phase: 0.4, level: 4, tier: 'base' },
+  { speciesId: 'nimbwool', x: 29, y: 42.5, r: 1.4, phase: 1.7, level: 6, tier: 'base' },
+  { speciesId: 'pebblepaw', x: 39, y: 54.5, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
+  { speciesId: 'caphopper', x: 6, y: 27, r: 1.5, phase: 2.2, level: 8, tier: 'base' },
+  { speciesId: 'astrhoot', x: 16.5, y: 28.5, r: 1.0, phase: 4.0, level: 9, tier: 'base' },
+  { speciesId: 'noctivane', x: 24, y: 15, r: 1.2, phase: 5.3, level: 9, tier: 'base' },
+  { speciesId: 'lagoonix', x: 32.5, y: 27, r: 0.9, phase: 0.9, level: 10, tier: 'base' },
+  { speciesId: 'shellume', x: 53, y: 33.5, r: 1.1, phase: 2.8, level: 10, tier: 'base' },
+  { speciesId: 'chillipen', x: 60.5, y: 26, r: 0.8, phase: 4.6, level: 11, tier: 'base' },
+  { speciesId: 'magmaclaw', x: 63, y: 54.5, r: 1.3, phase: 1.2, level: 14, tier: 'base' },
+  { speciesId: 'solcub', x: 88.5, y: 54.5, r: 1.2, phase: 3.7, level: 15, tier: 'base' },
+  { speciesId: 'alloyhorn', x: 66.5, y: 42, r: 1.0, phase: 5.9, level: 14, tier: 'base' },
+  { speciesId: 'crystafawn', x: 84, y: 22, r: 1.1, phase: 2.5, level: 17, tier: 'base' },
+  { speciesId: 'cindervix', x: 52, y: 42, r: 1.0, phase: 4.9, level: 6, tier: 'base' },
+  { speciesId: 'umbrivane', x: 23.5, y: 31.5, r: 1.0, phase: 0.2, level: 23, tier: 'stage2' },
+  { speciesId: 'verdanodon', x: 21, y: 31, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
+  { speciesId: 'myceliking', x: 4.5, y: 25.5, r: 0.9, phase: 4.4, level: 19, tier: 'stage2' },
+  { speciesId: 'lagoonaga', x: 54, y: 33, r: 0.9, phase: 3.3, level: 27, tier: 'stage2' },
+  { speciesId: 'tidellume', x: 43, y: 33, r: 0.9, phase: 1.4, level: 20, tier: 'stage2' },
+  { speciesId: 'erupticlaw', x: 65, y: 53, r: 1.0, phase: 5.6, level: 26, tier: 'stage2' },
+  { speciesId: 'solmane', x: 91, y: 41, r: 1.1, phase: 1.9, level: 26, tier: 'stage2' },
+  { speciesId: 'prismastag', x: 83, y: 20.8, r: 0.9, phase: 0.7, level: 29, tier: 'stage2' },
+  { speciesId: 'aegislume', x: 78.5, y: 24, r: 0.8, phase: 2.1, level: 36, tier: 'final' },
+  { speciesId: 'infernovix', x: 92, y: 39.5, r: 0.9, phase: 3.9, level: 38, tier: 'final' },
+  { speciesId: 'sylvatitan', x: 85.5, y: 21.5, r: 0.8, phase: 5.1, level: 40, tier: 'final' },
 ];
 function rollRoamerPresence(): Set<number> {
   const present = new Set<number>();
@@ -903,89 +574,49 @@ function buildMap(): string[][] {
     return v - Math.floor(v);
   };
   /* terrain bases: forest floor NW, rocky hills SE + gym plateau NE, lake shore sand */
-  rect(0, 0, 56, 72, 'f');
-  rect(112, 72, 80, 56, 'r');
-  rect(160, 0, 32, 60, 'r');
-  rect(72, 16, 48, 48, 's'); rect(68, 22, 56, 36, 's'); rect(76, 12, 40, 56, 's');
-  rect(90, 60, 10, 36, 's');
+  rect(0, 0, 28, 36, 'f');
+  rect(56, 36, 40, 28, 'r');
+  rect(80, 0, 16, 30, 'r');
+  rect(36, 8, 24, 24, 's'); rect(34, 11, 28, 18, 's'); rect(38, 6, 20, 28, 's');
+  rect(45, 30, 5, 18, 's');
   /* tall grass patches in every area (encounters) */
   const grass: [number, number, number, number][] = [
-    [38, 84, 8, 8], [4, 116, 12, 6],                       // town
-    [52, 80, 12, 10], [72, 104, 14, 10], [100, 80, 10, 8],     // route
-    [6, 48, 14, 12], [28, 52, 12, 10], [44, 24, 10, 12], [6, 8, 16, 8], [40, 60, 12, 8], // forest
-    [60, 48, 10, 12], [80, 64, 12, 6], [102, 64, 12, 6], [118, 48, 6, 10], // lake shores
-    [154, 44, 6, 10], [120, 72, 10, 6],                     // village
-    [120, 104, 14, 10], [172, 104, 12, 10], [128, 80, 10, 8], [180, 76, 8, 10], // hills
-    [164, 40, 10, 8], [182, 8, 6, 8],                      // gym grounds
+    [19, 42, 4, 4], [2, 58, 6, 3],                       // town
+    [26, 40, 6, 5], [36, 52, 7, 5], [50, 40, 5, 4],     // route
+    [3, 24, 7, 6], [14, 26, 6, 5], [22, 12, 5, 6], [3, 4, 8, 4], [20, 30, 6, 4], // forest
+    [30, 24, 5, 6], [40, 32, 6, 3], [51, 32, 6, 3], [59, 24, 3, 5], // lake shores
+    [77, 22, 3, 5], [60, 36, 5, 3],                     // village
+    [60, 52, 7, 5], [86, 52, 6, 5], [64, 40, 5, 4], [90, 38, 4, 5], // hills
+    [82, 20, 5, 4], [91, 4, 3, 4],                      // gym grounds
   ];
   for (const [x, y, w, h] of grass) rect(x, y, w, h, ',');
   /* Mirror Lake + river running south */
-  rect(76, 20, 40, 40, 'W'); rect(72, 26, 48, 28, 'W'); rect(80, 16, 32, 48, 'W');
-  rect(92, 60, 6, 36, 'W');
+  rect(38, 10, 20, 20, 'W'); rect(36, 13, 24, 14, 'W'); rect(40, 8, 16, 24, 'W');
+  rect(46, 30, 3, 18, 'W');
   /* roads connecting everything (drawn over terrain/grass) */
-  rect(6, 94, 180, 4, '=');          // south main road: town -> route -> hills
-  rect(20, 38, 4, 78, '=');         // town <-> forest
-  rect(20, 38, 132, 4, '=');         // forest -> lake bridge -> village
-  rect(40, 16, 4, 26, '='); rect(20, 16, 24, 4, '='); // forest loop
-  rect(12, 40, 2, 22, '='); rect(12, 56, 32, 2, '='); rect(32, 40, 2, 26, '='); // forest trails
-  rect(64, 40, 4, 56, '=');         // lake west shore road down to route
-  rect(64, 68, 74, 2, '=');         // south shore trail to village
-  rect(136, 30, 4, 68, '=');         // village north-south spine
-  rect(120, 56, 40, 4, '=');         // village main street
-  rect(136, 30, 44, 4, '=');         // gym approach road
-  rect(176, 30, 4, 66, '=');         // east cliff road: gym grounds -> hills
-  rect(152, 56, 4, 56, '=');         // village -> hills
-  rect(18, 98, 8, 8, '=');           // town fountain plaza
-  rect(12, 98, 2, 16, '='); rect(28, 98, 2, 16, '='); // spurs to lab / house doors
-  rect(128, 60, 2, 14, '='); rect(146, 60, 2, 14, '='); // village house spurs
-  rect(178, 28, 2, 4, '=');          // gym door spur
+  rect(3, 47, 90, 2, '=');          // south main road: town -> route -> hills
+  rect(10, 19, 2, 39, '=');         // town <-> forest
+  rect(10, 19, 66, 2, '=');         // forest -> lake bridge -> village
+  rect(20, 8, 2, 13, '='); rect(10, 8, 12, 2, '='); // forest loop
+  rect(6, 20, 1, 11, '='); rect(6, 28, 16, 1, '='); rect(16, 20, 1, 13, '='); // forest trails
+  rect(32, 20, 2, 28, '=');         // lake west shore road down to route
+  rect(32, 34, 37, 1, '=');         // south shore trail to village
+  rect(68, 15, 2, 34, '=');         // village north-south spine
+  rect(60, 28, 20, 2, '=');         // village main street
+  rect(68, 15, 22, 2, '=');         // gym approach road
+  rect(88, 15, 2, 33, '=');         // east cliff road: gym grounds -> hills
+  rect(76, 28, 2, 28, '=');         // village -> hills
+  rect(9, 49, 4, 4, '=');           // town fountain plaza
+  rect(6, 49, 1, 8, '='); rect(14, 49, 1, 8, '='); // spurs to lab / house doors
+  rect(64, 30, 1, 7, '='); rect(73, 30, 1, 7, '='); // village house spurs
+  rect(89, 14, 1, 2, '=');          // gym door spur
   /* bridges over water */
-  rect(70, 38, 52, 4, 'B');         // long lake bridge
-  rect(92, 94, 6, 4, 'B');          // river bridge on south road
-  rect(92, 68, 6, 2, 'B');          // river bridge on shore trail
+  rect(35, 19, 26, 2, 'B');         // long lake bridge
+  rect(46, 47, 3, 2, 'B');          // river bridge on south road
+  rect(46, 34, 3, 1, 'B');          // river bridge on shore trail
   /* flower tiles + fences */
-  [[6, 92], [36, 100], [44, 100], [122, 54], [154, 54], [168, 36], [60, 92], [116, 92]].forEach(([x, y]) => set(x, y, 'F'));
-  rect(38, 100, 8, 2, '#'); rect(4, 100, 4, 2, '#'); rect(120, 80, 2, 8, '#'); rect(156, 62, 2, 8, '#');
-  /* ---- eight new towns: terrain, plaza, cobble roads ---- */
-  const roadTo = (x1: number, y1: number, x2: number, y2: number) => {
-    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let k = -1; k <= 1; k++) if (g[y1 + k]?.[x] !== 'W') set(x, y1 + k, '='); else set(x, y1 + k, 'B');
-    for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (let k = -1; k <= 1; k++) if (g[y]?.[x2 + k] !== 'W') set(x2 + k, y, '='); else set(x2 + k, y, 'B');
-  };
-  rect(49, 87, 34, 26, '.'); // Sunpetal Town
-  rect(50, 96, 32, 3, '='); rect(65, 88, 3, 24, '='); rect(60, 94, 13, 9, '=');
-  rect(50, 110, 8, 5, ','); rect(75, 87, 7, 4, ',');
-  roadTo(66, 100, 66, 94);
-  rect(41, 37, 34, 26, 's'); // Mirrorport
-  rect(42, 46, 32, 3, '='); rect(57, 38, 3, 24, '='); rect(52, 44, 13, 9, '=');
-  rect(42, 60, 8, 5, ','); rect(67, 37, 7, 4, ',');
-  roadTo(58, 50, 64, 40);
-  rect(13, 17, 34, 26, 'f'); // Verdant Hollow
-  rect(14, 26, 32, 3, '='); rect(29, 18, 3, 24, '='); rect(24, 24, 13, 9, '=');
-  rect(14, 40, 8, 5, ','); rect(39, 17, 7, 4, ',');
-  roadTo(30, 30, 20, 38);
-  rect(155, 7, 34, 26, 'n'); // Frostpeak Village
-  rect(156, 16, 32, 3, '='); rect(171, 8, 3, 24, '='); rect(166, 14, 13, 9, '=');
-  rect(156, 30, 8, 5, ','); rect(181, 7, 7, 4, ',');
-  roadTo(172, 20, 176, 30);
-  rect(119, 79, 34, 26, 's'); // Coral Bay Town
-  rect(120, 88, 32, 3, '='); rect(135, 80, 3, 24, '='); rect(130, 86, 13, 9, '=');
-  rect(120, 102, 8, 5, ','); rect(145, 79, 7, 4, ',');
-  roadTo(136, 92, 136, 94);
-  rect(83, 99, 34, 26, 'd'); // Dunehaven
-  rect(84, 108, 32, 3, '='); rect(99, 100, 3, 24, '='); rect(94, 106, 13, 9, '=');
-  rect(84, 122, 8, 5, ','); rect(109, 99, 7, 4, ',');
-  roadTo(100, 112, 100, 94);
-  rect(149, 49, 34, 26, 'c'); // Crystalford
-  rect(150, 58, 32, 3, '='); rect(165, 50, 3, 24, '='); rect(160, 56, 13, 9, '=');
-  rect(150, 72, 8, 5, ','); rect(175, 49, 7, 4, ',');
-  roadTo(166, 62, 152, 56);
-  rect(123, 11, 34, 26, 'r'); // Stormreach Town
-  rect(124, 20, 32, 3, '='); rect(139, 12, 3, 24, '='); rect(134, 18, 13, 9, '=');
-  rect(124, 34, 8, 5, ','); rect(149, 11, 7, 4, ',');
-  roadTo(140, 24, 136, 30);
-  roadTo(66, 100, 100, 112); roadTo(100, 112, 136, 92); roadTo(136, 92, 166, 62);
-  roadTo(166, 62, 172, 20); roadTo(140, 24, 166, 62); roadTo(58, 50, 66, 100);
-  roadTo(30, 30, 58, 50); roadTo(30, 30, 21, 95);
+  [[3, 46], [18, 50], [22, 50], [61, 27], [77, 27], [84, 18], [30, 46], [58, 46]].forEach(([x, y]) => set(x, y, 'F'));
+  rect(19, 50, 4, 1, '#'); rect(2, 50, 2, 1, '#'); rect(60, 40, 1, 4, '#'); rect(78, 31, 1, 4, '#');
   /* scatter trees / rocks / mountains, keeping grass edges and door fronts clear */
   const nearBuilding = (x: number, y: number) => BUILDINGS.some(
     (b) => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h + 1);
@@ -1000,7 +631,7 @@ function buildMap(): string[][] {
       const zone = zoneAt(x, y);
       const roll = hash(x, y, 11);
       if (zone === 'Whisperwood Forest') { if (roll < 0.34) set(x, y, 'T'); }
-      else if (zone === 'Cinder Hills' || zone === 'Summit Gym Grounds' || zone === 'Emberfall Basin') {
+      else if (zone === 'Cinder Hills' || zone === 'Summit Gym Grounds') {
         if (roll < 0.09) set(x, y, 'R');
         else if (roll < 0.115) set(x, y, 'M');
         else if (roll < 0.135) set(x, y, 'T');
@@ -1018,42 +649,11 @@ function buildMap(): string[][] {
   /* keep a clear 3x3 clearing around every legendary shrine */
   for (const shrine of SHRINES) {
     const base = zoneAt(shrine.x, shrine.y) === 'Whisperwood Forest' ? 'f'
-      : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' || zoneAt(shrine.x, shrine.y) === 'Emberfall Basin' ? 'r' : '.';
+      : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' ? 'r' : '.';
     for (let j = Math.floor(shrine.y) - 1; j <= Math.floor(shrine.y) + 1; j++) {
       for (let i = Math.floor(shrine.x) - 1; i <= Math.floor(shrine.x) + 1; i++) {
         if (['T', 'R', 'M', ',', '#'].includes(g[j]?.[i])) set(i, j, base);
       }
-    }
-  }
-  /* biome ground: no plain green grass patches inside snow/crystal/desert/rock towns */
-  const BIOME_GROUND: Record<string, string> = {
-    'Frostpeak Village': 'n', 'Crystalford': 'c', 'Dunehaven': 's', 'Coral Bay Town': 's',
-    'Stormreach Town': 'r', 'Verdant Hollow': 'f', 'Emberfall Basin': 'r', 'Cinder Hills': 'r', 'Summit Gym Grounds': 'r',
-  };
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    const bg = BIOME_GROUND[zoneAt(x, y)];
-    if (bg && (g[y][x] === '.' || g[y][x] === ',' || g[y][x] === 'F')) g[y][x] = bg;
-  }
-  /* town ground vs wilderness path: streets inside towns become boardwalk 'P' */
-  const TOWN_ZONES = new Set(['Bramblevale Town', 'Pebblebrook Village', 'Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town']);
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (g[y][x] === '=' && TOWN_ZONES.has(zoneAt(x, y))) g[y][x] = 'P';
-  }
-  /* keep paths clear: no trees/rocks/mountains on or beside any path, plaza, bridge or building */
-  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
-    if (!['T', 'R', 'M'].includes(g[y][x])) continue;
-    let nearPath = false;
-    for (let dy = -1; dy <= 1 && !nearPath; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const n = g[y + dy][x + dx];
-      if (n === '=' || n === 'P' || n === 'B' || n === 'H') { nearPath = true; break; }
-    }
-    if (nearPath || nearBuilding(x, y)) {
-      const z = zoneAt(x, y);
-      g[y][x] = z === 'Whisperwood Forest' || z === 'Verdant Hollow' ? 'f'
-        : z === 'Frostpeak Village' ? 'n'
-        : z === 'Dunehaven' || z === 'Coral Bay Town' || z === 'Mirrorport' ? 's'
-        : z === 'Crystalford' ? 'c'
-        : z === 'Cinder Hills' || z === 'Summit Gym Grounds' || z === 'Emberfall Basin' || z === 'Stormreach Town' ? 'r' : '.';
     }
   }
   for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
@@ -1082,29 +682,19 @@ function collides(px: number, py: number) {
 
 type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
 const NPCS: Npc[] = [
-  { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The whole valley is open to explore, no gates anywhere!'] },
-  { id: 'bram', name: 'Old Bram', x: 29, y: 99, color: '#7a5fa8', hair: '#d8d8d8', kind: 'folk', lines: ['Type matchups matter, kid. Ember scorches Leaf, Leaf drinks up Splash, Splash douses Ember. Spark zaps Splash and Gale alike!'] },
-  { id: 'pip', name: 'Pip', x: 57, y: 93, color: '#f2b33d', hair: '#2e86c9', kind: 'folk', lines: ['I saw a Noctivane giggling in Whisperwood Forest, north of town! You can spot wild monsters roaming the tall grass — weaken them first, then throw a Vale Ball.'] },
-  { id: 'rowan', name: 'Trainer Rowan', x: 77, y: 93, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },
-  { id: 'fern', name: 'Ranger Fern', x: 43, y: 39, color: '#2f7a3d', hair: '#1f4a26', kind: 'trainer', lines: ['Whisperwood tests every traveler. Show me you belong among these trees!'] },
-  { id: 'sable', name: 'Trainer Sable', x: 33, y: 55, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
-  { id: 'marina', name: 'Trainer Marina', x: 67, y: 51, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
-  { id: 'fisher', name: 'Fisher Aldo', x: 123, y: 43, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Buy a Vale Fishing Rod at the shop, stand by the water and press E to cast — Tidellume and Lagoonaga bite here, and something huge stirs in the deep... Sweet Bait guarantees a bite!'] },
-  { id: 'noor', name: 'Noor', x: 133, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
-  { id: 'boulder', name: 'Trainer Boulder', x: 157, y: 93, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
-  { id: 'miner', name: 'Miner Gus', x: 173, y: 99, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
-  { id: 'vega', name: 'Trainer Vega', x: 169, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Only trainers who beat me may knock on Captain Marisol\'s door. Prove yourself!'] },
-  { id: 'ashka', name: 'Trainer Ashka', x: 163, y: 89, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra only faces trainers who can stand the heat — like me!'] },
-  { id: 'brannock', name: 'Trainer Brannock', x: 185, y: 95, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
-  { id: 'liora', name: 'Elder Liora', x: 141, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
-  { id: 'folk_wren', name: 'Wren', x: 68.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Town grew up around the flower fields. Bramblevale is west, Dunehaven east, and the lake road runs north!'] },
-  { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 48.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook.'] },
-  { id: 'folk_fernwick', name: 'Fernwick', x: 32.5, y: 28.5, color: '#2f7a3d', hair: '#4a3226', kind: 'folk', lines: ['Verdant Hollow hides in the Whisperwood. Mind the tall grass, the owls judge everyone here.'] },
-  { id: 'folk_ingrid', name: 'Ingrid', x: 174.5, y: 18.5, color: '#7ec8f7', hair: '#4a3226', kind: 'folk', lines: ['Frostpeak Village, highest town in the valley. Aurorakit only shows on clear nights, keep your eyes up!'] },
-  { id: 'folk_coral', name: 'Coral', x: 138.5, y: 90.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
-  { id: 'folk_sahara', name: 'Sahara', x: 102.5, y: 110.5, color: '#d89a3d', hair: '#4a3226', kind: 'folk', lines: ['Dunehaven, oasis of the south. Dunewyrm surf the dunes at dawn, it never gets old.'] },
-  { id: 'folk_prisma', name: 'Prisma', x: 168.5, y: 60.5, color: '#7a5fa8', hair: '#4a3226', kind: 'folk', lines: ['Crystalford sparkles day and night. The crystals hum when a storm is coming from Stormreach.'] },
-  { id: 'folk_tempest', name: 'Tempest', x: 142.5, y: 22.5, color: '#3d6ac9', hair: '#4a3226', kind: 'folk', lines: ['Stormreach Town, where the thunderheads gather. Stormhound herd them away from our roofs!'] },
+  { id: 'mira', name: 'Mira', x: 8.5, y: 46.5, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The whole valley is open to explore, no gates anywhere!'] },
+  { id: 'bram', name: 'Old Bram', x: 14.5, y: 49.5, color: '#7a5fa8', hair: '#d8d8d8', kind: 'folk', lines: ['Type matchups matter, kid. Ember scorches Leaf, Leaf drinks up Splash, Splash douses Ember. Spark zaps Splash and Gale alike!'] },
+  { id: 'pip', name: 'Pip', x: 28.5, y: 46.5, color: '#f2b33d', hair: '#2e86c9', kind: 'folk', lines: ['I saw a Noctivane giggling in Whisperwood Forest, north of town! You can spot wild monsters roaming the tall grass — weaken them first, then throw a Vale Ball.'] },
+  { id: 'rowan', name: 'Trainer Rowan', x: 38.5, y: 46.5, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },
+  { id: 'fern', name: 'Ranger Fern', x: 21.5, y: 19.5, color: '#2f7a3d', hair: '#1f4a26', kind: 'trainer', lines: ['Whisperwood tests every traveler. Show me you belong among these trees!'] },
+  { id: 'sable', name: 'Trainer Sable', x: 16.5, y: 27.5, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
+  { id: 'marina', name: 'Trainer Marina', x: 33.5, y: 25.5, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
+  { id: 'fisher', name: 'Fisher Aldo', x: 61.5, y: 21.5, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Pebblebrook Village is just east — heal up there before the hills.'] },
+  { id: 'noor', name: 'Noor', x: 66.5, y: 28.5, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
+  { id: 'boulder', name: 'Trainer Boulder', x: 78.5, y: 46.5, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
+  { id: 'miner', name: 'Miner Gus', x: 86.5, y: 49.5, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
+  { id: 'vega', name: 'Trainer Vega', x: 84.5, y: 15.5, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Only trainers who beat me may knock on Captain Marisol\'s door. Prove yourself!'] },
+  { id: 'liora', name: 'Elder Liora', x: 70.5, y: 33.5, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
 ];
 const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
   rowan: { team: [['caphopper', 6], ['nimbwool', 7]], reward: 180, winLine: 'Rowan: "Ha! You and your partner make a fine team. Follow the road east, or head north to the forest and lake."' },
@@ -1112,12 +702,9 @@ const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLi
   sable: { team: [['noctivane', 10], ['petalume', 11]], reward: 300, winLine: 'Sable: "The shadows approve of you. Pebblebrook lies across the lake bridge."' },
   marina: { team: [['caphopper', 12], ['lagoonix', 13]], reward: 380, winLine: 'Marina: "Splendid! Cross the bridge to Pebblebrook, then brave the Cinder Hills or the gym road."' },
   boulder: { team: [['aegihorn', 15], ['erupticlaw', 16]], reward: 520, winLine: 'Boulder: "Rock solid! The east cliff road climbs straight to the Summit Gym Grounds."' },
-  ashka: { team: [['pyrovix', 22], ['erupticlaw', 24]], reward: 900, winLine: 'Ashka: "Scorching! Pyra\'s gym is just south — heal east first, her ace is level 28."' },
-  brannock: { team: [['aegihorn', 23], ['solmane', 25]], reward: 1000, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
   vega: { team: [['prismastag', 17], ['umbrivane', 18]], reward: 650, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
 };
 const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
-const GYM2_TEAM: [string, number][] = [['erupticlaw', 24], ['solmane', 26], ['infernovix', 28]];
 
 type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;
@@ -1142,90 +729,26 @@ function makeWanderers(): Wanderer[] {
 
 /* ---------------- records API ---------------- */
 
-/* Supabase accounts: email/password login, one cloud save per account.
-   Publishable key is public by design; row-level security protects saves. */
-const SB_URL = 'https://wzlhqlwqmoopzeaiheaf.supabase.co';
-const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
-const SB_SESSION_KEY = 'beast-rpg-supabase-session-v1';
-type SbSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
-function sbLoadSession(): SbSession | null {
-  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); return v && v.access_token && v.user ? v : null; } catch { return null; }
-}
-function sbStoreSession(v: SbSession | null) {
-  if (v) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SB_SESSION_KEY);
-}
-async function sbFetch(path: string, init: RequestInit = {}, token?: string) {
-  const res = await fetch(SB_URL + path, {
-    ...init,
-    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
-  });
-  const text = await res.text();
-  let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Request failed (${res.status})`);
-  return data;
-}
-async function sbEnsureSession(): Promise<SbSession | null> {
-  const cur = sbLoadSession(); if (!cur) return null;
-  const exp = cur.expires_at || 0;
-  if (exp > Date.now() / 1000 + 60) return cur;
-  try {
-    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: cur.refresh_token }) });
-    const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
-    sbStoreSession(next); return next;
-  } catch { sbStoreSession(null); return null; }
-}
-async function sbAuth(mode: 'login' | 'signup', email: string, password: string): Promise<SbSession | null> {
-  const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-  const data = await sbFetch(path, { method: 'POST', body: JSON.stringify({ email, password }) });
-  if (data && data.access_token && data.user) {
-    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
-    sbStoreSession(session); return session;
-  }
-  return null; /* email confirmation still on */
-}
-async function sbSignOut() {
-  const cur = sbLoadSession();
-  if (cur) { try { await sbFetch('/auth/v1/logout', { method: 'POST' }, cur.access_token); } catch { /* ignore */ } }
-  sbStoreSession(null);
-}
-function localLegacyProfiles(): any[] {
-  try {
-    const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
-    return (Array.isArray(rows) ? rows : []).map((r: any) => ({ ...r, id: `local:${r.id}` }));
-  } catch { return []; }
-}
+/* GitHub/Vercel build: profiles saved in this browser (localStorage)
+   until Supabase accounts are wired up. See AUTH_IMPLEMENTATION.md. */
 async function api(action: string, args: Record<string, any>) {
-  const session = await sbEnsureSession();
-  if (!session) throw new Error('Not logged in');
-  if (action === 'records.list') {
-    const rows = await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}&select=user_id,trainer_name,save,created_at,updated_at`, {}, session.access_token);
-    const cloud = (rows || []).filter((r: any) => r.save && Array.isArray(r.save.party) && r.save.party.length)
-      .map((r: any) => ({ id: r.user_id, value: r.save, created_at: r.created_at, updated_at: r.updated_at }));
-    /* Offer pre-account device saves for migration only until a cloud save exists. */
-    return { records: cloud.length ? cloud : localLegacyProfiles() };
+  const KEY = 'monster-rpg-profiles-v1';
+  const load = (): any[] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const store = (rows: any[]) => localStorage.setItem(KEY, JSON.stringify(rows));
+  const rows = load(); const now = new Date().toISOString();
+  if (action === 'records.list') return { records: rows };
+  if (action === 'records.create') {
+    const existing = args.idempotency_key && rows.find((r: any) => r.idem === args.idempotency_key);
+    if (existing) return existing;
+    const rec = { id: 'p' + Date.now() + Math.random().toString(36).slice(2), value: args.value, idem: args.idempotency_key, created_at: now, updated_at: now };
+    rows.push(rec); store(rows); return rec;
   }
-  if (action === 'records.create' || action === 'records.replace') {
-    const now = new Date().toISOString();
-    const rows = await sbFetch('/rest/v1/game_saves?on_conflict=user_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: JSON.stringify({ user_id: session.user.id, trainer_name: args.value.trainerName || null, save: args.value, updated_at: now }),
-    }, session.access_token);
-    const r = Array.isArray(rows) ? rows[0] : rows;
-    return { id: session.user.id, value: (r && r.save) || args.value, created_at: r && r.created_at, updated_at: now };
+  if (action === 'records.replace') {
+    const i = rows.findIndex((r: any) => r.id === args.id);
+    if (i < 0) throw new Error('Profile not found');
+    rows[i] = { ...rows[i], value: args.value, updated_at: now }; store(rows); return rows[i];
   }
-  if (action === 'records.delete') {
-    if (String(args.id).startsWith('local:')) {
-      const realId = String(args.id).slice(6);
-      try {
-        const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
-        localStorage.setItem('monster-rpg-profiles-v1', JSON.stringify(rows.filter((r: any) => r.id !== realId)));
-      } catch { /* ignore */ }
-      return { deleted: true };
-    }
-    await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}`, { method: 'DELETE' }, session.access_token);
-    return { deleted: true };
-  }
+  if (action === 'records.delete') { store(rows.filter((r: any) => r.id !== args.id)); return { deleted: true }; }
   throw new Error('Unknown action ' + action);
 }
 
@@ -1244,10 +767,6 @@ type SavedGame = {
   gemBoosts?: GemBoostState;
   purchaseHistory?: PurchaseRecord[];
   monthlyPass?: { until: number; lastClaimDay: string };
-  /* Daily Quests + Achievements (absent on old saves — safe defaults). */
-  dailyQuests?: DailyQuestState;
-  counters?: LifetimeCounters;
-  claimedAchievements?: string[];
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
@@ -1360,76 +879,6 @@ const FAKE_CHAT: ChatMsg[] = [
   { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
 ];
 
-/* ---------------- Daily Quests + Achievements ----------------
-   Daily set is chosen deterministically from the player's local calendar
-   date, so every player sees the same 3 quests and they rotate daily.
-   Every quest is always completable: the trainer quest also accepts
-   3 wild wins, and wild battles drop coins for the coins quest. */
-type DailyQuestDef = { id: string; label: string; event: string; target: number; coins?: number; gems?: number; icon: string };
-type DailyQuestState = { date: string; progress: Record<string, number>; claimed: string[]; zonesVisited: string[] };
-type LifetimeCounters = {
-  catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
-  shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number; fish: number;
-};
-const emptyCounters = (): LifetimeCounters => ({
-  catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
-  shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0, fish: 0,
-});
-function localDateKey(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-const freshDaily = (date = localDateKey()): DailyQuestState => ({ date, progress: {}, claimed: [], zonesVisited: [] });
-function sanitizeDaily(v?: Partial<DailyQuestState> | null): DailyQuestState {
-  const today = localDateKey();
-  if (!v || v.date !== today) return freshDaily(today);
-  return {
-    date: today,
-    progress: Object.fromEntries(Object.entries(v.progress || {})
-      .filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0)
-      .map(([k, n]) => [k, Math.floor(n as number)])),
-    claimed: Array.isArray(v.claimed) ? v.claimed.filter((x) => typeof x === 'string') : [],
-    zonesVisited: Array.isArray(v.zonesVisited) ? v.zonesVisited.filter((x) => typeof x === 'string') : [],
-  };
-}
-const DAILY_CATCH_ZONES = ['Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills'];
-const DAILY_POOL: DailyQuestDef[] = [
-  { id: 'catch3', label: 'Catch 3 wild monsters', event: 'catch', target: 3, coins: 400, icon: '🔴' },
-  { id: 'wildWin3', label: 'Win 3 wild battles', event: 'wildWin', target: 3, coins: 450, icon: '⚔️' },
-  { id: 'trainerWin', label: 'Win a trainer/gym battle — or 3 wild battles', event: 'trainerWin', target: 3, gems: 8, icon: '🏅' },
-  { id: 'heal1', label: 'Heal at a heal center 1 time', event: 'heal', target: 1, coins: 300, icon: '💖' },
-  { id: 'zones2', label: 'Visit 2 different zones', event: 'zone', target: 2, gems: 5, icon: '🗺️' },
-  { id: 'levelUp5', label: 'Gain 5 levels total (any monsters)', event: 'levelUp', target: 5, gems: 8, icon: '⬆️' },
-  { id: 'catchZone', label: 'Catch a monster in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
-  { id: 'coins500', label: 'Earn 500 coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
-  { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
-  { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
-  { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
-  { id: 'fish2', label: 'Hook 2 monsters while fishing', event: 'fish', target: 2, coins: 450, icon: '🎣' },
-  { id: 'catch5', label: 'Catch 5 wild monsters', event: 'catch', target: 5, gems: 10, icon: '✨' },
-];
-function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
-  let seed = 2166136261;
-  for (let i = 0; i < dateKey.length; i++) { seed ^= dateKey.charCodeAt(i); seed = Math.imul(seed, 16777619); }
-  const rng = () => {
-    seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
-    seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
-    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
-  };
-  const zone = DAILY_CATCH_ZONES[Math.floor(rng() * DAILY_CATCH_ZONES.length)];
-  const pool = DAILY_POOL.map((d) => (d.id === 'catchZone'
-    ? { ...d, id: `catchZone:${zone}`, label: `Catch a monster in ${zone}`, event: `catchZone:${zone}` }
-    : d));
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, 3);
-}
-const rewardLabel = (r: { coins?: number; gems?: number }) =>
-  [r.coins ? `🪙 ${r.coins}` : '', r.gems ? `💎 ${r.gems}` : ''].filter(Boolean).join(' + ');
-const zonesVisitedCount = (flags: Record<string, boolean>) =>
-  ALL_ZONES.filter((z) => flags[ZONE_FLAG[z]]).length;
-
 /* ---------------- sprites (original SVG creatures) ---------------- */
 
 function MonsterSpriteFallback({ species, flip, fainted, className }: { species: Species; flip?: boolean; fainted?: boolean; className?: string }) {
@@ -1539,21 +988,9 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
   const img = SPRITE_IMGS[species.sheet];
   const ready = !!img && img.complete && img.naturalWidth > 0;
   const sc = scale ?? 1;
-  /* Idle animation for every sprite: winged/Gale species hover, the rest
-     breathe and bob. Timing is hashed from the species id so a whole
-     party never moves in sync. */
-  const hash = [...species.id].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const flies = species.feature === 'wings' || species.type === 'Gale' || species.type2 === 'Gale';
-  const idleStyle = fainted || silhouette ? undefined : {
-    animation: `${flies ? 'bv-hover' : 'bv-idle'} ${(1.9 + (hash % 10) / 12).toFixed(2)}s ease-in-out ${(-(hash % 17) / 10).toFixed(1)}s infinite`,
-    transformOrigin: '50% 92%',
-    ['--bv-sc' as string]: sc,
-    ['--bv-flip' as string]: flip ? -1 : 1,
-  } as React.CSSProperties;
   if (!ready) {
     return (
       <div className={className} style={{
-        ...idleStyle,
         transform: `scale(${sc})`,
         /* Silhouette wins over shiny; fainted grayscale is applied by
            the fallback itself, so shiny tint only shows while healthy. */
@@ -1571,18 +1008,12 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
   const srcW = crop.w / 2;
   const srcH = crop.h / 2;
   return (
-    <>
-    <style>{`
-      @keyframes bv-idle { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(0deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(calc(var(--bv-sc,1)*1.015),calc(var(--bv-sc,1)*.985)) translateY(-2.5%) rotate(-1.2deg)} }
-      @keyframes bv-hover { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(1.5deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(-7%) rotate(-1.5deg)} }
-    `}</style>
     <div role="img" aria-label={silhouette ? 'Unknown monster' : species.name} className={className}
       style={{
         backgroundImage: `url(${SHEETS[species.sheet]})`,
         backgroundSize: `${100 / srcW}% ${100 / srcH}%`,
         backgroundPosition: `${(srcX / (1 - srcW)) * 100}% ${(srcY / (1 - srcH)) * 100}%`,
         backgroundRepeat: 'no-repeat',
-        ...idleStyle,
         transform: `${flip ? 'scaleX(-1) ' : ''}scale(${sc})`,
         filter: silhouette
           ? 'brightness(0) opacity(.6) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
@@ -1592,7 +1023,6 @@ function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny, class
         opacity: fainted ? 0.45 : 1,
         transition: 'opacity .5s ease, filter .3s ease',
       }} />
-    </>
   );
 }
 
@@ -1604,7 +1034,7 @@ function HpBar({ mon, showNumbers, dark, boss }: { mon: Monster; showNumbers?: b
     <div className="flex items-center gap-2">
       <span className={`text-[10px] font-black ${dark ? 'text-white/70' : 'text-[var(--muted)]'}`}>{boss ? 'BOSS' : 'HP'}</span>
       <div className={`${boss ? 'h-4 border-2 border-[#ffd54d] shadow-[0_0_10px_rgba(255,213,77,.7)]' : 'h-3 border border-black/50'} flex-1 overflow-hidden rounded-full bg-black/40`}>
-        <div className="hp-fill h-full rounded-full" style={{ width: `${pct}%`, transition: 'width .6s ease', background: `linear-gradient(180deg, #ffffff88, transparent 45%), linear-gradient(180deg, ${color}, ${color}cc)` }} />
+        <div className="hp-fill h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(180deg, #ffffff88, transparent 45%), linear-gradient(180deg, ${color}, ${color}cc)` }} />
       </div>
       {showNumbers && <span className="text-xs font-black tabular-nums">{Math.max(0, mon.hp)}/{maxHp(mon)}</span>}
     </div>
@@ -1669,7 +1099,7 @@ function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monste
   /* Swift Charm stages raise evasion, so foe accuracy drops. */
   if (Math.random() * 100 > move.acc * (1 - 0.12 * boosts.spd)) {
     logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
-    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
+    return { party, activeIndex, logs, lost: false };
   }
   const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
   target.hp = Math.max(0, target.hp - dmg);
@@ -1679,23 +1109,19 @@ function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monste
   if (target.hp <= 0) {
     logs.push(`${speciesOf(target).name} fainted!`);
     const next = party.findIndex((m) => m.hp > 0);
-    if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
+    if (next === -1) return { party, activeIndex, logs, lost: true };
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
-    return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+    return { party, activeIndex: next, logs, lost: false };
   }
-  return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+  return { party, activeIndex, logs, lost: false };
 }
 
 /* ---------------- app ---------------- */
 
-const SPAWN = { x: 21, y: 95 };
+const SPAWN = { x: 10.5, y: 47.5 };
 
 export default function App() {
   const [loadingSave, setLoadingSave] = useState(true);
-  const [sbUser, setSbUser] = useState<{ id: string; email?: string } | null>(null);
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const [profilesError, setProfilesError] = useState('');
   const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter'>('login');
@@ -1727,11 +1153,6 @@ export default function App() {
   const [gemBoosts, setGemBoosts] = useState<GemBoostState>(() => emptyGemBoosts());
   const [purchaseHistory, setPurchaseHistory] = useState<PurchaseRecord[]>([]);
   const [monthlyPass, setMonthlyPass] = useState<{ until: number; lastClaimDay: string }>({ until: 0, lastClaimDay: '' });
-  const [dailyQuests, setDailyQuests] = useState<DailyQuestState>(() => freshDaily());
-  const [counters, setCounters] = useState<LifetimeCounters>(() => emptyCounters());
-  const [claimedAchievements, setClaimedAchievements] = useState<string[]>([]);
-  const [questTab, setQuestTab] = useState<'quests' | 'daily' | 'awards'>('quests');
-  const [questNotice, setQuestNotice] = useState('');
   const [storeOpen, setStoreOpen] = useState(false);
   const [storeTab, setStoreTab] = useState<'gems' | 'cosmetics' | 'boosts' | 'special'>('gems');
   const [storeMsg, setStoreMsg] = useState('');
@@ -1759,24 +1180,6 @@ export default function App() {
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
   const [hitSide, setHitSide] = useState<'player' | 'enemy' | null>(null);
-  const [dmgPop, setDmgPop] = useState<{ side: 'player' | 'enemy'; dmg: number; crit: boolean; eff: number; key: number } | null>(null);
-  const showDmgPop = (side: 'player' | 'enemy', hit: { dmg: number; crit: boolean; eff: number }, delay = 220) => {
-    setTimeout(() => {
-      setDmgPop({ side, ...hit, key: Date.now() });
-      setTimeout(() => setDmgPop(null), 1100);
-    }, delay);
-  };
-  /* Battle animations: type burst on the target, screen shake on crits
-     and super-effective hits, MISS pop on a whiff. */
-  const [battleFx, setBattleFx] = useState<{ side: 'player' | 'enemy'; type: string; crit: boolean; miss?: boolean; key: number } | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
-  const playFx = (side: 'player' | 'enemy', type: string, crit: boolean, eff: number, delay = 200, miss = false) => {
-    setTimeout(() => {
-      setBattleFx({ side, type, crit, miss, key: Date.now() + Math.random() });
-      if (crit || eff > 1) setShakeKey(Date.now());
-      setTimeout(() => setBattleFx(null), 750);
-    }, delay);
-  };
   const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | null>(null);
   const [dex, setDex] = useState<DexState>({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] });
   const [dexShinyIds, setDexShinyIds] = useState<string[]>([]);
@@ -1831,12 +1234,8 @@ export default function App() {
   const startedRef = useRef(false);
   const guestRef = useRef(false);
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
-  const saveStateRef = useRef({ party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements });
-  saveStateRef.current = { party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements };
-  const dailyRef = useRef(dailyQuests);
-  const countersRef = useRef(counters);
-  const questNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevClaimableRef = useRef<Set<string> | null>(null);
+  const saveStateRef = useRef({ party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass });
+  saveStateRef.current = { party, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass };
   const lastSavedJsonRef = useRef('');
   const lastSavedPosRef = useRef({ ...SPAWN });
   const saveInFlightRef = useRef(false);
@@ -1867,109 +1266,6 @@ export default function App() {
     setNotice(text);
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = setTimeout(() => setNotice(''), 3400);
-  }
-  /* Non-blocking quest/achievement banner (also visible in battle). */
-  function showQuestNotice(text: string) {
-    setQuestNotice((prev) => (prev && !prev.includes(text) ? `${prev} · ${text}` : text));
-    if (questNoticeTimerRef.current) clearTimeout(questNoticeTimerRef.current);
-    questNoticeTimerRef.current = setTimeout(() => setQuestNotice(''), 4500);
-  }
-  function updateDaily(next: DailyQuestState) { dailyRef.current = next; setDailyQuests(next); }
-  function updateCounters(next: LifetimeCounters) { countersRef.current = next; setCounters(next); }
-  function bumpCounters(patch: Partial<LifetimeCounters>) {
-    const next = { ...countersRef.current };
-    (Object.keys(patch) as (keyof LifetimeCounters)[]).forEach((k) => { next[k] += patch[k] || 0; });
-    updateCounters(next);
-  }
-  /* Event hook for daily progress. Only today's counters move; a stale
-     date (midnight crossed while playing) resets before incrementing. */
-  function trackDaily(event: string, amount = 1) {
-    if (amount <= 0) return;
-    const today = localDateKey();
-    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
-    const defs = dailyQuestsForDate(today);
-    const progress = { ...base.progress };
-    let changed = base !== dailyRef.current;
-    for (const def of defs) {
-      /* Trainer quest fallback: a wild win counts 1 of 3, a trainer/gym
-         win (tracked with amount 3) completes it at once. */
-      const inc = def.event === event ? amount
-        : event === 'wildWin' && def.event === 'trainerWin' ? 1 : 0;
-      if (!inc) continue;
-      const before = progress[def.id] || 0;
-      const after = Math.min(def.target, before + inc);
-      if (after !== before) {
-        progress[def.id] = after;
-        changed = true;
-        if (after >= def.target && !base.claimed.includes(def.id)) {
-          showQuestNotice(`✅ Daily quest complete: ${def.label} — claim ${rewardLabel(def)} in the Daily tab!`);
-        }
-      }
-    }
-    if (changed) updateDaily({ ...base, progress });
-  }
-  function trackDailyZone(zone: string) {
-    const today = localDateKey();
-    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
-    if (base.zonesVisited.includes(zone)) { if (base !== dailyRef.current) updateDaily(base); return; }
-    const zonesVisited = [...base.zonesVisited, zone];
-    updateDaily({ ...base, zonesVisited });
-    trackDaily('zone', 1);
-  }
-  function grantReward(coins: number, gemsAmt: number) {
-    if (coins) setMoney((m) => m + coins);
-    if (gemsAmt) setGems((g) => g + gemsAmt);
-  }
-  function claimDaily(id: string) {
-    const today = localDateKey();
-    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
-    const def = dailyQuestsForDate(today).find((d) => d.id === id);
-    if (!def || base.claimed.includes(id) || (base.progress[id] || 0) < def.target) return;
-    const claimed = [...base.claimed, id];
-    updateDaily({ ...base, claimed });
-    grantReward(def.coins || 0, def.gems || 0);
-    const allClaimed = dailyQuestsForDate(today).every((d) => claimed.includes(d.id));
-    showQuestNotice(allClaimed && !claimed.includes('bonusChest')
-      ? `🎁 Daily reward claimed: ${rewardLabel(def)}! Bonus chest (+💎 25) is ready in the Daily tab!`
-      : `🎁 Daily reward claimed: ${rewardLabel(def)}!`);
-    scheduleSaveSoon();
-  }
-  function claimDailyBonus() {
-    const today = localDateKey();
-    const base = dailyRef.current.date === today ? dailyRef.current : freshDaily(today);
-    if (base.claimed.includes('bonusChest')) return;
-    if (!dailyQuestsForDate(today).every((d) => base.claimed.includes(d.id))) return;
-    updateDaily({ ...base, claimed: [...base.claimed, 'bonusChest'] });
-    grantReward(0, 25);
-    showQuestNotice('🎁 Bonus chest claimed: +💎 25!');
-    scheduleSaveSoon();
-  }
-  function claimAchievement(id: string, name: string, coins: number, gemsAmt: number, complete: boolean) {
-    if (!complete || claimedAchievements.includes(id)) return;
-    setClaimedAchievements((c) => (c.includes(id) ? c : [...c, id]));
-    grantReward(coins, gemsAmt);
-    showQuestNotice(`🏆 Achievement claimed: ${name} (${rewardLabel({ coins, gems: gemsAmt })})!`);
-    scheduleSaveSoon();
-  }
-  /* Seed lifetime counters from an existing save so veterans get credit. */
-  function seedCounters(v: SavedGame, dexState: DexState, loadedFlags: Record<string, boolean>, loadedBadge: boolean): LifetimeCounters {
-    const stored = v.counters || emptyCounters();
-    const num = (n?: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
-    const trainers = Object.keys(TRAINERS).filter((id) => loadedFlags[`trainer_${id}`]);
-    const derivedCoins = trainers.reduce((sum, id) => sum + TRAINERS[id].reward, 0) + (loadedBadge ? 600 : 0);
-    return {
-      catches: Math.max(num(stored.catches), Math.max(0, dexState.caught.length - 1)),
-      wildWins: num(stored.wildWins),
-      trainerWins: Math.max(num(stored.trainerWins), trainers.length + (loadedBadge ? 1 : 0)),
-      heals: num(stored.heals),
-      evolutions: Math.max(num(stored.evolutions), dexState.evolved.length),
-      shiniesCaught: Math.max(num(stored.shiniesCaught), dexState.shinyCaught.length),
-      legendariesCaught: Math.max(num(stored.legendariesCaught),
-        dexState.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length),
-      coinsEarned: Math.max(num(stored.coinsEarned), derivedCoins),
-      zonesVisited: Math.max(num(stored.zonesVisited), zonesVisitedCount(loadedFlags)),
-      fish: num((stored as Partial<LifetimeCounters>).fish),
-    };
   }
   /* Fake players react in chat when a legendary is met or caught. */
   function announceLegend(event: 'encounter' | 'caught', speciesId: string) {
@@ -2062,7 +1358,6 @@ export default function App() {
     const wasShiny = !!party.find((m) => m.uid === job.uid)?.shiny;
     markDex('evolved', [job.toId], wasShiny);
     markDex('caught', [job.toId], wasShiny);
-    bumpCounters({ evolutions: 1 });
   }
   const currentEvo = evoQueue[0] || null;
   const currentEvoKey = currentEvo ? `${currentEvo.uid}:${currentEvo.fromId}->${currentEvo.toId}:${currentEvo.level}` : '';
@@ -2130,10 +1425,7 @@ export default function App() {
     setLoadingSave(true);
     setProfilesError('');
     try {
-      const session = await sbEnsureSession();
-      setSbUser(session ? session.user : null);
-      if (!session) { setProfiles([]); return; }
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 9000));
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500));
       const data: any = await Promise.race([
         api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
       ]);
@@ -2147,23 +1439,6 @@ export default function App() {
     } finally {
       setLoadingSave(false);
     }
-  }
-  async function handleAuth(mode: 'login' | 'signup') {
-    const email = authEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
-    if (authPassword.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
-    setAuthBusy(true); setStatus('');
-    try {
-      const session = await sbAuth(mode, email, authPassword);
-      if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
-      setSbUser(session.user); setAuthPassword('');
-      await loadProfiles();
-    } catch (e: any) {
-      setStatus(e && e.message ? String(e.message) : 'Could not log in. Check your email and password.');
-    } finally { setAuthBusy(false); }
-  }
-  async function handleSignOutAccount() {
-    await sbSignOut(); setSbUser(null); setProfiles([]); setAuthFlow('login'); setStatus('');
   }
   useEffect(() => {
     preloadSprites();
@@ -2192,13 +1467,6 @@ export default function App() {
     if (key) setFlags((f) => (f[key] ? f : { ...f, [key]: true }));
   }
   function enterWorld(pos: { x: number; y: number }) {
-    /* big-map migration: old saves use 96x64 coordinates, double them once */
-    try {
-      if (!localStorage.getItem('bv_bigmap_v1')) {
-        if (pos.x < 96 && pos.y < 64) pos = { x: pos.x * 2, y: pos.y * 2 };
-        localStorage.setItem('bv_bigmap_v1', '1');
-      }
-    } catch { /* ignore */ }
     const valid = pos.x > 2 && pos.x < MAP_W - 2 && pos.y > 2 && pos.y < MAP_H - 2 && !collides(pos.x, pos.y);
     posRef.current = valid ? { ...pos } : { ...SPAWN };
     faceRef.current = { x: 0, y: 1 };
@@ -2207,7 +1475,6 @@ export default function App() {
     roamerPresenceRef.current = rollRoamerPresence();
     roamerHiddenRef.current.clear();
     markVisited(zoneRef.current);
-    trackDailyZone(zoneRef.current);
     setLocation(zoneRef.current);
     lastTileRef.current = '';
     setBattle(null); setPanel(null); setShrinePopup(null); setLogoutArmed(false); setStatus('');
@@ -2239,8 +1506,6 @@ export default function App() {
     setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0); setPickerItem(null); setShopMsg('');
     setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
     setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
-    updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
-    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setFlags({}); setBadge(false); setShrinePopup(null);
     setDex(initialDex);
@@ -2261,7 +1526,6 @@ export default function App() {
         potions: 3, inventory: starterInventory(), xpBoostLeft: 0,
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
-        dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [],
         flags: {}, badge: false, worldVersion: 2, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
@@ -2310,9 +1574,6 @@ export default function App() {
       inventory: { ...s.inventory }, xpBoostLeft: s.xpBoostLeft,
       gems: s.gems, cosmeticsOwned: s.cosmeticsOwned, cosmeticsEquipped: s.cosmeticsEquipped,
       gemBoosts: s.gemBoosts, purchaseHistory: s.purchaseHistory.slice(0, 30), monthlyPass: s.monthlyPass,
-      dailyQuests: sanitizeDaily(s.dailyQuests),
-      counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
-      claimedAchievements: s.claimedAchievements,
       flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
       trainerName: s.trainerName || undefined,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
@@ -2366,21 +1627,13 @@ export default function App() {
     setFlags(v.flags || {}); setBadge(!!v.badge);
     const partyIds = loadedParty.map((m) => m.speciesId);
     const partyShinyIds = loadedParty.filter((m) => m.shiny).map((m) => m.speciesId);
-    const loadedDex: DexState = {
+    setDex({
       seen: Array.from(new Set([...(v.dex?.seen || []), ...partyIds])),
       caught: Array.from(new Set([...(v.dex?.caught || []), ...partyIds])),
       evolved: Array.from(new Set(v.dex?.evolved || [])),
       shinySeen: Array.from(new Set([...(v.dex?.shinySeen || []), ...partyShinyIds])),
       shinyCaught: Array.from(new Set([...(v.dex?.shinyCaught || []), ...partyShinyIds])),
-    };
-    setDex(loadedDex);
-    /* Daily quests reset if the saved date is not today; counters seed
-       from dex/flags/badge so veteran saves get achievement credit. */
-    updateDaily(sanitizeDaily(v.dailyQuests));
-    updateCounters(seedCounters(v, loadedDex, v.flags || {}, !!v.badge));
-    setClaimedAchievements(Array.isArray(v.claimedAchievements)
-      ? v.claimedAchievements.filter((x) => typeof x === 'string') : []);
-    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
+    });
     setDexShinyIds([]);
     evoCancelledRef.current.clear();
     setDialogue(null);
@@ -2392,7 +1645,7 @@ export default function App() {
       enterWorld(SPAWN);
       showNotice('The valley has opened up — you woke up in Bramblevale Town with your party and items intact.');
     }
-    if (!nameOverride && !profile.id.startsWith('local:')) {
+    if (!nameOverride) {
       /* Baseline for autosave change-detection, taken once the loaded
          state has rendered into the refs — logging in alone does not
          rewrite the profile. A rename skips this so it autosaves. */
@@ -2478,7 +1731,7 @@ export default function App() {
     const t = setTimeout(() => { void performSave(); }, 2500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements]);
+  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass]);
   /* Periodic autosave so player position is kept while exploring. */
   useEffect(() => {
     if (!started || guestMode) return;
@@ -2528,8 +1781,6 @@ export default function App() {
     setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0);
     setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
     setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
-    updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
-    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setPickerItem(null); setShopMsg(''); setShopQty({});
     setFlags({}); setBadge(false);
@@ -2537,7 +1788,7 @@ export default function App() {
     setAutosaveStatus('idle'); setLastSavedTime('');
     setLogoutArmed(false); setStatus('');
     setAuthFlow('login');
-    await sbSignOut(); setSbUser(null); setProfiles([]);
+    void loadProfiles();
   }
   async function deleteProfile() {
     if (!deleteTarget) return;
@@ -2568,7 +1819,6 @@ export default function App() {
      is marked in startBattle; a catch keeps the evolved form in party,
      and a caught starter stage 2 still evolves to its final at Lv36. */
   function startEncounter(speciesId: string, level: number, rarity: RarityTier, zone: string, shiny = rollShiny()) {
-    trackDaily('encounter');
     const name = SPECIES[speciesId].name;
     if (rarity === 'legendary') announceLegend('encounter', speciesId);
     if (shiny) announceShiny('encounter', speciesId);
@@ -2615,17 +1865,6 @@ export default function App() {
       startEncounter(shrine.speciesId, shrine.level, 'legendary', zone);
       return;
     }
-    /* Day/night + weather spawns: at night Shade types prowl; rain draws
-       Splash types out, storms stir Spark types, fog and snow bring their
-       own visitors. Special pool takes 35% of encounters when active. */
-    const nowMin = clockMinRef.current;
-    const weather = weatherAtMinute(nowMin);
-    const specialPool = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
-    if (specialPool && Math.random() < 0.35) {
-      const speciesId = pick(specialPool);
-      startEncounter(speciesId, randLevel([table.min + 1, table.max + 2]), 'base', zone);
-      return;
-    }
     const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
     const entries = eligibleSpawnWeights(zone);
     const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
@@ -2664,10 +1903,6 @@ export default function App() {
     startBattle('trainer', t.team.map(([s, l]) => makeMonster(s, l)), npc.name,
       `${npc.name} sent out ${SPECIES[t.team[0][0]].name}!`, npc.id);
   }
-  function startGym2() {
-    startBattle('gym', GYM2_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Pyra',
-      `Pyra: "The basin forged my team in fire. Show me yours can take the heat!" She sent out ${SPECIES[GYM2_TEAM[0][0]].name}!`, 'gym2');
-  }
   function startGym() {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
@@ -2694,11 +1929,7 @@ export default function App() {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} coins!`);
     }
-    if (b.kind === 'gym' && b.trainerId === 'gym2') {
-      setMoney((m) => m + 1200);
-      setFlags((f) => ({ ...f, badge2: true }));
-      logs.push('You won 1200 coins and the Emberfall Badge!');
-    } else if (b.kind === 'gym') {
+    if (b.kind === 'gym') {
       setMoney((m) => m + 600);
       setBadge(true);
       logs.push('You won 600 coins and the Sunpetal Badge!');
@@ -2730,18 +1961,14 @@ export default function App() {
     setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), 420); }, 200);
     if (Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
       logs.push('But it missed!');
-      playFx('enemy', move.type, false, 1, 200, true);
       const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
       newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
       if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
       if (r.lost) { phase = 'done'; result = 'lost'; }
-      if (r.hit) { showDmgPop('player', r.hit, 950); playFx('player', r.hit.type, r.hit.crit, r.hit.eff, 950); }
       enemyLungeSoon();
     } else {
       const { dmg, eff, crit } = damageCalc(activeMon, foe, move, 1 + 0.3 * battle.boosts.atk);
       foe.hp = Math.max(0, foe.hp - dmg);
-      showDmgPop('enemy', { dmg, crit, eff });
-      playFx('enemy', move.type, crit, eff);
       if (crit) logs.push('A critical hit!');
       if (eff > 1) logs.push("It's super effective!");
       if (eff < 1) logs.push("It's not very effective...");
@@ -2756,7 +1983,6 @@ export default function App() {
         const gemXpBoost = gemBoosts.xp2xUntil > Date.now();
         if (gemXpBoost) logs.push('⭐ 2× XP boost (demo store) doubled the XP!');
         const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
-        trackDaily('levelUp', awarded.mon.level - newParty[newActive].level);
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
         if (battle.enemyIndex + 1 < enemyTeam.length) {
           newEnemyIndex = battle.enemyIndex + 1;
@@ -2764,13 +1990,6 @@ export default function App() {
         } else {
           logs.push(battle.kind === 'legendary' ? `The legendary ${speciesOf(foe).name} fainted and dissolved into light...`
             : battle.kind === 'wild' ? 'You won the battle!' : `You defeated ${battle.title}!`);
-          const coinsEarned = battle.kind === 'trainer' && battle.trainerId
-            ? TRAINERS[battle.trainerId].reward
-            : battle.kind === 'gym' ? 600 : 15 + foe.level * 5;
-          if (battle.kind === 'wild' || battle.kind === 'legendary') {
-            setMoney((m) => m + coinsEarned);
-            logs.push(`You found ${coinsEarned} coins!`);
-          }
           applyWinRewards(battle, logs);
           phase = 'done'; result = 'won';
         }
@@ -2779,7 +1998,6 @@ export default function App() {
         newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
         if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
         if (r.lost) { phase = 'done'; result = 'lost'; }
-        if (r.hit) { showDmgPop('player', r.hit, 950); playFx('player', r.hit.type, r.hit.crit, r.hit.eff, 950); }
         enemyLungeSoon();
       }
     }
@@ -2798,7 +2016,6 @@ export default function App() {
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} coins at the shop.`] }); return; }
     if (party.length >= partyCap) { setBattle({ ...battle, log: [`Your party is full (${partyCap} monsters).`] }); return; }
     changeInventory(itemId, -1);
-    trackDaily('itemUse');
     const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy;
     const chance = catchChanceForItem(item);
     setBattle({ ...battle, phase: 'busy', log: [`You threw a ${item.name} at ${speciesOf(enemy).name}...`] });
@@ -2807,13 +2024,6 @@ export default function App() {
         /* Catch rate is identical for shinies; the flag carries over. */
         const caught = { ...capturedEnemy };
         markDex('caught', [caught.speciesId], !!caught.shiny);
-        trackDaily('catch');
-        trackDaily(`catchZone:${zoneAt(posRef.current.x, posRef.current.y)}`);
-        bumpCounters({
-          catches: 1,
-          shiniesCaught: caught.shiny ? 1 : 0,
-          legendariesCaught: speciesOf(caught).legendary ? 1 : 0,
-        });
         if (caught.shiny) announceShiny('caught', caught.speciesId);
         if (speciesOf(caught).legendary) {
           announceLegend('caught', caught.speciesId);
@@ -2878,7 +2088,6 @@ export default function App() {
       return;
     }
     changeInventory(item.id, -1);
-    trackDaily('itemUse');
     const newHp = item.revive ? Math.max(1, Math.floor(maxHp(target) / 2))
       : item.fullHeal ? maxHp(target)
       : Math.min(maxHp(target), target.hp + (item.heal || 0));
@@ -2913,7 +2122,6 @@ export default function App() {
         return;
       }
       changeInventory(itemId, -1);
-      trackDaily('itemUse');
       scheduleSaveSoon();
       setBattle(null);
       showNotice(`💨 Smoke Pellet! You slipped away from ${speciesOf(enemy).name}.`);
@@ -3011,7 +2219,7 @@ export default function App() {
     if (b.result === 'lost') {
       setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
       setMoney((m) => Math.max(0, m - 100));
-      posRef.current = { x: 13, y: 95 };
+      posRef.current = { x: 6.5, y: 47.5 };
       zoneRef.current = 'Bramblevale Town'; setLocation('Bramblevale Town');
       setDialogue({ name: 'Nurse Poppy', text: 'Oh dear, your team fainted out in the valley! I patched everyone up here in Bramblevale. Rest at any red-roofed heal center — there is one in Pebblebrook too.' });
     } else if (b.kind === 'legendary' && b.result === 'won') {
@@ -3019,8 +2227,6 @@ export default function App() {
       setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });
     } else if (b.kind === 'legendary' && b.result === 'caught') {
       showNotice('Legendary caught! Its shrine has gone dormant.');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — two badges down, champion. The basin bows to you!' });
     } else if (b.kind === 'gym' && b.result === 'won') {
       setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Sunpetal Badge is yours. Bramblevale is proud of you, champion!' });
     } else if (b.kind === 'trainer' && b.trainerId && b.result === 'won') {
@@ -3032,8 +2238,6 @@ export default function App() {
 
   /* ---------- overworld interactions ---------- */
   function healParty() {
-    trackDaily('heal');
-    bumpCounters({ heals: 1 });
     setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
   }
@@ -3052,13 +2256,6 @@ export default function App() {
         text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
         actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
       });
-    } else if (kind === 'gym2') {
-      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back for more heat, champion? That Emberfall Badge suits you.' });
-      else setDialogue({
-        name: 'Emberfall Gym',
-        text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
-        actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
-      });
     } else if (kind === 'house') {
       setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
     } else {
@@ -3075,44 +2272,6 @@ export default function App() {
     }
   }
   type Interactable = { key: string; label: string; run: () => void };
-  function nearWater(): boolean {
-    const p = posRef.current;
-    for (let ty = Math.floor(p.y) - 2; ty <= Math.floor(p.y) + 2; ty++)
-      for (let tx = Math.floor(p.x) - 2; tx <= Math.floor(p.x) + 2; tx++)
-        if (tileAt(tx, ty) === 'W' && Math.hypot(p.x - (tx + 0.5), p.y - (ty + 0.5)) <= 2.2) return true;
-    return false;
-  }
-  function goFishing() {
-    if (!(inventory.valeRod > 0)) {
-      setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Vale Fishing Rod for 500 coins — Fisher Aldo swears by it!' });
-      return;
-    }
-    const useBait = inventory.sweetBait > 0;
-    if (useBait) changeInventory('sweetBait', -1);
-    setDialogue({ name: '🎣 Fishing', text: useBait ? 'You bait the hook with Sweet Bait and cast... plip. Something is circling!' : 'You cast your line... plip. The bobber drifts on the ripples.' });
-    const zone = zoneAt(posRef.current.x, posRef.current.y);
-    setTimeout(() => {
-      setDialogue(null);
-      const biteChance = useBait ? 1 : weatherAtMinute(clockMinRef.current) === 'Rain' ? 0.95 : 0.78;
-      if (Math.random() > biteChance) { showNotice('🎣 Not even a nibble... cast again!'); return; }
-      trackDaily('fish'); bumpCounters({ fish: 1 });
-      const rareMult = useBait ? 2 : 1;
-      const roll = Math.random();
-      if (zone === 'Mirror Lake' && roll < 0.01 * rareMult && !flags.legend_caught_pelagorath) {
-        startEncounter('pelagorath', 50, 'legendary', zone); return;
-      }
-      const pools: Record<string, { common: string[]; rare: string[]; min: number; max: number }> = {
-        'Mirror Lake': { common: ['shellume', 'lagoonix', 'chillipen'], rare: ['tidellume', 'lagoonaga'], min: 10, max: 16 },
-        'Sunpetal Route': { common: ['lagoonix', 'shellume'], rare: ['tidellume'], min: 7, max: 12 },
-        'Pebblebrook Village': { common: ['lagoonix', 'shellume', 'chillipen'], rare: ['lagoonaga'], min: 12, max: 18 },
-      };
-      const pool = pools[zone] || pools['Sunpetal Route'];
-      const isRare = Math.random() < 0.18 * rareMult;
-      const speciesId = pick(isRare ? pool.rare : pool.common);
-      const level = randLevel([pool.min, pool.max]) + (isRare ? 4 : 0);
-      startEncounter(speciesId, level, isRare ? 'stage2' : 'base', zone);
-    }, 1300);
-  }
   function findInteractable(): Interactable | null {
     const p = posRef.current;
     let best: (Interactable & { d: number }) | null = null;
@@ -3120,8 +2279,6 @@ export default function App() {
       if (d <= max && (!best || d < best.d)) best = { ...it, d };
     };
     for (const npc of NPCS) {
-      /* Unbeaten trainers use the Battle button only, no Talk prompt on top of it. */
-      if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) continue;
       consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
         key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
       });
@@ -3130,7 +2287,7 @@ export default function App() {
       const d = doorFront(b);
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
         run: () => triggerDoor(b.kind),
       });
     }
@@ -3143,9 +2300,6 @@ export default function App() {
           : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Examine ancient shrine',
         run: () => openShrine(shrine),
       });
-    }
-    if (nearWater()) {
-      consider(0.4, 1, { key: 'fish', label: inventory.valeRod > 0 ? '🎣 Fish here' : '🎣 Fish (need a rod)', run: goFishing });
     }
     for (const [k, text] of Object.entries(SIGNS)) {
       const [sx, sy] = k.split(',').map(Number);
@@ -3171,7 +2325,6 @@ export default function App() {
   function dialogueAction() {
     if (!dialogue?.actionId) return;
     if (dialogue.actionId === 'gym') startGym();
-    else if (dialogue.actionId === 'gym2') startGym2();
     else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
     else if (dialogue.actionId.startsWith('trainer:')) {
       const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
@@ -3282,7 +2435,7 @@ export default function App() {
 
         const zone = zoneAt(pos.x, pos.y);
         if (zone !== zoneRef.current) {
-          zoneRef.current = zone; setLocation(zone); showToast(zone); markVisited(zone); trackDailyZone(zone);
+          zoneRef.current = zone; setLocation(zone); showToast(zone); markVisited(zone);
         }
         const tileKey = `${Math.floor(pos.x)},${Math.floor(pos.y)}`;
         if (tileKey !== lastTileRef.current) {
@@ -3453,40 +2606,16 @@ export default function App() {
           const base = outside ? '#4c8a3f'
             : tile === 'f' ? ((x + y) % 2 === 0 ? '#5da34a' : '#579b44')
             : (tile === 'r' || tile === 'R' || tile === 'M') ? ((x + y) % 2 === 0 ? '#c2a878' : '#b89e6e')
-            : tile === 's' || tile === 'd' ? ((x + y) % 2 === 0 ? '#f0dcab' : '#ead29e')
-            : tile === 'n' ? '#eef6fd'
-            : tile === 'c' ? '#d8cfee'
-            : tile === 'l' ? '#3a3238'
+            : tile === 's' ? ((x + y) % 2 === 0 ? '#f0dcab' : '#ead29e')
             : (x + y) % 2 === 0 ? '#82c95e' : '#7ac256';
           ctx.fillStyle = base; ctx.fillRect(X, Y, TILE + 1, th + 1);
-          if (!outside && TILE_TEXTURE[tile]) {
-            const [tSheet, tCol, tRow] = TILE_TEXTURE[tile];
-            const tImg = TERRAIN_IMGS[tSheet];
-            if (tImg && tImg.complete && tImg.naturalWidth) {
-              const qw = tImg.naturalWidth / 2; const qh = tImg.naturalHeight / 2;
-              const win = qw * 0.42;
-              const ox = tCol * qw + pseudo(x, y, 31) * (qw - win);
-              const oy = tRow * qh + pseudo(x, y, 47) * (qh - win);
-              ctx.save();
-              ctx.globalAlpha = 0.95;
-              ctx.drawImage(tImg, ox, oy, win, win * 0.74, X, Y, TILE + 1, th + 1);
-              ctx.restore();
-            }
-          }
-          if ((tile === '=' || tile === 'P') && !outside) {
-            ctx.fillStyle = tile === 'P' ? 'rgba(90,58,28,.55)' : 'rgba(120,90,50,.5)';
-            if (tileAt(x, y - 1) !== tile) ctx.fillRect(X, Y, TILE + 1, 3);
-            if (tileAt(x, y + 1) !== tile) ctx.fillRect(X, Y + th - 3, TILE + 1, 3);
-            if (tileAt(x - 1, y) !== tile) ctx.fillRect(X, Y, 3, th + 1);
-            if (tileAt(x + 1, y) !== tile) ctx.fillRect(X + TILE - 3, Y, 3, th + 1);
-          }
           if (tile === '=' && !outside) {
             /* raised stone-slab path: top face, bevelled slab joints, dirt border */
-            ctx.fillStyle = 'rgba(160,128,74,.18)'; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            ctx.fillStyle = '#c9a86a'; ctx.fillRect(X, Y, TILE + 1, th + 1);
             const slab = ctx.createLinearGradient(X, Y, X + TILE, Y + th);
             slab.addColorStop(0, '#f4e3b8'); slab.addColorStop(0.55, '#ecd9ac'); slab.addColorStop(1, '#dcc084');
-            ctx.fillStyle = 'rgba(244,227,184,.14)'; ctx.fillRect(X + 3, Y + 3, TILE - 5, th - 5);
-            ctx.strokeStyle = 'rgba(120,90,50,.28)'; ctx.lineWidth = 1.8;
+            ctx.fillStyle = slab; ctx.fillRect(X + 3, Y + 3, TILE - 5, th - 5);
+            ctx.strokeStyle = 'rgba(160,128,74,.55)'; ctx.lineWidth = 1.8;
             ctx.strokeRect(X + 3, Y + 3, TILE - 6, th - 6);
             ctx.beginPath(); ctx.moveTo(X + TILE / 2, Y + 3); ctx.lineTo(X + TILE / 2, Y + th - 3); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(X + 3, Y + th / 2); ctx.lineTo(X + TILE - 3, Y + th / 2); ctx.stroke();
@@ -3543,7 +2672,7 @@ export default function App() {
           /* 3D tile bevel: sunlit top/left edge, shaded bottom/right edge.
              Stronger where a raised tile (road/grass/rock) meets lower ground. */
           if (!outside) {
-            const raised = tile === '=' || tile === 'P' || tile === ',';
+            const raised = tile === '=' || tile === ',';
             ctx.fillStyle = raised ? 'rgba(255,255,255,.38)' : 'rgba(255,255,255,.16)';
             ctx.fillRect(X, Y, TILE + 1, raised ? 3.5 : 2);
             ctx.fillRect(X, Y, raised ? 3.5 : 2, th + 1);
@@ -3905,7 +3034,7 @@ export default function App() {
         ctx.arc(doorCx, FL.y - doorH + doorW / 2, doorW / 2 + 6, Math.PI, 0);
         ctx.lineTo(doorCx + doorW / 2 + 6, FL.y);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : b.kind === 'gym2' ? '#c93a12' : '#7a5fa8';
+        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : '#7a5fa8';
         ctx.beginPath();
         ctx.moveTo(doorCx - doorW / 2, FL.y);
         ctx.lineTo(doorCx - doorW / 2, FL.y - doorH + doorW / 2);
@@ -3976,7 +3105,7 @@ export default function App() {
         ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(ridgeL.x, ridgeL.y); ctx.lineTo(ridgeR.x, ridgeR.y); ctx.stroke();
         /* chimney */
-        if (b.kind === 'lab' || b.kind === 'gym' || b.kind === 'gym2') {
+        if (b.kind === 'lab' || b.kind === 'gym') {
           const chx = ridgeR.x - TILE * 0.9;
           ctx.fillStyle = '#b08968';
           ctx.fillRect(chx, ridgeR.y - TILE * 0.42, TILE * 0.3, TILE * 0.48);
@@ -4442,7 +3571,7 @@ export default function App() {
     if (ctx) {
       ctx.fillStyle = '#69b455'; ctx.fillRect(0, 0, base.width, base.height);
       const colors: Record<string, string> = {
-        '=': '#c9a86a', 'P': '#a97c50', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
+        '=': '#ecd9ac', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
         r: '#c2a878', s: '#f0dcab', B: '#a97c50', R: '#8d949c', M: '#7c8794', '#': '#a97c50', F: '#f29bb4',
       };
       for (let y = 0; y < MAP_H; y++) {
@@ -4517,13 +3646,13 @@ export default function App() {
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
-  function recordPurchase(label: string, price: string, id?: string) {
+  function recordPurchase(label: string, price: string) {
     setPurchaseHistory((h) => [{
-      id: id || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(), label, price,
     }, ...h].slice(0, 30));
   }
-  function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
+  function grantOffer(offer: CheckoutOffer) {
     if (offer.gems) setGems((g) => g + (offer.gems || 0));
     if (offer.id === 'starterPack') {
       setGems((g) => g + 300);
@@ -4537,73 +3666,18 @@ export default function App() {
         lastClaimDay: p.lastClaimDay,
       }));
     }
-    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
+    recordPurchase(offer.label, `${offer.price} (demo)`);
   }
-  async function startStripeCheckout(offer: CheckoutOffer) {
-    const session = await sbEnsureSession();
-    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); showNotice('Log in first — purchases are tied to your account.'); return; }
-    setCheckout({ offer, stage: 'processing', method: 'Stripe' });
-    try {
-      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is not set up yet.');
-      window.location.href = data.url;
-    } catch (e: any) {
-      setCheckout(null);
-      setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
-      showNotice(`Could not start checkout: ${e?.message || 'unknown error'}`);
-    }
+  function payDemo() {
+    if (!checkout || checkout.stage !== 'pay') return;
+    const offer = checkout.offer;
+    setCheckout({ ...checkout, stage: 'processing' });
+    setTimeout(() => {
+      grantOffer(offer);
+      setCheckout((c) => (c && c.offer.id === offer.id ? { ...c, stage: 'success' } : c));
+      scheduleSaveSoon();
+    }, 1400);
   }
-  function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
-  const stripeCheckedRef = useRef(false);
-  const claimedStripeRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    if (!started || guestMode || stripeCheckedRef.current) return;
-    const q = new URLSearchParams(window.location.search);
-    const sid = q.get('session_id');
-    if (q.get('stripe') === 'cancelled') { window.history.replaceState({}, '', window.location.pathname); showNotice('Checkout cancelled — nothing was charged.'); return; }
-    if (q.get('stripe') !== 'success' || !sid) return;
-    stripeCheckedRef.current = true;
-    void (async () => {
-      try {
-        const session = await sbEnsureSession(); if (!session) return;
-        const res = await fetch('/api/verify-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: sid }) });
-        const data = await res.json().catch(() => ({}));
-        window.history.replaceState({}, '', window.location.pathname);
-        if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
-        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
-        claimedStripeRef.current.add(sid);
-        const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
-        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
-      } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode]);
-  const pendingCheckedRef = useRef(false);
-  useEffect(() => {
-    if (!started || guestMode || pendingCheckedRef.current) return;
-    pendingCheckedRef.current = true;
-    void (async () => {
-      try {
-        const session = await sbEnsureSession(); if (!session) return;
-        const res = await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
-        if (!res.ok) return;
-        const data = await res.json().catch(() => ({}));
-        const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
-        let granted = 0;
-        for (const item of list) {
-          if (claimedStripeRef.current.has(item.sessionId)) continue;
-          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
-          const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
-          if (!offer) continue;
-          claimedStripeRef.current.add(item.sessionId);
-          grantOffer(offer, item.sessionId); granted++;
-        }
-        if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
-      } catch { /* webhook table not set up yet */ }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode]);
   function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
       setStoreMsg('Party is already at the demo maximum of 8 slots.');
@@ -4729,7 +3803,6 @@ export default function App() {
     }
     if (item.xpIncense) {
       changeInventory(itemId, -1);
-      trackDaily('itemUse');
       setXpBoostLeft((n) => n + 3);
       const msg = `🪔 XP Incense lit — the next ${xpBoostLeft + 3} XP awards are doubled!`;
       setStatus(msg); showNotice(msg);
@@ -4748,7 +3821,6 @@ export default function App() {
         : item.fullHeal ? maxHp(mon)
         : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
       changeInventory(itemId, -1);
-      trackDaily('itemUse');
       setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp } : m));
       const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
       setStatus(msg); showNotice(msg);
@@ -4759,7 +3831,6 @@ export default function App() {
       if (mon.level >= 100) return fail(`${name} is already level 100.`);
       const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
       const awarded = awardXp(mon, amount);
-      trackDaily('levelUp', awarded.mon.level - mon.level);
       const newParty = party.map((m, i) => i === index ? awarded.mon : m);
       changeInventory(itemId, -1);
       setParty(newParty);
@@ -4778,7 +3849,6 @@ export default function App() {
       if (!evo) return fail(`${name} has no further form to evolve into.`);
       if (evoQueue.some((j) => j.uid === mon.uid)) return fail(`${name} is already about to evolve!`);
       changeInventory(itemId, -1);
-      trackDaily('itemUse');
       setPickerItem(null);
       setPanel(null);
       setEvoQueue((q) => [...q, { uid: mon.uid, fromId, toId: evo.to, level: mon.level, fromStone: true }]);
@@ -4852,7 +3922,6 @@ export default function App() {
     { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
     { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
     { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
-    { label: 'Win the Emberfall Badge', progress: flags.badge2 ? 'Two badges!' : 'Emberfall Basin, far southeast · Pyra Lv24-28', done: !!flags.badge2 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -4874,65 +3943,6 @@ export default function App() {
     },
   ];
 
-  /* ---------- Daily Quests + Achievements (derived for render) ---------- */
-  const todayKey = localDateKey();
-  const todaysDailyDefs = dailyQuestsForDate(todayKey);
-  const effectiveDaily = dailyQuests.date === todayKey ? dailyQuests : freshDaily(todayKey);
-  const shrinesDiscovered = SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length;
-  const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
-  const achievements = [
-    { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild monster', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
-    { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
-    { id: 'dex25', name: 'Dex Ranger', desc: 'Catch 25 species (Dex)', icon: '📚', current: dex.caught.length, target: 25, coins: 0, gems: 15 },
-    { id: 'dex40', name: 'Dex Master', desc: 'Catch 40 species (Dex)', icon: '👑', current: dex.caught.length, target: 40, coins: 0, gems: 40 },
-    { id: 'catches25', name: 'Seasoned Catcher', desc: 'Catch 25 monsters total', icon: '🎯', current: counters.catches, target: 25, coins: 800, gems: 0 },
-    { id: 'party6', name: 'Full Party', desc: 'Have 6 monsters in your party', icon: '🎒', current: party.length, target: 6, coins: 500, gems: 0 },
-    { id: 'firstEvo', name: 'First Evolution', desc: 'Evolve a monster', icon: '🦋', current: Math.max(counters.evolutions, dex.evolved.length), target: 1, coins: 400, gems: 0 },
-    { id: 'evo5', name: 'Evolution Expert', desc: 'Evolve 5 monsters', icon: '🌟', current: counters.evolutions, target: 5, coins: 0, gems: 15 },
-    { id: 'trainer1', name: 'Trainer Tamer', desc: 'Beat 1 route trainer', icon: '⚔️', current: trainersBeaten, target: 1, coins: 400, gems: 0 },
-    { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
-    { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 8 route trainers', icon: '🏅', current: trainersBeaten, target: 8, coins: 0, gems: 20 },
-    { id: 'badge', name: 'Sunpetal Champion', desc: 'Win the Sunpetal Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
-    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
-    { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
-    { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
-    { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
-    { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
-    { id: 'legendary5', name: 'Legend Keeper', desc: 'Catch 5 legendary monsters', icon: '🌌', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 5, coins: 0, gems: 50 },
-    { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny monster', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
-    { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny monster', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
-    { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any monster', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
-    { id: 'level40', name: 'Vale Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
-    { id: 'coins10000', name: 'Coin Tycoon', desc: 'Earn 10,000 coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
-    { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
-    { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
-    { id: 'fish25', name: 'Master Angler', desc: 'Hook 25 monsters while fishing', icon: '🐟', current: counters.fish || 0, target: 25, coins: 0, gems: 20 },
-    { id: 'heals10', name: 'Regular Patient', desc: 'Heal at a center 10 times', icon: '💖', current: counters.heals, target: 10, coins: 400, gems: 0 },
-  ].map((a) => ({ ...a, complete: a.current >= a.target, claimed: claimedAchievements.includes(a.id) }));
-  const bonusReady = todaysDailyDefs.every((d) => effectiveDaily.claimed.includes(d.id))
-    && !effectiveDaily.claimed.includes('bonusChest');
-  const claimableCount = todaysDailyDefs.filter((d) =>
-    (effectiveDaily.progress[d.id] || 0) >= d.target && !effectiveDaily.claimed.includes(d.id)).length
-    + (bonusReady ? 1 : 0)
-    + achievements.filter((a) => a.complete && !a.claimed).length;
-  const claimableAchievementIds = achievements.filter((a) => a.complete && !a.claimed).map((a) => a.id).join(',');
-  /* Toast only achievements newly crossed during play: the first
-     claimable set after login is recorded silently (badge shows count). */
-  useEffect(() => {
-    if (!started) { prevClaimableRef.current = null; return; }
-    const ids = claimableAchievementIds ? claimableAchievementIds.split(',') : [];
-    if (prevClaimableRef.current === null) { prevClaimableRef.current = new Set(ids); return; }
-    const fresh = ids.filter((id) => !prevClaimableRef.current!.has(id));
-    if (fresh.length) {
-      const a = achievements.find((x) => x.id === fresh[0]);
-      showQuestNotice(fresh.length === 1
-        ? `🏆 Achievement ready to claim: ${a?.name} (${rewardLabel({ coins: a?.coins, gems: a?.gems })}) — see the Awards tab!`
-        : `🏆 ${fresh.length} achievements ready to claim — see the Awards tab!`);
-    }
-    prevClaimableRef.current = new Set(ids);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, claimableAchievementIds]);
-
   const filteredProfiles = profiles.filter((p) =>
     profileDisplayName(p).toLowerCase().includes(searchQuery.trim().toLowerCase()));
   const createNameError = newTrainerName ? validateTrainerName(newTrainerName, profiles) : '';
@@ -4953,26 +3963,21 @@ export default function App() {
             {loadingSave ? 'Connecting to Bramblevale...'
               : authFlow === 'create' ? 'Create your trainer account'
               : authFlow === 'starter' ? 'Choose your first partner'
-              : sbUser ? 'Your trainer' : 'Log in'}
+              : 'Trainer profiles'}
           </h1>
           {loadingSave ? (
             <div className="mmo-panel-solid anim-pop mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
               <Loader2 className="animate-spin text-[#7ec8f7]" size={38} />
-              <p className="font-black">Loading your account...</p>
+              <p className="font-black">Loading trainer profiles...</p>
             </div>
           ) : authFlow !== 'starter' ? (
             <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
               <section className="mmo-panel-solid px-5 py-5">
                 <p className="text-sm font-semibold leading-snug text-white/80">
-                  {sbUser
-                    ? `Signed in as ${sbUser.email || 'your account'}. Your trainer autosaves to the cloud, so you can play on any device.`
-                    : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
+                  Trainer profiles are saved slots on this shared game link — there is no password,
+                  so anyone with the link can open any profile. Your progress autosaves to the
+                  profile you log in with.
                 </p>
-                {sbUser && (
-                  <button type="button" className="btn btn-soft mt-3 !min-h-[38px] text-sm" onClick={() => void handleSignOutAccount()}>
-                    Sign out
-                  </button>
-                )}
                 {profilesError && (
                   <div className="mt-4 rounded-2xl border border-[#ffb199]/60 bg-[#e63b2e]/20 px-4 py-3">
                     <p className="wrap-anywhere text-sm font-bold text-[#ffd9d2]">{profilesError}</p>
@@ -4986,33 +3991,7 @@ export default function App() {
                     </div>
                   </div>
                 )}
-{!sbUser ? (
-                  <div className="mt-4">
-                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
-                    <input id="auth-email" type="email" value={authEmail} autoComplete="email"
-                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }}
-                      placeholder="you@example.com"
-                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
-                    <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
-                    <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
-                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && !authBusy) void handleAuth('login'); }}
-                      placeholder="At least 6 characters"
-                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
-                    {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleAuth('login')}>
-                        <Play size={18} /> {authBusy ? 'Please wait...' : 'Log in'}
-                      </button>
-                      <button type="button" className="btn btn-teal" disabled={authBusy} onClick={() => void handleAuth('signup')}>
-                        <UserPlus size={18} /> Create account
-                      </button>
-                      <button type="button" className="btn btn-soft" onClick={playGuest}>
-                        Play as guest (not saved)
-                      </button>
-                    </div>
-                  </div>
-                ) : authFlow === 'create' ? (
+                {authFlow === 'create' ? (
                   <div className="mt-4">
                     <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
                     <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
@@ -5021,7 +4000,7 @@ export default function App() {
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <p className="mt-1.5 text-[13px] font-bold text-white/65">
-                      3–16 characters: letters, numbers, underscores. This is your in-game trainer name.
+                      3–16 characters: letters, numbers, underscores. No password — pick a name, not a secret.
                     </p>
                     {(createNameError || status) && (
                       <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">
@@ -5037,7 +4016,7 @@ export default function App() {
                         <UserPlus size={18} /> Create account · choose starter
                       </button>
                       <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
-                        Back
+                        Back to profiles
                       </button>
                     </div>
                   </div>
@@ -5059,7 +4038,7 @@ export default function App() {
                         const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
                         const legends = legendaryCaughtCount(v);
                         return (
-                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                          <article key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
@@ -5081,12 +4060,12 @@ export default function App() {
                               </p>
                               <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
                             </div>
-                            <div className="col-span-2 flex gap-1.5">
-                              <button type="button" className="btn btn-primary !min-h-[42px] flex-1 !px-3.5" onClick={() => openProfile(profile)}>
-                                <Play size={16} /> {profile.id.startsWith('local:') ? 'Move to account & play' : 'Play'}
+                            <div className="flex shrink-0 flex-col gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] !px-3.5" onClick={() => openProfile(profile)}>
+                                <Play size={16} /> Log in
                               </button>
                               <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
-                                className="btn btn-soft !min-h-[42px] !px-3 text-sm"
+                                className="btn btn-soft !min-h-[36px] !px-3 text-sm"
                                 onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
                                 <Trash2 size={15} /> Delete
                               </button>
@@ -5096,7 +4075,7 @@ export default function App() {
                       })}
                       {profiles.length === 0 && !profilesError && (
                         <p className="py-3 text-center text-sm font-bold text-white/70">
-                          No trainer on this account yet — create one below. A save from this device will appear here to move into your account.
+                          No trainer profiles yet — create the first one below.
                         </p>
                       )}
                       {profiles.length > 0 && filteredProfiles.length === 0 && (
@@ -5106,11 +4085,9 @@ export default function App() {
                       )}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {!profiles.some((p) => !p.id.startsWith('local:')) && (
-                        <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
-                          <UserPlus size={18} /> New trainer
-                        </button>
-                      )}
+                      <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
+                        <UserPlus size={18} /> Create account / New trainer
+                      </button>
                       <button type="button" className="btn btn-soft" onClick={playGuest}>
                         <Play size={17} /> Play offline (not saved)
                       </button>
@@ -5245,7 +4222,7 @@ export default function App() {
                   <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
                   <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
                   <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
-                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
+                  <li>Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast!</li>
                   <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 75 (~50%), Stage 2 50 (~33%), Final form 25 (~17%) where each stage is eligible.</li>
@@ -5280,30 +4257,9 @@ export default function App() {
           </>
         )}
 
-{!battle && (() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins);
-          if (w === 'Sunny') return null;
-          const bg = w === 'Rain' || w === 'Storm'
-            ? 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,220,255,.35) 18px 20px, transparent 20px 36px)'
-            : w === 'Snow'
-            ? 'radial-gradient(circle, rgba(255,255,255,.85) 1.5px, transparent 2.5px)'
-            : 'linear-gradient(180deg, rgba(230,238,245,.38), rgba(230,238,245,.18))';
-          return <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
-            style={{ background: bg, backgroundSize: w === 'Snow' ? '90px 90px' : undefined, opacity: w === 'Storm' ? 0.9 : 0.65 }} />;
-        })()}
-
         {/* ---------- battle scene ---------- */}
         {battle && enemy && activeMon && (
-          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden" style={shakeKey ? { animation: `${shakeKey % 2 ? 'bv-shake' : 'bv-shake2'} .45s ease` } : undefined}>
-            <style>{`
-              @keyframes bv-shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
-              @keyframes bv-shake2 { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
-              @keyframes bv-burst { 0%{transform:translate(-50%,-50%) scale(.25);opacity:.95} 100%{transform:translate(-50%,-50%) scale(1.5);opacity:0} }
-              @keyframes bv-rise { 0%{transform:translate(-50%,0) scale(.6);opacity:0} 25%{opacity:1} 100%{transform:translate(-50%,-90px) scale(1.25);opacity:0} }
-              @keyframes bv-flash { 0%{opacity:.75} 100%{opacity:0} }
-              @keyframes bv-enter-l { 0%{transform:translateX(-46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
-              @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
-              @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
-            `}</style>
+          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden">
             <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%]" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
               <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
               <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
@@ -5359,8 +4315,7 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div key={enemy.uid} className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
-              style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+            <div className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}>
               <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
                 <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
@@ -5371,30 +4326,10 @@ export default function App() {
               {enemy.shiny && enemy.hp > 0 && (
                 <ShinySparkles burst={battle.phase === 'done' && battle.result === 'caught'} />
               )}
-              {battleFx?.side === 'enemy' && (battleFx.miss ? (
-                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
-              ) : (
-                <>
-                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
-                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
-                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
-                  </div>
-                </>
-              ))}
-              {dmgPop?.side === 'enemy' && (
-                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
-                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : dmgPop.eff > 1 ? '#ff8a5c' : '#fff' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
-                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
-                  {dmgPop.eff < 1 && <p className="text-xs font-black text-white/80 drop-shadow">not very effective</p>}
-                </div>
-              )}
             </div>
 
             {/* player monster */}
-            <div key={activeMon.uid} className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
-              style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+            <div className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}>
               <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {/* DEMO cosmetic: equipped battle aura */}
               {equippedAura && activeMon.hp > 0 && (
@@ -5404,26 +4339,8 @@ export default function App() {
               <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
                 className="anim-bob relative h-48 w-48 sm:h-80 sm:w-80" />
               {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
-              {battleFx?.side === 'player' && (battleFx.miss ? (
-                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
-              ) : (
-                <>
-                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
-                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
-                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
-                  </div>
-                </>
-              ))}
-              {dmgPop?.side === 'player' && (
-                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
-                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : '#ff6a4d' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
-                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
-                </div>
-              )}
             </div>
-            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
                 <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
@@ -5448,14 +4365,11 @@ export default function App() {
             </div>
 
             {/* battle log */}
-            <div className="mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
+            <div className="mmo-panel absolute left-1/2 top-[7.5rem] z-20 w-[min(540px,94vw)] -translate-x-1/2 px-4 py-2 text-center sm:top-4" aria-live="polite">
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
-                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
-                  style={line.includes('critical') ? { color: '#ffd54d' }
-                    : line.includes('super effective') ? { color: '#ffb199' }
-                    : line.includes('fainted') ? { color: '#a5f29b' }
-                    : i === 0 && enemy.shiny
+                <p key={i} className="wrap-anywhere text-[15px] font-bold leading-snug"
+                  style={i === 0 && enemy.shiny
                     ? { color: '#ffd54d' }
                     : i === 0 && battle.rarity && battle.rarity !== 'base'
                       ? { color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d' }
@@ -5500,7 +4414,7 @@ export default function App() {
                         onClick={() => playerAttack(moveId)}>
                         <span className="min-w-0">
                           <span className="wrap-anywhere block leading-tight">{mv.name}</span>
-                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}{(() => { const e = effectiveness(mv.type, speciesOf(enemy).type) * (speciesOf(enemy).type2 ? effectiveness(mv.type, speciesOf(enemy).type2!) : 1); return e > 1 ? ' · 🔥 Super effective!' : e < 1 ? ' · weak vs foe' : ''; })()}</span>
+                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}</span>
                         </span>
                         <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-black">PP {ppLeft}/{ppMax(moveId)}</span>
                       </button>
@@ -5590,13 +4504,6 @@ export default function App() {
           </div>
         )}
 
-        {/* quest / achievement banner (non-blocking, also in battle) */}
-        {questNotice && (
-          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute left-1/2 top-[7.5rem] z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8] sm:top-3" aria-live="polite">
-            {questNotice}
-          </p>
-        )}
-
         {/* ---------- HUD ---------- */}
         {!battle && (
           <>
@@ -5650,9 +4557,9 @@ export default function App() {
                   </span>
                 </p>
                 <button type="button" onClick={() => openStore()}
-                  aria-label="Open gem store"
+                  aria-label="Open demo gem store preview"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">DEMO</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
@@ -5679,128 +4586,35 @@ export default function App() {
               </div>
               <div className="mmo-panel mt-1.5 px-2.5 py-1 text-center">
                 <p className="font-display text-[13px] font-bold leading-tight">{location}</p>
-                {(() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins); return (
-                  <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{isNightMinute(mins) ? '🌙' : '☀️'} {clock} · {WEATHER_ICON[w]} {w}</p>
-                ); })()}
+                <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{clock}</p>
               </div>
             </div>
 
             {/* quest tracker */}
             {questOpen && (
-              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-[13.75rem] max-w-[calc(100vw-1rem)] px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-64" aria-label="Quests">
+              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-48 px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-56" aria-label="Quests">
                 <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em] text-[#ffd54d]">
                   <ScrollText size={13} /> QUESTS
-                  {claimableCount > 0 && (
-                    <span className="ml-auto rounded-full border border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-2 py-px text-[10px] font-black tracking-normal text-white shadow-[0_0_10px_rgba(255,106,77,.8)]">
-                      {claimableCount} to claim!
-                    </span>
-                  )}
                 </p>
-                <div className="mt-2 flex gap-1" role="tablist" aria-label="Quest tracker tabs">
-                  {([['quests', 'Quests'], ['daily', 'Daily'], ['awards', 'Awards']] as const).map(([tab, label]) => (
-                    <button key={tab} type="button" role="tab" aria-selected={questTab === tab}
-                      onClick={() => setQuestTab(tab)}
-                      className={`flex-1 rounded-lg border px-1 py-1.5 text-[12px] font-black transition active:scale-95 ${
-                        questTab === tab
-                          ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]'
-                          : 'border-white/25 bg-white/10 text-white/75 hover:brightness-150'}`}>
-                      {label}
-                    </button>
+                <ul className="mt-1.5 grid gap-1.5">
+                  {objectives.map((o) => (
+                    <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
+                      {o.done
+                        ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
+                        : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
+                      <span className="min-w-0">
+                        <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
+                        <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
+                      </span>
+                    </li>
                   ))}
-                </div>
-                {questTab === 'quests' && (
-                  <ul className="mt-2 grid gap-1.5">
-                    {objectives.map((o) => (
-                      <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
-                        {o.done
-                          ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
-                          : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
-                        <span className="min-w-0">
-                          <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
-                          <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {questTab === 'daily' && (
-                  <div className="mt-2 grid gap-2">
-                    {todaysDailyDefs.map((d) => {
-                      const cur = Math.min(d.target, effectiveDaily.progress[d.id] || 0);
-                      const claimed = effectiveDaily.claimed.includes(d.id);
-                      const done = cur >= d.target;
-                      return (
-                        <div key={d.id} className={`rounded-xl border px-2.5 py-2 ${claimed ? 'border-white/15 bg-white/5 opacity-70' : done ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
-                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
-                            <span aria-hidden="true">{d.icon}</span> {d.label}
-                          </p>
-                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${cur} of ${d.target}`}>
-                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#57c84c] to-[#a5f29b]" style={{ width: `${(cur / d.target) * 100}%` }} />
-                          </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{cur}/{d.target}</span>
-                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(d)}</span>
-                            {claimed
-                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
-                              : done
-                                ? <button type="button" onClick={() => claimDaily(d.id)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
-                                : <span className="ml-auto text-[11px] font-black text-white/50">In progress</span>}
-                          </div>
-                        </div>
-                      );
-                    })}
-                    <div className={`rounded-xl border px-2.5 py-2 ${effectiveDaily.claimed.includes('bonusChest') ? 'border-white/15 bg-white/5 opacity-70' : bonusReady ? 'border-[#ffd54d] bg-[#f5b921]/20 shadow-[0_0_12px_rgba(255,213,77,.45)]' : 'border-dashed border-white/30 bg-white/5'}`}>
-                      <p className="text-[13px] font-black leading-tight">🎁 Bonus chest <span className="text-[#ffd54d]">💎 25</span></p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-white/65">Claim all 3 daily quests</span>
-                        {effectiveDaily.claimed.includes('bonusChest')
-                          ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
-                          : bonusReady
-                            ? <button type="button" onClick={claimDailyBonus} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim chest</button>
-                            : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
-                      </div>
-                    </div>
-                    <p className="text-[11px] font-bold leading-snug text-white/60">
-                      Resets at midnight (your local time). Same 3 quests for every trainer today.
-                      {guestMode ? ' Guest mode: progress is not saved.' : ''}
-                    </p>
-                  </div>
-                )}
-                {questTab === 'awards' && (
-                  <div className="mt-2 grid max-h-[46dvh] gap-2 overflow-y-auto pr-1">
-                    {guestMode && (
-                      <p className="text-[11px] font-bold leading-snug text-[#ffb199]">Guest mode: achievement progress is not saved.</p>
-                    )}
-                    {[...achievements]
-                      .sort((a, b) => (a.claimed ? 2 : a.complete ? 0 : 1) - (b.claimed ? 2 : b.complete ? 0 : 1))
-                      .map((a) => (
-                        <div key={a.id} className={`rounded-xl border px-2.5 py-2 ${a.claimed ? 'border-white/15 bg-white/5 opacity-70' : a.complete ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
-                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
-                            <span aria-hidden="true">{a.complete || a.claimed ? a.icon : '🔒'}</span> {a.name}
-                          </p>
-                          <p className="wrap-anywhere text-[11px] font-bold leading-snug text-white/65">{a.desc}</p>
-                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${Math.min(a.current, a.target)} of ${a.target}`}>
-                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#f5b921] to-[#ffe082]" style={{ width: `${Math.min(100, (a.current / a.target) * 100)}%` }} />
-                          </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{Math.min(a.current, a.target).toLocaleString()}/{a.target.toLocaleString()}</span>
-                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(a)}</span>
-                            {a.claimed
-                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
-                              : a.complete
-                                ? <button type="button" onClick={() => claimAchievement(a.id, a.name, a.coins, a.gems, a.complete)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
-                                : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                )}
+                </ul>
               </aside>
             )}
 
             {/* location toast */}
             {toast && (
-              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[25%] z-30 px-3 text-center" aria-live="polite">
+              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[16%] z-30 px-3 text-center" aria-live="polite">
                 <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
                   {toast}
                 </p>
@@ -5809,7 +4623,7 @@ export default function App() {
             )}
 
             {/* interact prompt */}
-            {prompt && !dialogue && !nearbyTrainerId && (
+            {prompt && !dialogue && (
               <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
@@ -5994,13 +4808,8 @@ export default function App() {
               <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
                 <Save size={20} />
               </button>
-              <button type="button" className="menu-btn relative" aria-label={claimableCount > 0 ? `Toggle quest tracker, ${claimableCount} rewards to claim` : 'Toggle quest tracker'} title="Quests" onClick={() => setQuestOpen((o) => !o)}>
+              <button type="button" className="menu-btn" aria-label="Toggle quest tracker" title="Quests" onClick={() => setQuestOpen((o) => !o)}>
                 <ScrollText size={20} />
-                {claimableCount > 0 && (
-                  <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-1 text-[11px] font-black leading-none text-white shadow-[0_0_10px_rgba(255,106,77,.85)]">
-                    {claimableCount}
-                  </span>
-                )}
               </button>
               <button type="button" className="menu-btn" aria-label="Toggle chat" title="Chat" onClick={() => setChatOpen((o) => !o)}>
                 <MessageCircle size={20} />
@@ -6106,7 +4915,7 @@ export default function App() {
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">DEMO / PREVIEW</span>
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
@@ -6116,7 +4925,8 @@ export default function App() {
                     </button>
                   </div>
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
-                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
+                    DEMO / PREVIEW — no real money. Nothing here can be bought for real;
+                    checkout is a mock screen and never asks for card details.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
                     {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
@@ -6157,8 +4967,8 @@ export default function App() {
                           <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                             aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
-                            onClick={() => void startStripeCheckout(bundle)}>
-                            {bundle.price}
+                            onClick={() => setCheckout({ offer: bundle, stage: 'pay', method: 'Card (demo)' })}>
+                            {bundle.price} · Demo
                           </button>
                         </div>
                       ))}
@@ -6295,8 +5105,8 @@ export default function App() {
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button type="button" className="btn btn-gold !min-h-[42px]"
                                 aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
-                                onClick={() => void startStripeCheckout(offer)}>
-                                {offer.price}
+                                onClick={() => setCheckout({ offer, stage: 'pay', method: 'Card (demo)' })}>
+                                {offer.price} · Demo
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
@@ -6442,16 +5252,16 @@ export default function App() {
                           onClick={() => setCheckout({ ...checkout, method })}>
                           <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
                           {method}
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">NOT REAL</span>
                         </button>
                       ))}
                     </div>
                     <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
                       <span>Total due today</span>
-                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
+                      <span className="text-[#7ee2c0]">£0.00 real · {checkout.offer.price} pretend</span>
                     </div>
                     <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
-                      Pay {checkout.offer.price} with Stripe (test)
+                      Pay {checkout.offer.price} (Demo)
                     </button>
                     <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
                       Cancel
@@ -6461,7 +5271,7 @@ export default function App() {
                 {checkout.stage === 'processing' && (
                   <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
                     <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
-                    <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
+                    <p className="font-display text-lg font-bold">Pretending to process…</p>
                     <p className="text-sm font-semibold text-white/70">
                       Talking to absolutely no payment provider. No money is moving.
                     </p>
@@ -6611,7 +5421,7 @@ export default function App() {
                       return (
                         <div key={cat.id} className="mt-4">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
-                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : '💎'} {cat.label}
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : '💎'} {cat.label}
                           </h3>
                           {owned.length === 0 ? (
                             <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
@@ -6636,7 +5446,7 @@ export default function App() {
                                       </button>
                                     ) : (
                                       <span className="shrink-0 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-white/65">
-                                        {item.cat === 'balls' ? 'Throw in battle' : item.cat === 'tools' ? 'Use by water' : 'Battle only'}
+                                        {item.cat === 'balls' ? 'Throw in battle' : 'Battle only'}
                                       </span>
                                     )}
                                   </div>
@@ -6868,13 +5678,12 @@ export default function App() {
                     <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Vale Ball.</li>
                     <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
                     <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Vale XP Candy, Level-Up Bonbons, XP Incense, and the Vale Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
-                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast — Captain Marisol Lv16–19. Then Emberfall Gym far southeast in Emberfall Basin — Pyra Lv24–28, with its own heal center.</li>
+                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast, past the lake or up the east cliff road — Captain Marisol's team is levels 16–19.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 75 (~50%), Stage 2 / evolved 50 (~33%), Final form 25 (~17%) — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
-                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
                     <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>

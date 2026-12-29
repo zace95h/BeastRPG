@@ -3450,17 +3450,22 @@ export default function App() {
             }
             continue;
           }
+          /* building/sign/fence/tree tiles have no ground texture of their own:
+             paint the biome ground underneath instead of default green */
+          const gt = (tile === 'H' || tile === 'S' || tile === '#' || tile === 'T')
+            ? ({ 'Frostpeak Village': 'n', 'Crystalford': 'c', 'Dunehaven': 's', 'Coral Bay Town': 's', 'Mirrorport': 's', 'Stormreach Town': 'r', 'Verdant Hollow': 'f', 'Whisperwood Forest': 'f', 'Emberfall Basin': 'r', 'Cinder Hills': 'r', 'Summit Gym Grounds': 'r' } as Record<string, string>)[zoneAt(x, y)] || '.'
+            : tile;
           const base = outside ? '#4c8a3f'
-            : tile === 'f' ? ((x + y) % 2 === 0 ? '#5da34a' : '#579b44')
-            : (tile === 'r' || tile === 'R' || tile === 'M') ? ((x + y) % 2 === 0 ? '#c2a878' : '#b89e6e')
-            : tile === 's' || tile === 'd' ? ((x + y) % 2 === 0 ? '#f0dcab' : '#ead29e')
-            : tile === 'n' ? '#eef6fd'
-            : tile === 'c' ? '#d8cfee'
-            : tile === 'l' ? '#3a3238'
+            : gt === 'f' ? ((x + y) % 2 === 0 ? '#5da34a' : '#579b44')
+            : (gt === 'r' || gt === 'R' || gt === 'M') ? ((x + y) % 2 === 0 ? '#c2a878' : '#b89e6e')
+            : gt === 's' || gt === 'd' ? ((x + y) % 2 === 0 ? '#f0dcab' : '#ead29e')
+            : gt === 'n' ? '#eef6fd'
+            : gt === 'c' ? '#d8cfee'
+            : gt === 'l' ? '#3a3238'
             : (x + y) % 2 === 0 ? '#82c95e' : '#7ac256';
           ctx.fillStyle = base; ctx.fillRect(X, Y, TILE + 1, th + 1);
-          if (!outside && TILE_TEXTURE[tile]) {
-            const [tSheet, tCol, tRow] = TILE_TEXTURE[tile];
+          if (!outside && TILE_TEXTURE[gt]) {
+            const [tSheet, tCol, tRow] = TILE_TEXTURE[gt];
             const tImg = TERRAIN_IMGS[tSheet];
             if (tImg && tImg.complete && tImg.naturalWidth) {
               const qw = tImg.naturalWidth / 2; const qh = tImg.naturalHeight / 2;
@@ -4939,7 +4944,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome4`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

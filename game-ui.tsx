@@ -1,4 +1,6 @@
 import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, Map as MapIcon, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
+import { Play, Search, Trash2, UserPlus } from 'lucide-react';
+import { formatLastPlayed, legendaryCaughtCount, profileDisplayName } from './game-systems';
 import { Heart, Minus } from 'lucide-react';
 import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
 import { LEGENDARY_RATES, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
@@ -1980,6 +1982,325 @@ export function Panels(ctx: Record<string, any>) {
             </div>
           </div>
         )}
+    </>
+  );
+}
+
+export function TitleScreens(ctx: Record<string, any>) {
+  const { authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename } = ctx;
+  return (
+    <>
+      <div className="min-h-screen overflow-x-clip">
+        <div className="mx-auto w-full max-w-6xl px-3 pb-10 pt-5 sm:px-5">
+          <p className="font-display text-sm font-bold tracking-[0.3em] text-white drop-shadow">POCKET VALE ONLINE</p>
+          <h1 className="font-display mt-1 text-[clamp(1.7rem,5vw,2.8rem)] font-extrabold leading-tight text-white drop-shadow-[0_3px_0_rgba(20,70,110,.45)]">
+            {loadingSave ? 'Connecting to Bramblevale...'
+              : authFlow === 'create' ? 'Create your trainer account'
+              : authFlow === 'starter' ? 'Choose your first partner'
+              : sbUser ? 'Your trainer' : 'Log in'}
+          </h1>
+          {loadingSave ? (
+            <div className="mmo-panel-solid anim-pop mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <Loader2 className="animate-spin text-[#7ec8f7]" size={38} />
+              <p className="font-black">Loading your account...</p>
+            </div>
+          ) : authFlow !== 'starter' ? (
+            <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
+              <section className="mmo-panel-solid px-5 py-5">
+                <p className="text-sm font-semibold leading-snug text-white/80">
+                  {sbUser
+                    ? `Signed in as ${sbUser.email || 'your account'}. Your trainer autosaves to the cloud, so you can play on any device.`
+                    : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
+                </p>
+                {sbUser && (
+                  <button type="button" className="btn btn-soft mt-3 !min-h-[38px] text-sm" onClick={() => void handleSignOutAccount()}>
+                    Sign out
+                  </button>
+                )}
+                {profilesError && (
+                  <div className="mt-4 rounded-2xl border border-[#ffb199]/60 bg-[#e63b2e]/20 px-4 py-3">
+                    <p className="wrap-anywhere text-sm font-bold text-[#ffd9d2]">{profilesError}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-teal !min-h-[40px]" onClick={() => void loadProfiles()}>
+                        <RefreshCw size={16} /> Retry
+                      </button>
+                      <button type="button" className="btn btn-soft !min-h-[40px]" onClick={playGuest}>
+                        <Play size={16} /> Play offline (not saved)
+                      </button>
+                    </div>
+                  </div>
+                )}
+{!sbUser ? (
+                  <div className="mt-4">
+                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
+                    <input id="auth-email" type="email" value={authEmail} autoComplete="email"
+                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }}
+                      placeholder="you@example.com"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
+                    <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
+                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !authBusy) void handleAuth('login'); }}
+                      placeholder="At least 6 characters"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleAuth('login')}>
+                        <Play size={18} /> {authBusy ? 'Please wait...' : 'Log in'}
+                      </button>
+                      <button type="button" className="btn btn-teal" disabled={authBusy} onClick={() => void handleAuth('signup')}>
+                        <UserPlus size={18} /> Create account
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={playGuest}>
+                        Play as guest (not saved)
+                      </button>
+                    </div>
+                  </div>
+                ) : authFlow === 'create' ? (
+                  <div className="mt-4">
+                    <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
+                    <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
+                      onChange={(e) => { setNewTrainerName(e.target.value); setStatus(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !createNameError && newTrainerName) confirmCreateName(); }}
+                      placeholder="e.g. Ash_Ketchum99"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    <p className="mt-1.5 text-[13px] font-bold text-white/65">
+                      3–16 characters: letters, numbers, underscores. This is your in-game trainer name.
+                    </p>
+                    {(createNameError || status) && (
+                      <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">
+                        {createNameError || status}
+                      </p>
+                    )}
+                    {newTrainerName && !createNameError && (
+                      <p className="mt-2 text-sm font-black text-[#a5f29b]">✓ “{newTrainerName.trim()}” is available.</p>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={!newTrainerName || !!createNameError}
+                        onClick={confirmCreateName}>
+                        <UserPlus size={18} /> Create account · choose starter
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {profiles.length > 3 && (
+                      <div className="relative mt-4">
+                        <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                        <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search trainer profiles..."
+                          aria-label="Search trainer profiles"
+                          className="w-full rounded-xl border border-white/30 bg-black/40 py-2.5 pl-9 pr-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                      </div>
+                    )}
+                    <div className="mt-4 grid gap-3">
+                      {filteredProfiles.map((profile) => {
+                        const v = profile.value;
+                        const leadMon = v.party.find((m) => m.hp > 0) || v.party[0];
+                        const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
+                        const legends = legendaryCaughtCount(v);
+                        return (
+                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                            <div className="relative shrink-0">
+                              <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
+                                <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
+                                  scale={Math.min(1.25, leadSpecies.scale ?? 1)} className="h-14 w-14" />
+                              </div>
+                              {leadMon.shiny && (
+                                <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00]">★</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="wrap-anywhere font-display text-lg font-extrabold leading-tight">
+                                {profileDisplayName(profile)}
+                                {v.badge && <Trophy size={15} className="mb-0.5 ml-1.5 inline text-[#ffd54d]" aria-label="Sunpetal Badge earned" />}
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-bold leading-snug text-white/75">
+                                {leadSpecies.name} Lv {leadMon.level} · Party {v.party.length}/{6 + Math.min(2, v.gemBoosts?.extraSlots || 0)} · {v.money ?? 0} coins{(v.gems ?? 0) > 0 ? ` · 💎 ${v.gems}` : ''}
+                                {v.badge ? ' · Sunpetal Badge' : ''}
+                                {legends > 0 ? ` · ★ ${legends}/10 legendaries` : ''}
+                              </p>
+                              <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>
+                            </div>
+                            <div className="col-span-2 flex gap-1.5">
+                              <button type="button" className="btn btn-primary !min-h-[42px] flex-1 !px-3.5" onClick={() => openProfile(profile)}>
+                                <Play size={16} /> {profile.id.startsWith('local:') ? 'Move to account & play' : 'Play'}
+                              </button>
+                              <button type="button" aria-label={`Delete profile ${profileDisplayName(profile)}`}
+                                className="btn btn-soft !min-h-[42px] !px-3 text-sm"
+                                onClick={() => { setDeleteTarget(profile); setDeleteConfirmText(''); setDeleteError(''); }}>
+                                <Trash2 size={15} /> Delete
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                      {profiles.length === 0 && !profilesError && (
+                        <p className="py-3 text-center text-sm font-bold text-white/70">
+                          No trainer on this account yet — create one below. A save from this device will appear here to move into your account.
+                        </p>
+                      )}
+                      {profiles.length > 0 && filteredProfiles.length === 0 && (
+                        <p className="wrap-anywhere py-3 text-center text-sm font-bold text-white/70">
+                          No trainer profile matches “{searchQuery}”.
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {!profiles.some((p) => !p.id.startsWith('local:')) && (
+                        <button type="button" className="btn btn-primary" onClick={() => { setAuthFlow('create'); setStatus(''); }}>
+                          <UserPlus size={18} /> New trainer
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-soft" onClick={playGuest}>
+                        <Play size={17} /> Play offline (not saved)
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              {/* rename legacy save on first login */}
+              {renameTarget && (
+                <div className="modal-overlay z-40" role="presentation" onClick={() => setRenameTarget(null)}>
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4" role="dialog"
+                    aria-label="Name your trainer profile" onClick={(e) => e.stopPropagation()}>
+                    <h2 className="font-display text-xl font-extrabold">Name this trainer profile</h2>
+                    <p className="mt-1 text-sm font-semibold leading-snug text-white/80">
+                      This is your existing save from before trainer profiles. Give it a trainer
+                      username, or keep playing as “Trainer” — your party and progress stay exactly as they are.
+                    </p>
+                    <label htmlFor="rename-trainer" className="mt-3 block text-sm font-black text-white/75">Trainer username</label>
+                    <input id="rename-trainer" value={renameText} maxLength={16} autoComplete="off"
+                      onChange={(e) => { setRenameText(e.target.value); setRenameError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && renameText) submitRename(); }}
+                      placeholder="e.g. Ash_Ketchum99"
+                      className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {renameError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{renameError}</p>}
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={!renameText} onClick={submitRename}>
+                        <Play size={16} /> Save name &amp; log in
+                      </button>
+                      <button type="button" className="btn btn-teal" onClick={() => loginProfile(renameTarget, 'Trainer')}>
+                        Keep “Trainer” &amp; log in
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setRenameTarget(null)}>Cancel</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* delete profile confirmation */}
+              {deleteTarget && (
+                <div className="modal-overlay z-40" role="presentation" onClick={() => setDeleteTarget(null)}>
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4" role="dialog"
+                    aria-label={`Delete profile ${profileDisplayName(deleteTarget)}`} onClick={(e) => e.stopPropagation()}>
+                    <h2 className="font-display wrap-anywhere text-xl font-extrabold">
+                      Delete “{profileDisplayName(deleteTarget)}”?
+                    </h2>
+                    <p className="mt-1 text-sm font-semibold leading-snug text-white/80">
+                      This permanently deletes only this trainer profile — its party, Dex, coins,
+                      and progress. Other profiles are untouched. Type the trainer name to confirm.
+                    </p>
+                    <label htmlFor="delete-confirm" className="mt-3 block text-sm font-black text-white/75">
+                      Type “{profileDisplayName(deleteTarget)}” to confirm
+                    </label>
+                    <input id="delete-confirm" value={deleteConfirmText} autoComplete="off"
+                      onChange={(e) => { setDeleteConfirmText(e.target.value); setDeleteError(''); }}
+                      className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#ffb199]" />
+                    {deleteError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{deleteError}</p>}
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary"
+                        disabled={deleteConfirmText !== profileDisplayName(deleteTarget)}
+                        onClick={() => void deleteProfile()}>
+                        <Trash2 size={16} /> Delete profile
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setDeleteTarget(null)}>Cancel</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </main>
+          ) : (
+            <main className="anim-pop mt-6">
+              <section className="mmo-panel-solid mb-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <p className="wrap-anywhere font-display text-lg font-bold">
+                    {guestMode ? 'Playing as guest — progress will not be saved' : `New trainer: ${pendingTrainerName}`}
+                  </p>
+                  <p className="text-sm font-semibold text-white/75">
+                    {guestMode
+                      ? 'Create a trainer profile from the login screen to autosave your adventure.'
+                      : 'Pick a partner and your profile is created — then it autosaves as you play.'}
+                  </p>
+                </div>
+                <button type="button" className="btn btn-soft" disabled={creatingProfile}
+                  onClick={() => { setGuestMode(false); guestRef.current = false; setAuthFlow(pendingTrainerName ? 'create' : 'login'); }}>
+                  Back
+                </button>
+              </section>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {STARTERS.map((id) => {
+                  const s = SPECIES[id];
+                  return (
+                    <article key={id} className="starter-card">
+                      <div className="relative flex justify-center px-4 pt-5"
+                        style={{ background: `linear-gradient(180deg, #a8dcf7 0%, ${s.belly} 70%, #b7e39a 100%)` }}>
+                        <div className="absolute bottom-3 h-5 w-32 rounded-[50%] bg-black/15" />
+                        <MonsterSprite species={s} className="anim-bob relative h-44 w-44 sm:h-56 sm:w-56" />
+                      </div>
+                      <div className="px-5 pb-5 pt-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-2xl font-extrabold">{s.name}</h2>
+                          <TypeChip type={s.type} />
+                        </div>
+                        <p className="mt-1 text-sm font-semibold text-[var(--muted)]">{s.desc}</p>
+                        <dl className="mt-3 grid grid-cols-4 gap-1 text-center text-xs font-black">
+                          {[['HP', s.hp], ['ATK', s.atk], ['DEF', s.def], ['SPD', s.spd]].map(([k, v]) => (
+                            <div key={k as string} className="rounded-lg bg-[var(--surface-2)] px-1 py-1.5">
+                              <dt className="text-[10px] text-[var(--muted)]">{k}</dt><dd>{v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <p className="mt-3 text-sm font-bold">
+                          Moves: {movesOf({ uid: 'x', speciesId: id, level: 5, xp: 0, hp: 1 }).map((m) => MOVES[m].name).join(' • ')}
+                        </p>
+                        <p className="mt-1 text-sm font-black text-[#0e7c86]">
+                          Evolves at Lv16 into {SPECIES[EVOLUTIONS[id].to].name}, then Lv36 into {SPECIES[EVOLUTIONS[EVOLUTIONS[id].to].to].name}
+                        </p>
+                        <button type="button" className="btn btn-primary mt-4 w-full" disabled={creatingProfile}
+                          onClick={() => void chooseStarter(id)}>
+                          {creatingProfile
+                            ? <><Loader2 size={18} className="animate-spin" /> Creating profile...</>
+                            : <><Sparkles size={18} /> Choose {s.name}</>}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <section className="mmo-panel-solid mt-5 px-5 py-4">
+                <h2 className="font-display text-lg font-bold">How to play</h2>
+                <ul className="mt-2 grid gap-1.5 text-sm font-semibold text-white/80 sm:grid-cols-2">
+                  <li>Trainer profiles autosave as you play — catches, battles, purchases, healing, and your position. Log out from the round menu buttons to switch trainers.</li>
+                  <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
+                  <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
+                  <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
+                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
+                  <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
+                  <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
+                  <li>Wild spawns roll by stage weight — Base 75 (~50%), Stage 2 50 (~33%), Final form 25 (~17%) where each stage is eligible.</li>
+                  <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
+                </ul>
+                {status && <p className="mt-3 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+              </section>
+            </main>
+          )}
+        </div>
+      </div>
     </>
   );
 }

@@ -506,7 +506,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature1b`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -594,7 +594,7 @@ export default function App() {
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}
-        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters }} />
+        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge }} />
       </div>
   );
 

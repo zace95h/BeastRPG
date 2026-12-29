@@ -2323,20 +2323,6 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     const W = canvas.width; const H = canvas.height;
     const cw = W / MAP_W; const ch = H / MAP_H;
     ctx.drawImage(minimapBase(), 0, 0, W, H);
-    if (labels) {
-      const areas: [string, number, number][] = [
-        ['Whisperwood Forest', 14, 15], ['Mirror Lake', 48, 21], ['Pebblebrook Village', 69, 25],
-        ['Summit Gym', 89, 17], ['Bramblevale Town', 11, 44], ['Sunpetal Route', 40, 44], ['Cinder Hills', 74, 52],
-      ];
-      ctx.font = `800 ${Math.max(11, W / 34)}px 'Baloo 2', Nunito, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const [name, ax, ay] of areas) {
-        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(10,30,20,.75)';
-        ctx.strokeText(name, ax * cw, ay * ch);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(name, ax * cw, ay * ch);
-      }
-    }
     ctx.fillStyle = '#ffd54d';
     for (const npc of NPCS) {
       ctx.beginPath(); ctx.arc(npc.x * cw, npc.y * ch, labels ? 3.4 : 2, 0, 7); ctx.fill();
@@ -2365,6 +2351,23 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         const gx = (b.x + b.w / 2) * cw; const gy = (b.y + b.h / 2) * ch;
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,20,.8)'; ctx.strokeText(glyph, gx, gy);
         ctx.fillStyle = b.kind === 'heal' ? '#ffb3ab' : b.kind === 'shop' ? '#a8dcf7' : '#dbe4ff'; ctx.fillText(glyph, gx, gy);
+      }
+    }
+    if (labels) {
+      /* town names only, centered on each town */
+      const towns: [string, number, number][] = [
+        ['Verdant Hollow', 30, 30], ['Mirrorport', 58, 50], ['Stormreach Town', 140, 24],
+        ['Frostpeak Village', 172, 20], ['Pebblebrook Village', 136, 52], ['Crystalford', 166, 62],
+        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 66, 100], ['Dunehaven', 100, 112],
+        ['Coral Bay Town', 136, 92],
+      ];
+      ctx.font = `800 ${Math.max(11, W / 42)}px 'Baloo 2', Nunito, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [name, ax, ay] of towns) {
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,30,20,.8)';
+        ctx.strokeText(name, ax * cw, ay * ch);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(name, ax * cw, ay * ch);
       }
     }
     const mm = stateRef.current.mapMarker;

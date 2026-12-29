@@ -3394,16 +3394,18 @@ export default function App() {
     if (!started) return;
     const goFull = () => {
       try {
-        if (window.innerWidth > window.innerHeight && !document.fullscreenElement && document.documentElement.requestFullscreen) {
-          void document.documentElement.requestFullscreen().catch(() => {});
+        if (window.innerWidth > window.innerHeight && !document.fullscreenElement) {
+          const el: any = document.documentElement;
+          const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+          if (req && req.catch) req.catch(() => { try { void (document.body as any).requestFullscreen?.().catch(() => {}); } catch { /* ignore */ } });
         }
       } catch { /* ignore */ }
     };
     goFull();
     window.addEventListener('orientationchange', goFull);
     window.addEventListener('resize', goFull);
-    window.addEventListener('pointerdown', goFull);
-    return () => { window.removeEventListener('orientationchange', goFull); window.removeEventListener('resize', goFull); window.removeEventListener('pointerdown', goFull); };
+    window.addEventListener('pointerdown', goFull); window.addEventListener('click', goFull); window.addEventListener('touchend', goFull);
+    return () => { window.removeEventListener('orientationchange', goFull); window.removeEventListener('resize', goFull); window.removeEventListener('pointerdown', goFull); window.removeEventListener('click', goFull); window.removeEventListener('touchend', goFull); };
   }, [started]);
 
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
@@ -6183,7 +6185,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes3`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6848,6 +6850,16 @@ export default function App() {
           </p>
         )}
 
+        <style>{`
+          @media (orientation: landscape) and (max-height: 540px) {
+            .hud-card { transform: scale(.68) !important; transform-origin: top left !important; }
+            .minimap-wrap { transform: scale(.62) !important; transform-origin: top right !important; }
+            .joy-left, .joy-right { width: 96px !important; height: 96px !important; bottom: 14px !important; top: auto !important; }
+            .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
+            .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
+            .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
+          }
+        `}</style>
         {/* ---------- HUD ---------- */}
         {!battle && (
           <>

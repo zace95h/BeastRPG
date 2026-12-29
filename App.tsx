@@ -1025,6 +1025,15 @@ function buildMap(): string[][] {
       }
     }
   }
+  /* biome ground: no plain green grass patches inside snow/crystal/desert/rock towns */
+  const BIOME_GROUND: Record<string, string> = {
+    'Frostpeak Village': 'n', 'Crystalford': 'c', 'Dunehaven': 's', 'Coral Bay Town': 's',
+    'Stormreach Town': 'r', 'Verdant Hollow': 'f', 'Emberfall Basin': 'r', 'Cinder Hills': 'r', 'Summit Gym Grounds': 'r',
+  };
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const bg = BIOME_GROUND[zoneAt(x, y)];
+    if (bg && (g[y][x] === '.' || g[y][x] === ',' || g[y][x] === 'F')) g[y][x] = bg;
+  }
   /* town ground vs wilderness path: streets inside towns become boardwalk 'P' */
   const TOWN_ZONES = new Set(['Bramblevale Town', 'Pebblebrook Village', 'Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town']);
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {

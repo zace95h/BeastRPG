@@ -1,4 +1,7 @@
 import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, Map as MapIcon, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
+import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { stageLabel } from './game-monsters';
+import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
@@ -1044,6 +1047,498 @@ export function Hud(ctx: Record<string, any>) {
               </button>
             </div>
           </>
+        )}
+    </>
+  );
+}
+
+export function EvolutionOverlay(ctx: Record<string, any>) {
+  const { bg, cancelEvolution, currentEvo, def, evoFlashWhite, evoPhase, evoQueue, evoShowNew, finishEvolutionStep, name, next, party, s, up, w } = ctx;
+  return (
+    <>
+        {currentEvo && (() => {
+          const from = SPECIES[currentEvo.fromId];
+          const to = SPECIES[currentEvo.toId];
+          const showNew = evoPhase === 'reveal' || (evoPhase === 'flash' && evoShowNew);
+          const shown = showNew ? to : from;
+          const evoShiny = !!party.find((m) => m.uid === currentEvo.uid)?.shiny;
+          return (
+            <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/80 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"
+              role="dialog" aria-label={`${from.name} is evolving`}>
+              <div className="flex min-h-full items-center justify-center">
+                <div className="anim-pop relative w-[min(94vw,520px)] overflow-hidden rounded-3xl border border-white/25 px-5 py-6 text-center text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+                  style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 38%, #3a5a8a 0%, #16263e 55%, #0a1424 100%)' }}>
+                  {[
+                    [12, 18], [24, 62], [38, 12], [52, 74], [66, 16], [78, 58],
+                    [88, 26], [18, 84], [84, 82], [46, 26], [60, 44], [30, 40],
+                  ].map(([left, top], i) => (
+                    <span key={i} aria-hidden="true" className="evo-sparkle"
+                      style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 0.22}s` }} />
+                  ))}
+                  <p className="font-display relative text-[clamp(1.35rem,5vw,1.9rem)] font-extrabold leading-tight" aria-live="polite">
+                    {evoPhase === 'reveal'
+                      ? `Congratulations! ${from.name} evolved into ${to.name}!`
+                      : evoPhase === 'cancelled'
+                        ? `Huh? ${from.name} stopped evolving!`
+                        : `What? ${from.name} is evolving!`}
+                  </p>
+                  {evoQueue.length > 1 && (
+                    <p className="relative mt-1 text-xs font-black text-white/60">
+                      Evolution 1 of {evoQueue.length} waiting
+                    </p>
+                  )}
+                  <div className="relative mx-auto flex h-64 items-center justify-center sm:h-72">
+                    <div aria-hidden="true" className="evo-glow-ring absolute h-52 w-52 rounded-full sm:h-60 sm:w-60" />
+                    <div className={evoPhase === 'reveal' ? 'anim-bob relative' : 'evo-pulse relative'}>
+                      <MonsterSprite species={shown} shiny={evoShiny}
+                        silhouette={showNew && evoPhase !== 'reveal'}
+                        scale={evoPhase === 'reveal' ? (to.scale ?? 1) * 1.12 : showNew ? (to.scale ?? 1) : 1}
+                        className="h-52 w-52 sm:h-60 sm:w-60" />
+                    </div>
+                  </div>
+                  {evoPhase === 'reveal' && (
+                    <div className="relative">
+                      <span className="flex flex-wrap justify-center gap-1">
+                        <TypeChip type={to.type} type2={to.type2} />
+                        {evoShiny && <ShinyBadge />}
+                      </span>
+                      <p className="mt-2 text-sm font-bold text-white/85">
+                        {stageLabel(to)} · HP {to.hp} · ATK {to.atk} · DEF {to.def} · SPD {to.spd}
+                        {to.evoMove ? ` · Learned ${MOVES[to.evoMove].name}!` : ''}
+                      </p>
+                    </div>
+                  )}
+                  {evoPhase === 'cancelled' && (
+                    <p className="relative text-sm font-bold text-white/80">
+                      {from.name} will try evolving again at its next level-up.
+                    </p>
+                  )}
+                  <div className="relative mt-4 flex justify-center">
+                    {(evoPhase === 'intro' || evoPhase === 'flash') ? (
+                      <button type="button" className="btn btn-soft" onClick={cancelEvolution}>
+                        <X size={17} /> Cancel evolution (B)
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-primary" onClick={finishEvolutionStep}>
+                        <Sparkles size={17} /> Continue
+                      </button>
+                    )}
+                  </div>
+                  <div aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-white transition-opacity duration-500"
+                    style={{ opacity: evoFlashWhite ? 1 : 0 }} />
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+    </>
+  );
+}
+
+
+export function GemStore(ctx: Record<string, any>) {
+  const { a, badge, base, battle, before, bg, chat, checkout, claimMonthlyPass, claimed, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, hour, insufficient, money, monthlyPass, name, panel, partyCap, payDemo, pendingSpend, progress, prompt, purchaseHistory, requestSpend, restorePurchases, s, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, t, today, toggleEquip, trainerName, w } = ctx;
+  return (
+    <>
+        {storeOpen && !battle && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+            <div className="flex min-h-full items-center justify-center">
+              <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+                role="dialog" aria-label="Demo gem store preview"
+                style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 42%, #0d1b2e 100%)' }}>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-24"
+                  style={{ background: 'radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255,213,77,.35), transparent 70%)' }} aria-hidden="true" />
+                <div className="relative px-4 py-4 sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
+                      💎 {gems.toLocaleString()}
+                    </span>
+                    <button type="button" aria-label="Close demo gem store" className="menu-btn shrink-0"
+                      onClick={() => { setStoreOpen(false); setCheckout(null); }}>
+                      <X size={19} />
+                    </button>
+                  </div>
+                  <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
+                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
+                    {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
+                      <button key={id} type="button" role="tab" aria-selected={storeTab === id}
+                        className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
+                          storeTab === id
+                            ? 'border-[#ffd54d] bg-gradient-to-b from-[#ffc93d] to-[#e89b0c] text-[#402c00] shadow-[0_0_12px_rgba(255,213,77,.5)]'
+                            : 'border-white/30 bg-white/10 text-white hover:brightness-150'}`}
+                        onClick={() => setStoreTab(id)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {storeMsg && (
+                    <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/45 px-4 py-2.5 text-sm font-black text-[#a5f29b]" aria-live="polite">
+                      {storeMsg}
+                    </p>
+                  )}
+
+                  {storeTab === 'gems' && (
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {GEM_BUNDLES.map((bundle) => (
+                        <div key={bundle.id} className={`store-card relative flex flex-col items-center rounded-2xl border px-3 py-3.5 text-center ${
+                          bundle.badge === 'BEST VALUE' ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]'
+                          : bundle.badge ? 'border-2 border-[#3fd9c9]/80' : 'border-white/20'}`}
+                          style={{ background: 'linear-gradient(180deg, rgba(63,217,201,.22), rgba(255,255,255,.06))' }}>
+                          {bundle.badge && (
+                            <span className={`absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide shadow ${
+                              bundle.badge === 'BEST VALUE' ? 'bg-[#ffd54d] text-[#402c00]' : 'bg-[#0e7c86] text-white'}`}>
+                              {bundle.badge}
+                            </span>
+                          )}
+                          <span className="gem-bob text-4xl" aria-hidden="true">{bundle.emoji}</span>
+                          <p className="font-display mt-1 text-lg font-extrabold leading-tight">{bundle.label}</p>
+                          {bundle.bonus
+                            ? <p className="text-[11px] font-black text-[#7ee2c0]">{bundle.bonus}</p>
+                            : <p className="text-[11px] font-black text-white/45">Starter pouch</p>}
+                          <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
+                          <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
+                            aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
+                            onClick={() => void startStripeCheckout(bundle)}>
+                            {bundle.price}
+                          </button>
+                        </div>
+                      ))}
+                      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/30 px-3 py-3.5 text-center">
+                        <span className="text-3xl" aria-hidden="true">🪙</span>
+                        <p className="mt-1 text-[13px] font-bold leading-snug text-white/70">
+                          Coins are still earned free in game — gems are the premium-currency preview.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {storeTab === 'cosmetics' && (
+                    <div className="mt-1">
+                      {COSMETIC_SLOTS.map((slot) => (
+                        <div key={slot.id} className="mt-3.5">
+                          <h3 className="font-display text-base font-extrabold text-[#ffd54d]">{slot.label}</h3>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            {COSMETICS.filter((c) => c.slot === slot.id).map((c) => {
+                              const owned = cosmeticsOwned.includes(c.id);
+                              const equipped = cosmeticsEquipped[c.slot] === c.id;
+                              return (
+                                <div key={c.id} className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${
+                                  equipped ? 'border-2 shadow-[0_0_12px_rgba(255,213,77,.35)]' : 'border-white/20'}`}
+                                  style={{ background: 'rgba(255,255,255,.07)', borderColor: equipped ? c.color : undefined }}>
+                                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 text-xl"
+                                    style={{ borderColor: c.color, background: `${c.color}33`, boxShadow: `0 0 10px ${c.color}66` }}>
+                                    {c.emoji}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="wrap-anywhere font-black leading-tight" style={{ color: c.slot === 'nameColor' ? c.color : undefined }}>
+                                      {c.name}
+                                      {equipped && <span className="ml-2 rounded-full bg-[#57c84c] px-2 py-0.5 text-[10px] font-black text-white">EQUIPPED</span>}
+                                      {owned && !equipped && <span className="ml-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#7ee2c0]">OWNED</span>}
+                                    </p>
+                                    <p className="wrap-anywhere text-[12.5px] font-semibold leading-snug text-white/65">{c.desc}</p>
+                                  </div>
+                                  {owned ? (
+                                    <button type="button" className={`btn shrink-0 !min-h-[40px] !px-3 text-sm ${equipped ? 'btn-soft' : 'btn-teal'}`}
+                                      aria-label={`${equipped ? 'Unequip' : 'Equip'} ${c.name}`}
+                                      onClick={() => toggleEquip(c)}>
+                                      {equipped ? 'Unequip' : 'Equip'}
+                                    </button>
+                                  ) : (
+                                    <button type="button" className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm"
+                                      aria-label={`Buy ${c.name} for ${c.price} Vale Gems (demo)`}
+                                      onClick={() => requestSpend('cosmetic', c.id, c.name, c.price)}>
+                                      💎 {c.price}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {storeTab === 'boosts' && (
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                      {GEM_BOOSTS.map((boost) => {
+                        const activeUntil = boost.id === 'xp2x' ? gemBoosts.xp2xUntil
+                          : boost.id === 'shinyCharm' ? gemBoosts.shinyCharmUntil : 0;
+                        const active = activeUntil > storeNow;
+                        const maxed = boost.id === 'extraSlot' && gemBoosts.extraSlots >= 2;
+                        return (
+                          <div key={boost.id} className={`store-card relative flex flex-col rounded-2xl border px-4 py-3.5 ${
+                            active ? 'border-2 border-[#57c84c] shadow-[0_0_14px_rgba(87,200,76,.4)]' : 'border-white/20'}`}
+                            style={{ background: 'linear-gradient(180deg, rgba(179,136,235,.20), rgba(255,255,255,.06))' }}>
+                            <p className="font-display text-lg font-extrabold leading-tight">
+                              <span aria-hidden="true">{boost.emoji}</span> {boost.name}
+                            </p>
+                            <p className="mt-0.5 flex-1 text-[13px] font-semibold leading-snug text-white/70">{boost.desc}</p>
+                            {active && (
+                              <p className="mt-1.5 inline-block w-max rounded-full bg-[#57c84c]/85 px-2.5 py-0.5 text-[12px] font-black text-white" aria-live="polite">
+                                ⏳ Active · {formatCountdown(activeUntil - storeNow)} left
+                              </p>
+                            )}
+                            {boost.id === 'extraSlot' && (
+                              <p className="mt-1.5 text-[12px] font-black text-[#7ec8f7]">
+                                Party cap now {partyCap}/8{maxed ? ' · maxed' : ''}
+                              </p>
+                            )}
+                            <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
+                              disabled={maxed}
+                              aria-label={`Buy ${boost.name} for ${boost.price} Vale Gems (demo)`}
+                              onClick={() => requestSpend('boost', boost.id, boost.name, boost.price)}>
+                              {maxed ? 'Maxed out' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {storeTab === 'special' && (
+                    <div className="mt-3 grid gap-2.5">
+                      {SPECIAL_OFFERS.map((offer) => {
+                        const passActive = offer.id === 'monthlyPass' && monthlyPass.until > storeNow;
+                        const claimedToday = monthlyPass.lastClaimDay === new Date(storeNow).toISOString().slice(0, 10);
+                        const midnight = new Date(storeNow); midnight.setHours(24, 0, 0, 0);
+                        const leftMs = Math.max(0, midnight.getTime() - storeNow);
+                        const leftH = Math.floor(leftMs / 3600000);
+                        const leftM = Math.floor((leftMs % 3600000) / 60000);
+                        const leftS = Math.floor((leftMs % 60000) / 1000);
+                        return (
+                          <div key={offer.id} className="store-card relative flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3.5"
+                            style={{
+                              borderColor: offer.id === 'limitedBundle' ? '#ff8a3d' : offer.id === 'monthlyPass' ? '#3fd9c9' : '#ffd54d',
+                              background: 'linear-gradient(120deg, rgba(255,213,77,.18), rgba(179,136,235,.14) 55%, rgba(255,255,255,.05))',
+                            }}>
+                            <span className="gem-bob text-4xl" aria-hidden="true">{offer.emoji}</span>
+                            <div className="min-w-[180px] flex-1">
+                              <p className="font-display text-lg font-extrabold leading-tight">
+                                {offer.label}
+                                {offer.badge && (
+                                  <span className="ml-2 rounded-full bg-[#e63b2e] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-white">{offer.badge}</span>
+                                )}
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/75">{offer.desc}</p>
+                              {offer.id === 'limitedBundle' && (
+                                <p className="mt-1 inline-block rounded-full bg-black/50 px-2.5 py-0.5 text-[12px] font-black tabular-nums text-[#ffb199]" aria-live="polite">
+                                  ⏰ Ends in {String(leftH).padStart(2, '0')}:{String(leftM).padStart(2, '0')}:{String(leftS).padStart(2, '0')} (demo timer)
+                                </p>
+                              )}
+                              {passActive && (
+                                <p className="mt-1 text-[12px] font-black text-[#7ee2c0]">
+                                  Pass active until {new Date(monthlyPass.until).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                                  {claimedToday ? ' · today’s 50 gems claimed ✓' : ' · today’s 50 gems ready!'}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 flex-col gap-1.5">
+                              <button type="button" className="btn btn-gold !min-h-[42px]"
+                                aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
+                                onClick={() => void startStripeCheckout(offer)}>
+                                {offer.price}
+                              </button>
+                              {offer.id === 'monthlyPass' && (
+                                <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
+                                  aria-label="Claim daily 50 Vale Gems from Monthly Vale Pass (demo)"
+                                  onClick={claimMonthlyPass}>
+                                  Claim 💎 50 today
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* purchase history + restore */}
+                  <div className="mt-5 rounded-2xl border border-white/20 bg-black/35 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-base font-extrabold">🧾 Purchase history (demo)</h3>
+                      <button type="button" className="btn btn-soft ml-auto !min-h-[38px] !px-3 text-sm" onClick={restorePurchases}>
+                        <RefreshCw size={15} /> Restore purchases
+                      </button>
+                    </div>
+                    {purchaseHistory.length === 0 ? (
+                      <p className="mt-1.5 text-sm font-bold text-white/55">No demo purchases yet on this profile.</p>
+                    ) : (
+                      <ul className="chat-scroll mt-2 grid max-h-36 gap-1 overflow-y-auto pr-1">
+                        {purchaseHistory.map((p) => (
+                          <li key={p.id} className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-bold">
+                            <span className="wrap-anywhere min-w-0 flex-1">{p.label}</span>
+                            <span className="text-[#ffd54d]">{p.price}</span>
+                            <span className="text-white/50">
+                              {new Date(p.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              {' '}{new Date(p.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <p className="mt-3 text-center text-[11.5px] font-semibold leading-snug text-white/50">
+                    Demo preview only — no real money, no real purchases, nothing is charged.
+                    Illustrative prices in GBP, VAT included. If this were real, under-18s would
+                    need a parent or guardian’s permission before buying. Gems and demo items
+                    are saved to this trainer profile{guestMode ? ' — except guests, whose progress is not saved' : ' and autosave'}.
+                  </p>
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* spend-gems confirmation */}
+        {pendingSpend && (
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setPendingSpend(null)}>
+            <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
+              aria-label={`Confirm demo gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
+              <p className="text-4xl" aria-hidden="true">💎</p>
+              <h2 className="font-display wrap-anywhere mt-1 text-xl font-extrabold">Spend {pendingSpend.price} Vale Gems?</h2>
+              <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
+                {pendingSpend.name} · balance 💎 {gems.toLocaleString()} → 💎 {(gems - pendingSpend.price).toLocaleString()}.
+                Demo preview — no real money is involved.
+              </p>
+              <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn btn-gold" onClick={confirmSpend}>
+                  💎 Spend {pendingSpend.price} (Demo)
+                </button>
+                <button type="button" className="btn btn-soft" onClick={() => setPendingSpend(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* insufficient gems prompt */}
+        {insufficient && (
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setInsufficient(null)}>
+            <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
+              aria-label="Not enough Vale Gems" onClick={(e) => e.stopPropagation()}>
+              <p className="text-4xl" aria-hidden="true">💎</p>
+              <h2 className="font-display mt-1 text-xl font-extrabold">Not enough Vale Gems</h2>
+              <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
+                {insufficient.name} costs 💎 {insufficient.price} — you have 💎 {gems.toLocaleString()}.
+                Grab a demo gem bundle first (no real money).
+              </p>
+              <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn btn-gold"
+                  onClick={() => { setInsufficient(null); setStoreTab('gems'); setStoreOpen(true); }}>
+                  💎 Get Gems (Demo)
+                </button>
+                <button type="button" className="btn btn-soft" onClick={() => setInsufficient(null)}>Not now</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* mock checkout sheet */}
+        {checkout && (
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation"
+            onClick={() => { if (checkout.stage !== 'processing') setCheckout(null); }}>
+            <div className="anim-pop modal-card relative overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 px-5 py-4 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
+              role="dialog" aria-label={`Demo checkout for ${checkout.offer.label}`}
+              style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 55%, #0d1b2e 100%)' }}
+              onClick={(e) => e.stopPropagation()}>
+              {checkout.stage === 'success' && (
+                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                  {Array.from({ length: 28 }).map((_, i) => (
+                    <span key={i} className="confetti-piece"
+                      style={{
+                        left: `${(i * 37) % 100}%`,
+                        background: ['#ffd54d', '#3fd9c9', '#f29bb4', '#7ee2c0', '#b388eb'][i % 5],
+                        animationDelay: `${(i % 9) * 0.12}s`,
+                      }} />
+                  ))}
+                </div>
+              )}
+              <div className="relative">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-extrabold leading-none">Checkout</h2>
+                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">DEMO / PREVIEW — NO REAL MONEY</span>
+                </div>
+                {checkout.stage === 'pay' && (
+                  <>
+                    <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
+                      <span className="text-4xl" aria-hidden="true">{checkout.offer.emoji}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="wrap-anywhere font-display text-lg font-extrabold leading-tight">{checkout.offer.label}</p>
+                        <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{checkout.offer.desc}</p>
+                      </div>
+                      <p className="shrink-0 font-display text-xl font-extrabold text-[#ffd54d]">{checkout.offer.price}</p>
+                    </div>
+                    <p className="mt-2 text-[12.5px] font-bold text-white/65">
+                      Price includes VAT (illustrative). This is a mock checkout — do not enter
+                      real card details; there is nowhere to enter them and nothing is charged.
+                    </p>
+                    <p className="mt-3 text-[11px] font-black tracking-[0.16em] text-[#7ec8f7]">FAKE PAYMENT METHOD (DEMO)</p>
+                    <div className="mt-1.5 grid gap-1.5">
+                      {['Card (demo)', 'Apple Pay (demo)', 'Google Pay (demo)'].map((method) => (
+                        <button key={method} type="button" aria-pressed={checkout.method === method}
+                          className={`flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left font-black transition active:scale-[.98] ${
+                            checkout.method === method
+                              ? 'border-[#ffd54d] bg-white/15 text-white'
+                              : 'border-white/25 bg-white/5 text-white/70 hover:brightness-150'}`}
+                          onClick={() => setCheckout({ ...checkout, method })}>
+                          <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
+                          {method}
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
+                      <span>Total due today</span>
+                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
+                    </div>
+                    <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
+                      Pay {checkout.offer.price} with Stripe (test)
+                    </button>
+                    <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
+                      Cancel
+                    </button>
+                  </>
+                )}
+                {checkout.stage === 'processing' && (
+                  <div className="flex flex-col items-center gap-3 px-2 py-10 text-center" aria-live="polite">
+                    <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
+                    <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
+                    <p className="text-sm font-semibold text-white/70">
+                      Talking to absolutely no payment provider. No money is moving.
+                    </p>
+                  </div>
+                )}
+                {checkout.stage === 'success' && (
+                  <div className="text-center" aria-live="polite">
+                    <p className="mt-2 text-5xl" aria-hidden="true">🎉</p>
+                    <h3 className="font-display mt-1 text-2xl font-extrabold text-[#7ee2c0]">Demo purchase complete!</h3>
+                    <div className="mx-auto mt-3 max-w-sm rounded-2xl border border-dashed border-white/40 bg-black/40 px-4 py-3 text-left text-sm font-bold">
+                      <p className="text-center text-[11px] font-black tracking-[0.2em] text-white/55">— DEMO RECEIPT —</p>
+                      <p className="wrap-anywhere mt-1.5 flex justify-between gap-2"><span>{checkout.offer.label}</span><span>{checkout.offer.price}</span></p>
+                      <p className="flex justify-between gap-2 text-white/70"><span>Payment method</span><span>{checkout.method}</span></p>
+                      <p className="flex justify-between gap-2 text-white/70"><span>VAT</span><span>included (illustrative)</span></p>
+                      <p className="flex justify-between gap-2 text-[#7ee2c0]"><span>Actually charged</span><span>£0.00</span></p>
+                      <p className="mt-1.5 flex justify-between gap-2 border-t border-white/20 pt-1.5">
+                        <span>New gem balance</span><span className="text-[#8ff5e8]">💎 {gems.toLocaleString()}</span>
+                      </p>
+                    </div>
+                    <p className="mt-2.5 text-sm font-semibold text-white/75">
+                      Granted to {trainerName || 'your trainer'}’s profile and autosaved
+                      {guestMode ? ' (guests: not saved)' : ''}. Added to purchase history below.
+                    </p>
+                    <button type="button" className="btn btn-gold mt-3.5 w-full text-base" onClick={() => setCheckout(null)}>
+                      Done
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         )}
     </>
   );

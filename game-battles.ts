@@ -335,7 +335,7 @@ export function useBattleActions(ctx: Record<string, any>) {
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
         /* Trainer XP scales with foe level; trainer/gym foes pay 1.5x,
            legendaries 3x. */
-        const trainerGain = Math.round((25 + foe.level * 10)
+        const trainerGain = Math.round((25 + foe.level * 10) / 2
           * (battle.kind === 'legendary' ? 3 : battle.kind === 'wild' ? 1 : 1.5));
         const trainerLog = awardTrainerXp(trainerGain);
         if (trainerLog) logs.push(trainerLog);
@@ -404,7 +404,7 @@ export function useBattleActions(ctx: Record<string, any>) {
           }
         }
         setParty([...capturedParty, caught]);
-        const catchTrainerLog = awardTrainerXp(15 + caught.level * 5 + (speciesOf(caught).legendary ? 400 : 0));
+        const catchTrainerLog = awardTrainerXp((15 + caught.level * 5) / 2 + (speciesOf(caught).legendary ? 200 : 0));
         setBattle({
           ...capturedBattle, phase: 'done', result: 'caught',
           log: [caught.shiny

@@ -185,7 +185,8 @@ export function formatCountdown(ms: number): string {
    whole route (5/11/17/23/30/37/44/50) and the cap sits above it at
    Lv60 for postgame progression. XP needed rises quadratically but
    flatter than before; rewards scale with foe level, so levelling
-   gets harder but never walls. */
+   gets harder but never walls. Payouts are halved (feature4c) so
+   each gym stretch takes roughly twice as many faints. */
 export const TRAINER_LEVEL_CAP = 60;
 export const trainerXpNeed = (level: number) => Math.round(50 + 30 * (level - 1) + 1.2 * (level - 1) * (level - 1));
 export function trainerLevelFromXp(totalXp: number): number {

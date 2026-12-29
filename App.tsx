@@ -320,7 +320,7 @@ export default function App() {
     const claimed = [...base.claimed, id];
     updateDaily({ ...base, claimed });
     grantReward(def.coins || 0, def.gems || 0);
-    awardTrainerXp(100 + playerLevel * 15);
+    awardTrainerXp((100 + playerLevel * 15) / 2);
     const allClaimed = dailyQuestsForDate(today).every((d) => claimed.includes(d.id));
     showQuestNotice(allClaimed && !claimed.includes('bonusChest')
       ? `🎁 Daily reward claimed: ${rewardLabel(def)}! Bonus chest (+💎 25) is ready in the Daily tab!`
@@ -334,7 +334,7 @@ export default function App() {
     if (!dailyQuestsForDate(today).every((d) => base.claimed.includes(d.id))) return;
     updateDaily({ ...base, claimed: [...base.claimed, 'bonusChest'] });
     grantReward(0, 25);
-    awardTrainerXp(250 + playerLevel * 25);
+    awardTrainerXp((250 + playerLevel * 25) / 2);
     showQuestNotice('🎁 Bonus chest claimed: +💎 25!');
     scheduleSaveSoon();
   }
@@ -342,7 +342,7 @@ export default function App() {
     if (!complete || claimedAchievements.includes(id)) return;
     setClaimedAchievements((c) => (c.includes(id) ? c : [...c, id]));
     grantReward(coins, gemsAmt);
-    awardTrainerXp(150 + playerLevel * 15);
+    awardTrainerXp((150 + playerLevel * 15) / 2);
     showQuestNotice(`🏆 Achievement claimed: ${name} (${rewardLabel({ coins, gems: gemsAmt })})!`);
     scheduleSaveSoon();
   }
@@ -551,7 +551,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature4b`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature4c`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

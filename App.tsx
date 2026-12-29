@@ -3333,7 +3333,7 @@ export default function App() {
           : zone === 'Dunehaven' ? '#ecd29a' : zone === 'Frostpeak Village' ? '#e6f1fa'
           : zone === 'Crystalford' ? '#b9e2c8' : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? '#f0dcab'
           : zone === 'Cinder Hills' || zone === 'Emberfall Basin' ? '#a8b06a'
-          : (x + y) % 2 === 0 ? '#7cc45a' : '#79c056';
+          : (x + y) % 2 === 0 ? '#7ac158' : '#78bd56';
         return new THREE.Color(base).offsetHSL(0, 0, v);
       };
       const ground = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
@@ -3359,7 +3359,7 @@ export default function App() {
 
       /* trees: instanced trunks + canopies, biome coloured */
       const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 0.9, 6), mat('#7a5230'), trees.length);
-      const canopyIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 1),
+      const canopyIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.68, 1),
         new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), trees.length);
       trunkIM.castShadow = true; canopyIM.castShadow = true;
       trees.forEach(([x, y], i) => {
@@ -3367,14 +3367,29 @@ export default function App() {
         dummy.position.set(x + 0.5, 0.45 * sc, y + 0.5); dummy.rotation.set(0, pseudo3(x, y, 6) * 3, 0);
         dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); trunkIM.setMatrixAt(i, dummy.matrix);
         const pine = zone === 'Frostpeak Village' || zone === 'Whisperwood Forest' || pseudo3(x, y, 8) > 0.6;
-        dummy.position.set(x + 0.5, (pine ? 1.55 : 1.35) * sc, y + 0.5);
-        dummy.scale.set(sc, sc * (pine ? 1.7 : 1.05), sc); dummy.updateMatrix(); canopyIM.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x + 0.5, (pine ? 1.5 : 1.42) * sc, y + 0.5);
+        dummy.scale.set(sc * (pine ? 0.82 : 1.05), sc * (pine ? 1.55 : 0.92), sc * (pine ? 0.82 : 1.05));
+        dummy.updateMatrix(); canopyIM.setMatrixAt(i, dummy.matrix);
         const col = zone === 'Frostpeak Village' ? '#dceef5' : zone === 'Crystalford' ? '#9b6dd6'
           : zone === 'Dunehaven' ? '#3f9e4d' : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f2a7c3'
-          : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#2c6e35' : '#3d9950';
+          : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#357a3e' : '#46a855';
         canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
       });
       scene.add(trunkIM); scene.add(canopyIM);
+      const canopyTopIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1),
+        new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), trees.length);
+      canopyTopIM.castShadow = true;
+      trees.forEach(([x, y], i) => {
+        const zone = zoneAt(x, y); const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
+        dummy.position.set(x + 0.5 + (pseudo3(x, y, 11) - 0.5) * 0.4, 1.95 * sc, y + 0.5 + (pseudo3(y, x, 11) - 0.5) * 0.4);
+        dummy.rotation.set(0, pseudo3(x, y, 12) * 3, 0); dummy.scale.set(sc, sc * 0.85, sc);
+        dummy.updateMatrix(); canopyTopIM.setMatrixAt(i, dummy.matrix);
+        const col = zone === 'Frostpeak Village' ? '#eef7fb' : zone === 'Crystalford' ? '#b388eb'
+          : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f7c3d8'
+          : zone === 'Cinder Hills' ? '#e8943e' : '#57b96a';
+        canopyTopIM.setColorAt(i, new THREE.Color(col));
+      });
+      scene.add(canopyTopIM);
 
       const rockIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0),
         new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), Math.max(1, rocks.length));
@@ -3387,11 +3402,15 @@ export default function App() {
       });
       scene.add(rockIM);
 
-      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 0.55, 6), mat('#3f9e4d'), Math.max(1, grassTufts.length));
+      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.6, 6), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), Math.max(1, grassTufts.length * 3));
       grassTufts.forEach(([x, y], i) => {
-        dummy.position.set(x + 0.5, 0.24, y + 0.5); dummy.rotation.set(0, pseudo3(x, y, 1) * 3, 0);
-        const sc = 0.8 + pseudo3(x, y, 2) * 0.5; dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
-        tuftIM.setMatrixAt(i, dummy.matrix);
+        for (let j = 0; j < 3; j++) {
+          dummy.position.set(x + 0.22 + pseudo3(x, y, j + 1) * 0.56, 0.26, y + 0.22 + pseudo3(y, x, j + 1) * 0.56);
+          dummy.rotation.set((pseudo3(x, y, j + 5) - 0.5) * 0.35, pseudo3(x, y, j) * 3, (pseudo3(y, x, j + 5) - 0.5) * 0.35);
+          const sc = 0.75 + pseudo3(x, y, j + 2) * 0.65; dummy.scale.set(sc, sc * (0.9 + pseudo3(y, x, j) * 0.5), sc);
+          dummy.updateMatrix(); tuftIM.setMatrixAt(i * 3 + j, dummy.matrix);
+          tuftIM.setColorAt(i * 3 + j, new THREE.Color(['#3f9e4d', '#4caf5c', '#358544', '#57b96a'][(i + j) % 4]));
+        }
       });
       scene.add(tuftIM);
 
@@ -3462,7 +3481,7 @@ export default function App() {
         dummy.position.set(x + 0.5, 1.15, y + 0.5); dummy.updateMatrix(); signBoardIM.setMatrixAt(i, dummy.matrix);
       });
       scene.add(signPostIM); scene.add(signBoardIM);
-      const flowerIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 8),
+      const flowerIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 8),
         new THREE.MeshStandardMaterial({ roughness: 0.7 }), Math.max(1, flowerTiles.length * 5));
       flowerTiles.forEach(([x, y], i) => {
         for (let j = 0; j < 5; j++) {
@@ -5486,7 +5505,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d4`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d5`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

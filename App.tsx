@@ -3395,7 +3395,8 @@ export default function App() {
       });
       scene.add(tuftIM);
 
-      /* buildings: 3D walls, pyramid roofs, doors, glowing windows */
+      /* buildings: 3D walls, gable roofs, doors, glowing windows */
+      const buildingGroups: any[] = [];
       for (const b of BUILDINGS) {
         const g = new THREE.Group();
         const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.9, map: wallTex }));
@@ -3425,15 +3426,16 @@ export default function App() {
         const winMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffca55', emissiveIntensity: 0.7 });
         for (const wx of [-b.w * 0.28, b.w * 0.28]) {
           const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.08), winMat);
-          win.position.set(wx, 1.6, b.h * 0.46 + 0.03); g.add(win);
+          win.position.set(wx, 1.45, b.h * 0.46 + 0.03); g.add(win);
         }
-        const awning = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.7, 0.08, 0.95),
+        const awning = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.52, 0.08, 0.8),
           new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.85, map: roofTex }));
-        awning.position.set(0, 2.05, b.h * 0.46 + 0.42); awning.rotation.x = 0.42; awning.castShadow = true; g.add(awning);
+        awning.position.set(0, 2.18, b.h * 0.46 + 0.34); awning.rotation.x = 0.42; awning.castShadow = true; g.add(awning);
         const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.1), mat(b.roof, 0.7));
-        signBoard.position.set(0, 2.42, b.h * 0.46 + 0.08); g.add(signBoard);
+        signBoard.position.set(0, 2.38, b.h * 0.46 + 0.3); g.add(signBoard);
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
-        scene.add(g);
+        g.traverse((o: any) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; } });
+        scene.add(g); buildingGroups.push({ g, b });
       }
 
 
@@ -3609,6 +3611,17 @@ export default function App() {
         scene.background = sky; (scene.fog as any).color.copy(sky);
         sun.intensity = 0.25 + dayF * 1.75; hemi.intensity = 0.35 + dayF * 0.65;
         sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
+        for (const { g, b } of buildingGroups) {
+          const cx = b.x + b.w / 2; const cz = b.y + b.h / 2;
+          const blocking = cz > p.y + 0.5 && cz < p.y + 11 && Math.abs(cx - p.x) < b.w / 2 + 2.2;
+          const targetO = blocking ? 0.16 : 1;
+          g.traverse((o: any) => {
+            if (o.material && typeof o.material.opacity === 'number') {
+              o.material.opacity += (targetO - o.material.opacity) * Math.min(1, dt * 7);
+              o.castShadow = o.material.opacity > 0.5;
+            }
+          });
+        }
         waterIM.position.y = Math.sin(now / 650) * 0.035;
         for (const cg of clouds) { cg.position.x += dt * 0.55; if (cg.position.x > MAP_W + 8) cg.position.x = -8; }
         renderer.render(scene, camera);
@@ -5473,7 +5486,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d4`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

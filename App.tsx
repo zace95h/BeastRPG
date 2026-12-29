@@ -6185,7 +6185,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes4`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6585,7 +6585,7 @@ export default function App() {
             </svg>
 
             {/* enemy */}
-            <div className={`mmo-panel absolute left-2 top-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-4 sm:top-4 ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-4 sm:top-4 ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(enemy).name}</span>
                 <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
@@ -6612,7 +6612,7 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div key={enemy.uid} className={`absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+            <div key={enemy.uid} className={`enemy-mon absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
@@ -6646,7 +6646,7 @@ export default function App() {
             </div>
 
             {/* player monster */}
-            <div key={activeMon.uid} className={`absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+            <div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {/* DEMO cosmetic: equipped battle aura */}
@@ -6676,7 +6676,7 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div className="mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+            <div className="player-card mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
                 <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
@@ -6701,7 +6701,7 @@ export default function App() {
             </div>
 
             {/* battle log */}
-            <div className="mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
+            <div className="battle-log mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
               <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
                 <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
@@ -6719,7 +6719,7 @@ export default function App() {
             </div>
 
             {/* commands */}
-            <div className={`absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-6 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)]' : 'w-[min(430px,96vw)]'}`}>
+            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-6 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)]' : 'w-[min(430px,96vw)]'}`}>
               {battle.phase === 'busy' && (
                 <div className="mmo-panel flex items-center justify-center gap-3 px-4 py-4">
                   <span className="anim-shake inline-block"><CircleDot size={36} className="text-[#ff6a4d]" /></span>
@@ -6857,6 +6857,12 @@ export default function App() {
             .joy-left, .joy-right { width: 96px !important; height: 96px !important; bottom: 14px !important; top: auto !important; }
             .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
+            .enemy-card { transform: scale(.8); transform-origin: top left; }
+            .battle-log { top: 6px !important; left: 50% !important; width: min(430px, 46vw) !important; transform: translateX(-50%) scale(.85) !important; transform-origin: top center; }
+            .enemy-mon { top: 24% !important; left: 7% !important; transform: scale(.6); transform-origin: top left; }
+            .player-mon { bottom: 20% !important; right: 5% !important; transform: scale(.56); transform-origin: bottom right; }
+            .player-card { bottom: 8px !important; right: 8px !important; transform: scale(.8); transform-origin: bottom right; }
+            .battle-cmds { bottom: 8px !important; left: 34% !important; transform: translateX(-50%) scale(.82) !important; transform-origin: bottom center; }
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
           }
         `}</style>

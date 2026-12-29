@@ -586,7 +586,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature29`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature30`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -663,7 +663,7 @@ export default function App() {
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}
-        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters }} />
+        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts }} />
       </div>
   );
 

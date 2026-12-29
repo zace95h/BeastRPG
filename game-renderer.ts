@@ -103,18 +103,45 @@ export function use3DRenderer(ctx: Record<string, any>) {
       /* fur streak texture for companion pets: thousands of hair strands */
       const furTex = makeTex((c, w, h) => {
         c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, h);
-        for (let i = 0; i < 14000; i++) {
+        for (let i = 0; i < 30000; i++) {
           const gx = Math.random() * w, gy = Math.random() * h, len = 14 + Math.random() * 30, lean = (Math.random() - 0.5) * 8;
           c.strokeStyle = Math.random() > 0.45 ? 'rgba(70,55,40,.20)' : 'rgba(255,255,255,.28)';
           c.lineWidth = 1 + Math.random() * 1.6;
           c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + lean, gy + len * 0.6, gx + lean * 1.6, gy + len); c.stroke();
         }
       });
-      furTex.repeat.set(2, 2);
-      const matFur = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.92, map: furTex, bumpMap: furTex, bumpScale: 0.09, sheen: 0.9, sheenRoughness: 0.55, sheenColor: new THREE.Color(c), specularIntensity: 0.4 });
+      furTex.repeat.set(3, 3);
+      const matFur = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.94, map: furTex, bumpMap: furTex, bumpScale: 0.16, roughnessMap: furTex, sheen: 1, sheenRoughness: 0.42, sheenColor: new THREE.Color(c), specularIntensity: 0.5, envMapIntensity: 0.55 });
       /* skin with warm subsurface-style sheen, hair with glossy strand sheen */
-      const matSkin = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.58, map: grainTex, bumpMap: grainTex, bumpScale: 0.02, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffb59a'), clearcoat: 0.12, clearcoatRoughness: 0.7, specularIntensity: 0.55 });
-      const matHair = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.42, map: furTex, bumpMap: furTex, bumpScale: 0.05, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(c), clearcoat: 0.35, clearcoatRoughness: 0.4, specularIntensity: 0.8 });
+      const matSkin = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.52, map: skinTex, bumpMap: skinTex, bumpScale: 0.018, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffb59a'), clearcoat: 0.12, clearcoatRoughness: 0.7, specularIntensity: 0.55 });
+      const matHair = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.38, map: hairTex, bumpMap: hairTex, bumpScale: 0.07, anisotropy: 0.8, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(c), clearcoat: 0.35, clearcoatRoughness: 0.4, specularIntensity: 0.8 });
+      /* woven fabric: crosshatch threads + stitch rows for clothes and packs */
+      const fabricTex = makeTex((c, w, h) => {
+        c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 3) { c.fillStyle = (y / 3) % 2 ? 'rgba(60,50,40,.10)' : 'rgba(255,255,255,.10)'; c.fillRect(0, y, w, 1.4); }
+        for (let x = 0; x < w; x += 3) { c.fillStyle = (x / 3) % 2 ? 'rgba(60,50,40,.07)' : 'rgba(255,255,255,.07)'; c.fillRect(x, 0, 1.4, h); }
+        for (let i = 0; i < 9000; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(50,40,30,.06)' : 'rgba(255,255,255,.07)'; c.fillRect(Math.random() * w, Math.random() * h, 2.4, 1.1); }
+      });
+      fabricTex.repeat.set(3, 3);
+      const matCloth = (c: string, rough = 0.85) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rough, map: fabricTex, bumpMap: fabricTex, bumpScale: 0.075, roughnessMap: fabricTex, sheen: 0.85, sheenRoughness: 0.5, sheenColor: new THREE.Color(c), specularIntensity: 0.45, envMapIntensity: 0.5 });
+      /* skin pores and soft tonal variation */
+      const skinTex = makeTex((c, w, h) => {
+        c.fillStyle = '#f7f1ec'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26000; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(150,90,70,.07)' : 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 0.7 + Math.random() * 1.5, 0, 7); c.fill(); }
+        for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(190,120,95,.05)'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 6 + Math.random() * 16, 0, 7); c.fill(); }
+      });
+      skinTex.repeat.set(2, 2);
+      /* long glossy hair strands */
+      const hairTex = makeTex((c, w, h) => {
+        c.fillStyle = '#ededeb'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 22000; i++) {
+          const gx = Math.random() * w, gy = Math.random() * h, len = 60 + Math.random() * 130, lean = (Math.random() - 0.5) * 14;
+          c.strokeStyle = Math.random() > 0.42 ? 'rgba(45,35,28,.26)' : 'rgba(255,255,255,.34)';
+          c.lineWidth = 0.8 + Math.random() * 1.5;
+          c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + lean, gy + len * 0.55, gx + lean * 1.7, gy + len); c.stroke();
+        }
+      });
+      hairTex.repeat.set(2, 2);
       /* shared clock for wind/water shader injection */
       const shaderTime = { value: 0 };
       const windify = (material: any, strength: number) => {
@@ -736,13 +763,13 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const hair = premium === 'charAurum' ? '#e8c87a' : premium === 'charCrimson' ? '#14100e' : premium === 'charAzure' ? '#3a2a4a' : girl ? '#5c3a26' : variant === 0 ? '#2e2118' : HAIRS[variant % HAIRS.length];
         const pants = variant === 0 ? '#2b3a5c' : PANTS[variant % PANTS.length];
         const add = (geo: any, color: string, x: number, y: number, z: number, rough = 0.75) => {
-          const m = new THREE.Mesh(geo, color === skin ? matSkin(color) : color === hair ? matHair(color) : mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
+          const m = new THREE.Mesh(geo, color === skin ? matSkin(color) : color === hair ? matHair(color) : (color === body || color === cap || color === pants) ? matCloth(color, rough) : mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
         };
         /* legs with shoes, pivoted at hip for walk swing */
         const legs: any[] = [];
         for (const lx of [-0.13, 0.13]) {
           const hip = new THREE.Group(); hip.position.set(lx, 0.48, 0); g.add(hip);
-          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.3, 8, 24), mat(pants, 0.85));
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.3, 12, 32), matCloth(pants, 0.88));
           leg.position.y = -0.21; leg.castShadow = true; hip.add(leg);
           const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10), mat('#ffffff', 0.8));
           cuff.position.y = -0.4; hip.add(cuff);
@@ -759,7 +786,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           legs.push(hip);
         }
         /* torso: jacket with collar, zip, belt and chest stripe */
-        const torso = add(new THREE.CylinderGeometry(0.24, 0.3, 0.58, 28), body, 0, 0.78, 0);
+        const torso = add(new THREE.CylinderGeometry(0.24, 0.3, 0.58, 44), body, 0, 0.78, 0);
         torso.scale.z = 0.82;
         add(new THREE.CylinderGeometry(0.305, 0.315, 0.09, 28), '#2e2a33', 0, 0.52, 0).scale.z = 0.82;
         add(new THREE.BoxGeometry(0.035, 0.5, 0.03), '#ffffff', 0, 0.8, 0.235, 0.6);
@@ -779,12 +806,12 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const arms: any[] = [];
         for (const ax of [-0.31, 0.31]) {
           const sh = new THREE.Group(); sh.position.set(ax, 0.98, 0); sh.rotation.z = ax < 0 ? 0.14 : -0.14; g.add(sh);
-          const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 8, 24), mat(body, 0.75));
+          const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 12, 32), matCloth(body, 0.82));
           sleeve.position.y = -0.16; sleeve.castShadow = true; sh.add(sleeve);
           const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12), mat(cap, 0.75));
           stripe.position.y = -0.26; sh.add(stripe);
           const elbow = new THREE.Group(); elbow.position.y = -0.32; sh.add(elbow);
-          const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.14, 8, 24), mat(body, 0.75));
+          const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.14, 12, 32), matCloth(body, 0.82));
           fore.position.y = -0.09; fore.castShadow = true; elbow.add(fore);
           const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.098, 0.08, 12), mat('#ffffff', 0.8));
           cuff.position.y = -0.19; elbow.add(cuff);
@@ -802,7 +829,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         /* backpack with flap, pocket and straps */
         const pack = new THREE.Group(); pack.position.set(0, 0.8, -0.32); g.add(pack); g.userData.pack = pack;
         const packAdd = (geo: any, color: string, x: number, y: number, z: number, rough = 0.85) => {
-          const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; pack.add(m); return m;
+          const m = new THREE.Mesh(geo, (color === body || color === cap) ? matCloth(color, rough) : mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; pack.add(m); return m;
         };
         packAdd(new THREE.SphereGeometry(0.3, 34, 26), cap, 0, 0, 0).scale.set(0.78, 0.95, 0.46);
         packAdd(new THREE.SphereGeometry(0.3, 18, 12), body, 0, 0.2, -0.01).scale.set(0.8, 0.42, 0.48);
@@ -816,7 +843,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         for (const sx of [-0.17, 0.17]) add(new THREE.BoxGeometry(0.07, 0.44, 0.03), cap, sx, 0.84, 0.23, 0.85);
         /* head: ears, face, hair */
         add(new THREE.CylinderGeometry(0.09, 0.1, 0.12, 10), skin, 0, 1.12, 0, 0.7);
-        const head = add(new THREE.SphereGeometry(0.28, 36, 28), skin, 0, 1.38, 0, 0.65);
+        const head = add(new THREE.SphereGeometry(0.28, 56, 42), skin, 0, 1.38, 0, 0.65);
         head.scale.set(0.94, 1, 0.96);
         for (const ex of [-0.26, 0.26]) add(new THREE.SphereGeometry(0.07, 10, 8), skin, ex, 1.38, 0, 0.7).scale.set(0.5, 1, 0.8);
         for (const ex of [-0.105, 0.105]) {
@@ -943,6 +970,18 @@ export function use3DRenderer(ctx: Record<string, any>) {
         /* jacket stitching dashes either side of the zip */
         for (let i = 0; i < 7; i++) for (const sx of [-0.045, 0.045])
           add(new THREE.BoxGeometry(0.012, 0.03, 0.012), '#ffffff', sx, 0.62 + i * 0.065, 0.242, 0.7);
+        /* cloth folds, hem piping, belt loops, shoulder seams */
+        for (const fx of [-0.19, -0.1, 0.1, 0.19]) {
+          const fold = add(new THREE.CapsuleGeometry(0.014, 0.34, 4, 8), body, fx, 0.78, 0.205 - Math.abs(fx) * 0.35, 0.9);
+          fold.rotation.z = fx * 0.5; fold.scale.z = 0.55;
+        }
+        add(new THREE.TorusGeometry(0.3, 0.016, 8, 36), cap, 0, 0.5, 0, 0.8).rotation.x = Math.PI / 2;
+        for (const bx of [-0.2, -0.07, 0.07, 0.2]) add(new THREE.BoxGeometry(0.035, 0.1, 0.025), pants, bx, 0.52, 0.245 - Math.abs(bx) * 0.28, 0.85);
+        add(new THREE.BoxGeometry(0.09, 0.065, 0.03), '#c8c8d0', 0, 0.52, 0.255, 0.3);
+        for (const sx of [-0.27, 0.27]) {
+          const seam = add(new THREE.TorusGeometry(0.115, 0.012, 6, 20), cap, sx, 0.94, 0, 0.85);
+          seam.rotation.y = Math.PI / 2; seam.rotation.z = sx < 0 ? 0.2 : -0.2;
+        }
         const contact = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#1a2e1a', transparent: true, opacity: 0.28, depthWrite: false }));
         contact.rotation.x = -Math.PI / 2; contact.position.y = 0.02; g.add(contact);
         g.userData.arms = arms; g.userData.legs = legs;
@@ -988,6 +1027,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
           for (const tx of [-0.05, 0, 0.05]) {
             const toe = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat(paw, 0.75));
             toe.position.set(tx, -0.315, 0.13); toe.scale.set(1, 0.7, 1.2); hip.add(toe);
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.045, 8), mat('#fff8ec', 0.35));
+            claw.position.set(tx, -0.325, 0.185); claw.rotation.x = Math.PI / 2 + 0.35; hip.add(claw);
           }
           legs.push(hip);
         }
@@ -1006,10 +1047,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
       };
       if (petId === 'sproutodon') {
         /* sprout dinosaur */
-        pAdd(new THREE.SphereGeometry(0.36, 36, 28), '#6db856', 0, 0.44, -0.04).scale.set(0.95, 0.92, 1.2);
+        pAdd(new THREE.SphereGeometry(0.36, 52, 40), '#6db856', 0, 0.44, -0.04).scale.set(0.95, 0.92, 1.2);
         pAdd(new THREE.SphereGeometry(0.27, 32, 24), '#eef7cf', 0, 0.36, 0.14).scale.set(0.8, 0.85, 1);
         pLegs('#5da84a', '#eef7cf');
-        pAdd(new THREE.SphereGeometry(0.27, 36, 28), '#7cc464', 0, 0.78, 0.34).scale.set(0.95, 0.92, 0.95);
+        pAdd(new THREE.SphereGeometry(0.27, 52, 40), '#7cc464', 0, 0.78, 0.34).scale.set(0.95, 0.92, 0.95);
         pAdd(new THREE.SphereGeometry(0.17, 14, 12), '#a8dc8f', 0, 0.68, 0.56).scale.set(1, 0.75, 0.9);
         for (const nx of [-0.06, 0.06]) pAdd(new THREE.SphereGeometry(0.022, 8, 8), '#2f5a2e', nx, 0.74, 0.7, 0.5);
         const sm = pAdd(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), '#2f5a2e', 0, 0.64, 0.7, 0.6);
@@ -1051,7 +1092,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       }
       if (petId === 'shellume') {
         /* bubble turtle */
-        pAdd(new THREE.SphereGeometry(0.34, 36, 28), '#5fb8d9', 0, 0.36, 0).scale.set(0.95, 0.8, 1.15);
+        pAdd(new THREE.SphereGeometry(0.34, 52, 40), '#5fb8d9', 0, 0.36, 0).scale.set(0.95, 0.8, 1.15);
         pAdd(new THREE.SphereGeometry(0.27, 32, 24), '#e3f6fd', 0, 0.28, 0.14).scale.set(0.8, 0.7, 1);
         pLegs('#4aa8cc', '#e3f6fd', 0.2, 0.24, -0.26);
         /* domed shell with rim and spots */
@@ -1070,7 +1111,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         });
         const neckRing = pAdd(new THREE.TorusGeometry(0.17, 0.04, 8, 18), '#e3f6fd', 0, 0.52, 0.36, 0.7);
         neckRing.rotation.x = Math.PI / 2 - 0.5;
-        pAdd(new THREE.SphereGeometry(0.24, 36, 28), '#7cc8e8', 0, 0.62, 0.42).scale.set(0.95, 0.92, 0.95);
+        pAdd(new THREE.SphereGeometry(0.24, 52, 40), '#7cc8e8', 0, 0.62, 0.42).scale.set(0.95, 0.92, 0.95);
         for (const fx of [-0.23, 0.23]) {
           const fin = pAdd(new THREE.SphereGeometry(0.11, 12, 10), '#4aa8cc', fx, 0.72, 0.38, 0.7);
           fin.scale.set(0.25, 0.8, 0.6); fin.rotation.z = fx < 0 ? 0.6 : -0.6;
@@ -1098,7 +1139,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const cAdd = (geo: any, color: string, x: number, y: number, z: number, rough = 0.8) => {
         const m = new THREE.Mesh(geo, rough >= 0.65 ? matFur(color) : mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; comp.add(m); return m;
       };
-      const cBody = cAdd(new THREE.SphereGeometry(0.34, 36, 28), '#f2762e', 0, 0.42, -0.02);
+      const cBody = cAdd(new THREE.SphereGeometry(0.34, 52, 40), '#f2762e', 0, 0.42, -0.02);
       cBody.scale.set(0.92, 0.88, 1.18);
       cAdd(new THREE.SphereGeometry(0.26, 32, 24), '#ffe3c2', 0, 0.34, 0.16).scale.set(0.78, 0.8, 1);
       const backStripe = cAdd(new THREE.SphereGeometry(0.3, 32, 24), '#d95d1e', 0, 0.56, -0.08);
@@ -1119,7 +1160,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         compLegs.push(hip);
       }
       comp.userData.legs = compLegs;
-      const cHead = cAdd(new THREE.SphereGeometry(0.28, 36, 28), '#f78c3c', 0, 0.72, 0.32);
+      const cHead = cAdd(new THREE.SphereGeometry(0.28, 52, 40), '#f78c3c', 0, 0.72, 0.32);
       cHead.scale.set(0.95, 0.92, 0.95);
       for (const ex of [-0.16, 0.16]) {
         const ear = cAdd(new THREE.ConeGeometry(0.11, 0.4, 8), '#d95d1e', ex, 1.06, 0.26);

@@ -6,7 +6,7 @@ import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, s
 import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
-import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, PREMIUM_UPGRADES, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
@@ -1210,7 +1210,7 @@ export function GemStore(ctx: Record<string, any>) {
                     Payments are processed securely by Stripe. Prices include VAT.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Store tabs">
-                    {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
+                    {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['premium', '👑 Premium'], ['special', '🎁 Special']] as const).map(([id, label]) => (
                       <button key={id} type="button" role="tab" aria-selected={storeTab === id}
                         className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
                           storeTab === id
@@ -1337,7 +1337,10 @@ export function GemStore(ctx: Record<string, any>) {
                         const activeUntil = boost.id === 'xp2x' ? gemBoosts.xp2xUntil
                           : boost.id === 'shinyCharm' ? gemBoosts.shinyCharmUntil : 0;
                         const active = activeUntil > storeNow;
-                        const maxed = boost.id === 'extraSlot' && gemBoosts.extraSlots >= 2;
+                        const maxed = (boost.id === 'extraSlot' && gemBoosts.extraSlots >= 2)
+                          || (boost.id === 'tradeRefresh5' && (gemBoosts.tradeRefreshTier || 0) >= 1)
+                          || (boost.id === 'tradeRefresh7' && (gemBoosts.tradeRefreshTier || 0) >= 2);
+                        const locked = boost.id === 'tradeRefresh7' && (gemBoosts.tradeRefreshTier || 0) < 1;
                         return (
                           <div key={boost.id} className={`store-card relative flex flex-col rounded-2xl border px-4 py-3.5 ${
                             active ? 'border-2 border-[#57c84c] shadow-[0_0_14px_rgba(87,200,76,.4)]' : 'border-white/20'}`}
@@ -1351,20 +1354,53 @@ export function GemStore(ctx: Record<string, any>) {
                                 ⏳ Active · {formatCountdown(activeUntil - storeNow)} left
                               </p>
                             )}
+                            {(boost.id === 'tradeRefresh5' || boost.id === 'tradeRefresh7') && (
+                              <p className="mt-1.5 text-[12px] font-black text-[#7ec8f7]">
+                                Refreshes now {(gemBoosts.tradeRefreshTier || 0) >= 2 ? 7 : (gemBoosts.tradeRefreshTier || 0) >= 1 ? 5 : 3}/day{locked ? ' · buy ×5 first' : maxed ? ' · owned' : ''}
+                              </p>
+                            )}
                             {boost.id === 'extraSlot' && (
                               <p className="mt-1.5 text-[12px] font-black text-[#7ec8f7]">
                                 Party cap now {partyCap}/8{maxed ? ' · maxed' : ''}
                               </p>
                             )}
                             <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
-                              disabled={maxed}
+                              disabled={maxed || locked}
                               aria-label={`Buy ${boost.name} for ${boost.price} Beast Gems `}
                               onClick={() => requestSpend('boost', boost.id, boost.name, boost.price)}>
-                              {maxed ? 'Maxed out' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
+                              {maxed ? 'Owned' : locked ? '🔒 Requires ×5' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
                             </button>
                           </div>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {storeTab === 'premium' && (
+                    <div className="mt-3">
+                      <h3 className="font-display text-base font-extrabold text-[#ffd54d]">👑 Premium permanent upgrades</h3>
+                      <p className="mt-0.5 text-[13px] font-semibold text-white/65">Buy once, keep forever. These never expire.</p>
+                      <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+                        {PREMIUM_UPGRADES.map((item) => {
+                          const tier = gemBoosts.tradeRefreshTier || 0;
+                          const owned = (item.id === 'tradeRefresh5' && tier >= 1) || (item.id === 'tradeRefresh7' && tier >= 2);
+                          const locked = item.id === 'tradeRefresh7' && tier < 1;
+                          return (
+                            <div key={item.id} className="store-card relative flex flex-col rounded-2xl border-2 border-[#ffd54d] px-4 py-3.5 shadow-[0_0_16px_rgba(255,213,77,.35)]"
+                              style={{ background: 'linear-gradient(180deg, rgba(255,213,77,.22), rgba(179,136,235,.14))' }}>
+                              <span className="absolute -top-2.5 left-3 rounded-full bg-[#ffd54d] px-2 py-0.5 text-[10px] font-black tracking-wide text-[#402c00] shadow">👑 PREMIUM · PERMANENT</span>
+                              <p className="font-display mt-1 text-lg font-extrabold leading-tight"><span aria-hidden="true">{item.emoji}</span> {item.name}</p>
+                              <p className="mt-0.5 flex-1 text-[13px] font-semibold leading-snug text-white/75">{item.desc}</p>
+                              <p className="mt-1.5 text-[12px] font-black text-[#7ec8f7]">Refreshes now {tier >= 2 ? 7 : tier >= 1 ? 5 : 3}/day{locked ? ' · buy ×5 first' : owned ? ' · owned' : ''}</p>
+                              <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]" disabled={owned || locked}
+                                aria-label={`Buy ${item.name} for ${item.price} Beast Gems`}
+                                onClick={() => requestSpend('boost', item.id, item.name, item.price)}>
+                                {owned ? '✓ Owned forever' : locked ? '🔒 Requires ×5' : `💎 ${item.price}`}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -1608,7 +1644,7 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts } = ctx;
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
@@ -1626,12 +1662,12 @@ export function Panels(ctx: Record<string, any>) {
     const pool = Object.values(SPECIES).filter((s: any) => !s.legendary);
     return Array.from({ length: 6 }, (_, i) => {
       const roll = rnd();
-      const wantStage = roll < 0.45 ? 'Stage 1' : roll < 0.8 ? 'Stage 2' : 'Final';
+      const wantStage = roll < 0.65 ? 'Stage 1' : roll < 0.95 ? 'Stage 2' : 'Final';
       const cands = pool.filter((s: any) => stageLabel(s).includes(wantStage));
       const sp: any = cands[Math.floor(rnd() * cands.length)] || pool[Math.floor(rnd() * pool.length)];
       const level = Math.max(3, Math.min(95, avg + Math.floor(rnd() * 17) - 6));
-      const shiny = rnd() < 0.06;
-      const types = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Rock', 'Flying', 'Psychic', 'Dark', 'Fairy'];
+      const shiny = rnd() < 0.01;
+      const types = ['Ember', 'Splash', 'Leaf', 'Spark', 'Frost', 'Stone', 'Gale', 'Shade'];
       return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
         speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
         patience: 3, note: ['Looking for a fair swap!', 'Raised this one myself 💪', 'Need to finish my Dex!', 'Open to offers, no lowballs 😤', 'Trading my spare!', 'Make me an offer!'][Math.floor(rnd() * 6)] };
@@ -1643,6 +1679,19 @@ export function Panels(ctx: Record<string, any>) {
   const [tradeMine, setTradeMine] = useState<string | null>(null);
   const [tradeMsg, setTradeMsg] = useState('');
   const [tradeConfirm, setTradeConfirm] = useState(false);
+  const tradeRefreshLimit = (gemBoosts?.tradeRefreshTier || 0) >= 2 ? 7 : (gemBoosts?.tradeRefreshTier || 0) >= 1 ? 5 : 3;
+  const [tradeRefreshes, setTradeRefreshes] = useState(() => {
+    try { const v = JSON.parse(localStorage.getItem('beast-rpg-trade-refresh') || 'null');
+      return v && v.day === new Date().toDateString() ? Math.min(7, v.count || 0) : 0; } catch { return 0; }
+  });
+  /* new offer set every hour, even if the panel stays open */
+  useEffect(() => {
+    const id = setInterval(() => {
+      const hourSeed = Math.floor(Date.now() / 3600000);
+      setTradeSeed((s) => { if (s < hourSeed) { setTradeOffers(makeOffers(hourSeed)); setTradePick(null); return hourSeed; } return s; });
+    }, 30000);
+    return () => clearInterval(id);
+  }, [party.length]);
   /* ---------- Player trades via Supabase (trades table) ---------- */
   const [tradeTab, setTradeTab] = useState<'trainers' | 'players'>('trainers');
   const [playerListings, setPlayerListings] = useState<any[]>([]);
@@ -2275,7 +2324,12 @@ export function Panels(ctx: Record<string, any>) {
                       <p className="mt-2 text-sm font-bold text-white/70">Trainers post beasts for trade. Pick an offer, choose one of yours, and propose the swap. Matching their wanted type counts for extra. New offers every hour.</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#7ee2c0]">Trades completed: {counters?.trades || 0}</span>
-                        <button type="button" className="btn btn-soft !min-h-[34px] text-xs" onClick={() => { const s = tradeSeed + 1; setTradeSeed(s); setTradeOffers(makeOffers(s)); setTradePick(null); setTradeMsg('Fresh offers posted!'); }}>↻ Refresh offers</button>
+                        <button type="button" className="btn btn-soft !min-h-[34px] text-xs" disabled={tradeRefreshes >= tradeRefreshLimit}
+                          onClick={() => { const used = tradeRefreshes + 1; setTradeRefreshes(used);
+                            try { localStorage.setItem('beast-rpg-trade-refresh', JSON.stringify({ day: new Date().toDateString(), count: used })); } catch {}
+                            const s = tradeSeed + 1000 + used; setTradeOffers(makeOffers(s)); setTradePick(null);
+                            setTradeMsg(`Fresh offers posted! ${tradeRefreshLimit - used} refresh${tradeRefreshLimit - used === 1 ? '' : 'es'} left today.`); }}>
+                          ↻ Refresh offers ({Math.max(0, tradeRefreshLimit - tradeRefreshes)}/{tradeRefreshLimit} left today)</button>
                       </div>
                       {tradeMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{tradeMsg}</p>}
                       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">

@@ -123,8 +123,8 @@ export type SavedGame = {
    Preview only: no real payments exist anywhere in this store. Prices
    are illustrative GBP (VAT included) and checkout is a mock screen. */
 export type PurchaseRecord = { id: string; date: string; label: string; price: string };
-export type GemBoostState = { xp2xUntil: number; shinyCharmUntil: number; extraSlots: number };
-export const emptyGemBoosts = (): GemBoostState => ({ xp2xUntil: 0, shinyCharmUntil: 0, extraSlots: 0 });
+export type GemBoostState = { xp2xUntil: number; shinyCharmUntil: number; extraSlots: number; tradeRefreshTier?: number };
+export const emptyGemBoosts = (): GemBoostState => ({ xp2xUntil: 0, shinyCharmUntil: 0, extraSlots: 0, tradeRefreshTier: 0 });
 export type CheckoutOffer = {
   id: string; label: string; price: string; emoji: string; desc: string;
   badge?: string; bonus?: string; gems?: number;
@@ -183,6 +183,10 @@ export const GEM_BOOSTS: GemBoostDef[] = [
   { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
   { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
   { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
+];
+export const PREMIUM_UPGRADES: GemBoostDef[] = [
+  { id: 'tradeRefresh5', name: 'Trade Refresh ×5', price: 500, emoji: '🔁', desc: 'Premium permanent upgrade: Trade Centre offer refreshes rise from 3 to 5 every day, forever.' },
+  { id: 'tradeRefresh7', name: 'Trade Refresh ×7', price: 750, emoji: '🔁', desc: 'Premium permanent upgrade: Trade Centre offer refreshes rise from 5 to 7 every day, forever. Requires Trade Refresh ×5.' },
 ];
 export function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -546,6 +550,9 @@ export function useGemStore(ctx: Record<string, any>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, guestMode]);
   function requestSpend(kind: 'cosmetic' | 'boost' | 'pet', id: string, name: string, price: number) {
+    if (kind === 'boost' && id === 'tradeRefresh5' && (gemBoosts.tradeRefreshTier || 0) >= 1) { setStoreMsg('Trade refreshes already at 5 or more per day.'); return; }
+    if (kind === 'boost' && id === 'tradeRefresh7' && (gemBoosts.tradeRefreshTier || 0) >= 2) { setStoreMsg('Trade refreshes already maxed at 7 per day.'); return; }
+    if (kind === 'boost' && id === 'tradeRefresh7' && (gemBoosts.tradeRefreshTier || 0) < 1) { setStoreMsg('Buy Trade Refresh ×5 first.'); return; }
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
       setStoreMsg('Party is already at the maximum of 8 slots.');
       return;
@@ -583,6 +590,12 @@ export function useGemStore(ctx: Record<string, any>) {
     } else if (id === 'extraSlot') {
       setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
       setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! `);
+    } else if (id === 'tradeRefresh5') {
+      setGemBoosts((b) => ({ ...b, tradeRefreshTier: Math.max(1, b.tradeRefreshTier || 0) }));
+      setStoreMsg('✓ Trade refreshes raised to 5 per day! ');
+    } else if (id === 'tradeRefresh7') {
+      setGemBoosts((b) => ({ ...b, tradeRefreshTier: 2 }));
+      setStoreMsg('✓ Trade refreshes raised to 7 per day! ');
     } else if (id === 'masterPack') {
       changeInventory('crownBall', 1); changeInventory('ultraBall', 5);
       setStoreMsg('✓ Master-Tier Ball Pack added to your bag: 1 Crown Ball + 5 Ultra Balls! ');
@@ -1125,6 +1138,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       xp2xUntil: v.gemBoosts?.xp2xUntil || 0,
       shinyCharmUntil: v.gemBoosts?.shinyCharmUntil || 0,
       extraSlots: Math.min(2, Math.max(0, Math.floor(v.gemBoosts?.extraSlots || 0))),
+      tradeRefreshTier: Math.min(2, Math.max(0, Math.floor(v.gemBoosts?.tradeRefreshTier || 0))),
     });
     setPurchaseHistory(Array.isArray(v.purchaseHistory) ? v.purchaseHistory.slice(0, 30) : []);
     setMonthlyPass(v.monthlyPass && typeof v.monthlyPass.until === 'number'

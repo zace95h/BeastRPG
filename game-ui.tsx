@@ -1604,7 +1604,7 @@ export function Panels(ctx: Record<string, any>) {
                 {panel === 'party' && (
                   <>
                     <p className="mt-1 text-sm font-bold text-white/70">
-                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Sunpetal Badge' : ''}
+                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Summit Badge' : ''}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button type="button" className="btn btn-soft !min-h-[40px] text-sm"
@@ -2205,11 +2205,11 @@ export function TitleScreens(ctx: Record<string, any>) {
                             <div className="min-w-0 flex-1">
                               <p className="wrap-anywhere font-display text-lg font-extrabold leading-tight">
                                 {profileDisplayName(profile)}
-                                {v.badge && <Trophy size={15} className="mb-0.5 ml-1.5 inline text-[#ffd54d]" aria-label="Sunpetal Badge earned" />}
+                                {v.badge && <Trophy size={15} className="mb-0.5 ml-1.5 inline text-[#ffd54d]" aria-label="Summit Badge earned" />}
                               </p>
                               <p className="wrap-anywhere text-[13px] font-bold leading-snug text-white/75">
                                 {leadSpecies.name} Lv {leadMon.level} · Party {v.party.length}/{6 + Math.min(2, v.gemBoosts?.extraSlots || 0)} · {v.money ?? 0} coins{(v.gems ?? 0) > 0 ? ` · 💎 ${v.gems}` : ''}
-                                {v.badge ? ' · Sunpetal Badge' : ''}
+                                {v.badge ? ' · Summit Badge' : ''}
                                 {legends > 0 ? ` · ★ ${legends}/10 legendaries` : ''}
                               </p>
                               <p className="text-[12px] font-bold text-[#7ec8f7]">{formatLastPlayed(profile)}</p>

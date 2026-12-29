@@ -20,59 +20,59 @@ export function useOverworld(ctx: Record<string, any>) {
         actionId: 'shop', actionLabel: 'Browse the shop',
       });
     } else if (kind === 'gym') {
-      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Sunpetal Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym1r', actionLabel: '⚔️ Rematch Marisol (Lv 36-39)' });
+      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Summit Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym1r', actionLabel: '⚔️ Rematch Marisol (Lv 54-57)' });
       else setDialogue({
-        name: 'Summit Gym',
-        text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
+        name: 'Gym 4 · Summit Gym',
+        text: 'Captain Marisol leads a team of three (levels 34–37) here at the Summit, the fourth gym on the road. Heal in Frostpeak first, bring tonics, and mind type matchups. Win her Summit Badge to open Crystalford. Ready to challenge her?',
         actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
       });
     } else if (kind === 'gym2') {
-      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back to visit, champion? That Emberfall Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym2r', actionLabel: '⚔️ Rematch Pyra (Lv 44-48)' });
+      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back to visit, champion? That Emberfall Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym2r', actionLabel: '⚔️ Rematch Pyra (Lv 68-71)' });
       else setDialogue({
-        name: 'Emberfall Gym',
-        text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
+        name: 'Gym 6 · Emberfall Gym',
+        text: 'Gym Leader Pyra leads a fire-forged team of three (levels 48–51) here in Emberfall Basin, the sixth gym on the road. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Win her Emberfall Badge to open Coral Bay. Ready to challenge her?',
         actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
       });
     } else if (kind === 'gym3') {
-      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to visit, champion? That Mirror Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym3r', actionLabel: '⚔️ Rematch Marina (Lv 50-54)' });
+      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to visit, champion? That Mirror Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym3r', actionLabel: '⚔️ Rematch Marina (Lv 40-43)' });
       else setDialogue({
-        name: 'Mirrorport Gym',
-        text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 30–34) here in Mirrorport. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Ready to challenge her?',
+        name: 'Gym 2 · Mirrorport Gym',
+        text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 20–23) here in Mirrorport, the second gym on the road. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Win her Mirror Badge to cross to Pebblebrook and Stormreach. Ready to challenge her?',
         actionId: 'gym3', actionLabel: 'Challenge Gym Leader Marina',
       });
     } else if (kind === 'gym4') {
-      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym4r', actionLabel: '⚔️ Rematch Sylva (Lv 56-60)' });
+      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym4r', actionLabel: '⚔️ Rematch Sylva (Lv 33-36)' });
       else setDialogue({
-        name: 'Verdant Hollow Gym',
-        text: 'Gym Leader Sylva leads a Leaf team of three (levels 36-40) here in Verdant Hollow. Heal at the town heal center first, bring tonics, and mind type matchups - Ember scorches Leaf, Frost wilts it! Ready to challenge her?',
+        name: 'Gym 1 · Verdant Hollow Gym',
+        text: 'Gym Leader Sylva leads a Leaf team of three (levels 13-16) here in Verdant Hollow, the first gym on the road. Heal at the town heal center first, bring tonics, and mind type matchups - Ember scorches Leaf, Frost wilts it! Win her Verdant Badge to open Mirror Lake and Mirrorport. Ready to challenge her?',
         actionId: 'gym4', actionLabel: 'Challenge Gym Leader Sylva',
       });
     } else if (kind === 'gym5') {
-      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym5r', actionLabel: '⚔️ Rematch Nami (Lv 62-66)' });
+      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym5r', actionLabel: '⚔️ Rematch Nami (Lv 75-78)' });
       else setDialogue({
-        name: 'Coral Bay Town Gym',
-        text: 'Gym Leader Nami leads a Splash and Leaf team of three (levels 42-46) here in Coral Bay Town. Heal at the town heal center first, bring tonics, and mind type matchups - Spark zaps Splash, Ember scorches Leaf! Ready to challenge her?',
+        name: 'Gym 7 · Coral Bay Town Gym',
+        text: 'Gym Leader Nami leads a Splash and Leaf team of three (levels 55-58) here in Coral Bay Town, the seventh gym on the road. Heal at the town heal center first, bring tonics, and mind type matchups - Spark zaps Splash, Ember scorches Leaf! Win her Coral Badge to open Dunehaven. Ready to challenge her?',
         actionId: 'gym5', actionLabel: 'Challenge Gym Leader Nami',
       });
     } else if (kind === 'gym6') {
-      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym6r', actionLabel: '⚔️ Rematch Bram (Lv 68-72)' });
+      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym6r', actionLabel: '⚔️ Rematch Bram (Lv 82-85)' });
       else setDialogue({
-        name: 'Dunehaven Gym',
-        text: 'Gym Leader Bram leads a Stone team of three (levels 48-52) here in Dunehaven. Heal at the town heal center first, bring tonics, and mind type matchups - Splash erodes Stone, Leaf cracks it! Ready to challenge her?',
+        name: 'Gym 8 · Dunehaven Gym',
+        text: 'Gym Leader Bram leads a Stone team of three (levels 62-65) here in Dunehaven, the final gym on the road. Heal at the town heal center first, bring tonics, and mind type matchups - Splash erodes Stone, Leaf cracks it! Win his Dune Badge and the whole valley is yours. Ready to challenge him?',
         actionId: 'gym6', actionLabel: 'Challenge Gym Leader Bram',
       });
     } else if (kind === 'gym7') {
-      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym7r', actionLabel: '⚔️ Rematch Vesper (Lv 74-78)' });
+      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym7r', actionLabel: '⚔️ Rematch Vesper (Lv 61-64)' });
       else setDialogue({
-        name: 'Crystalford Gym',
-        text: 'Gym Leader Vesper leads a Shade team of three (levels 54-58) here in Crystalford. Heal at the town heal center first, bring tonics, and mind type matchups - Frost and Spark light up Shade! Ready to challenge her?',
+        name: 'Gym 5 · Crystalford Gym',
+        text: 'Gym Leader Vesper leads a Shade team of three (levels 41-44) here in Crystalford, the fifth gym on the road. Heal at the town heal center first, bring tonics, and mind type matchups - Frost and Spark light up Shade! Win her Crystal Badge to open the Cinder Hills and Emberfall. Ready to challenge her?',
         actionId: 'gym7', actionLabel: 'Challenge Gym Leader Vesper',
       });
     } else if (kind === 'gym8') {
-      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym8r', actionLabel: '⚔️ Rematch Volta (Lv 80-84)' });
+      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym8r', actionLabel: '⚔️ Rematch Volta (Lv 47-50)' });
       else setDialogue({
-        name: 'Stormreach Town Gym',
-        text: 'Gym Leader Volta leads a Spark team of three (levels 60-64) here in Stormreach Town. Heal at the town heal center first, bring tonics, and mind type matchups - Stone grounds Spark, Leaf shrugs it off! Ready to challenge her?',
+        name: 'Gym 3 · Stormreach Town Gym',
+        text: 'Gym Leader Volta leads a Spark team of three (levels 27-30) here in Stormreach Town, the third gym on the road. Heal at the town heal center first, bring tonics, and mind type matchups - Stone grounds Spark, Leaf shrugs it off! Win her Storm Badge to open Frostpeak and the Summit. Ready to challenge her?',
         actionId: 'gym8', actionLabel: 'Challenge Gym Leader Volta',
       });
     } else if (kind === 'house') {

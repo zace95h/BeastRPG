@@ -17,8 +17,8 @@ export const BUILDINGS: Building[] = [
   { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
   { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
   { x: 164, y: 84, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
-  { x: 172, y: 16, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
-  { x: 166, y: 102, w: 6, h: 6, label: 'GYM 2', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
+  { x: 172, y: 16, w: 6, h: 6, label: '@@'GYM 4@@', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
+  { x: 166, y: 102, w: 6, h: 6, label: '@@'GYM 6@@', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
   { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
@@ -29,12 +29,12 @@ export const BUILDINGS: Building[] = [
   { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
   { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
-  { x: 56, y: 56, w: 5, h: 5, label: 'GYM 3', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gym3' },
+  { x: 56, y: 56, w: 5, h: 5, label: '@@'GYM 2@@', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gym3' },
   { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
   { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 28, y: 36, w: 5, h: 5, label: 'GYM 4', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gym4' },
+  { x: 28, y: 36, w: 5, h: 5, label: '@@'GYM 1@@', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gym4' },
   { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
@@ -44,34 +44,34 @@ export const BUILDINGS: Building[] = [
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
   { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
-  { x: 134, y: 98, w: 5, h: 5, label: 'GYM 5', roof: '#d95f43', wall: '#fff4ee', kind: 'gym5' },
+  { x: 134, y: 98, w: 5, h: 5, label: '@@'GYM 7@@', roof: '#d95f43', wall: '#fff4ee', kind: 'gym5' },
   { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
   { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 98, y: 118, w: 5, h: 5, label: 'GYM 6', roof: '#b97a24', wall: '#fff8ee', kind: 'gym6' },
+  { x: 98, y: 118, w: 5, h: 5, label: '@@'GYM 8@@', roof: '#b97a24', wall: '#fff8ee', kind: 'gym6' },
   { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
   { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
-  { x: 164, y: 68, w: 5, h: 5, label: 'GYM 7', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gym7' },
+  { x: 164, y: 68, w: 5, h: 5, label: '@@'GYM 5@@', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gym7' },
   { x: 126, y: 14, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
   { x: 149, y: 14, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 126, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff8ee', kind: 'house' },
   { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
-  { x: 138, y: 30, w: 5, h: 5, label: 'GYM 8', roof: '#274b9e', wall: '#eef0ff', kind: 'gym8' },
+  { x: 138, y: 30, w: 5, h: 5, label: '@@'GYM 3@@', roof: '#274b9e', wall: '#eef0ff', kind: 'gym8' },
 ];
 export const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
 export const SIGNS: Record<string, string> = {
-  '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. Sunpetal Route east, Whisperwood Forest north.',
+  '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
   '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
   '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
   '68,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
   '122,36': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
   '134,54': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
-  '160,28': 'Summit Gym Grounds — Captain Marisol waits in the gym. Her team is level 16-19; heal in Pebblebrook first! Wild spawns here roll Base 75 : Stage 2 50 : Final form 25.',
+  '160,28': 'Summit Gym Grounds — Gym 4. Captain Marisol waits in the gym, team level 34-37. Heal in Frostpeak first! Win her Summit Badge to open Crystalford.',
   '144,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
-  '160,92': 'Emberfall Basin — the southeast Cinder Hills. Gym Leader Pyra waits in the red-roofed gym south; her team is level 24-28. Heal center east. Tougher wild monsters roam here!',
+  '160,92': 'Emberfall Basin — Gym 6. Gym Leader Pyra waits in the red-roofed gym south; her team is level 48-51. Heal center east. Win her Emberfall Badge to open Coral Bay!',
   '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
   '66,92': 'Sunpetal Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '58,42': 'Mirrorport — heal center and shop in the plaza. Follow the cobble roads to the next town.',
@@ -119,6 +119,31 @@ export function zoneAt(x: number, y: number): string {
   if (x >= 48 && y >= 72) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
+/* Badge gates: the linear gym route. Each region beyond the start
+   opens when the previous gym badge is won; with all 8 badges the
+   whole map is open. Flag names are the original per-gym save flags
+   (badge = Marisol/Summit), so existing saves keep their badges.
+   Route: 1 Verdant(badge4) -> 2 Mirrorport(badge3) -> 3 Stormreach(badge8)
+   -> 4 Summit(badge) -> 5 Crystalford(badge7) -> 6 Emberfall(badge2)
+   -> 7 Coral Bay(badge5) -> 8 Dunehaven(badge6). */
+export const ZONE_LOCKS: Record<string, { flag: string; badgeName: string; gymLabel: string }> = {
+  'Mirror Lake': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
+  'Mirrorport': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
+  'Pebblebrook Village': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
+  'Stormreach Town': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
+  'Frostpeak Village': { flag: 'badge8', badgeName: 'Storm Badge', gymLabel: 'Gym 3 · Volta in Stormreach' },
+  'Summit Gym Grounds': { flag: 'badge8', badgeName: 'Storm Badge', gymLabel: 'Gym 3 · Volta in Stormreach' },
+  'Crystalford': { flag: 'badge', badgeName: 'Summit Badge', gymLabel: 'Gym 4 · Marisol at the Summit' },
+  'Cinder Hills': { flag: 'badge7', badgeName: 'Crystal Badge', gymLabel: 'Gym 5 · Vesper in Crystalford' },
+  'Emberfall Basin': { flag: 'badge7', badgeName: 'Crystal Badge', gymLabel: 'Gym 5 · Vesper in Crystalford' },
+  'Coral Bay Town': { flag: 'badge2', badgeName: 'Emberfall Badge', gymLabel: 'Gym 6 · Pyra in Emberfall Basin' },
+  'Dunehaven': { flag: 'badge5', badgeName: 'Coral Badge', gymLabel: 'Gym 7 · Nami in Coral Bay' },
+};
+export function zoneUnlocked(zone: string, flags: Record<string, boolean>, badge: boolean) {
+  const lock = ZONE_LOCKS[zone];
+  if (!lock) return true;
+  return lock.flag === 'badge' ? !!badge : !!flags[lock.flag];
+}
 export const ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
 /* Day/night + weather: weather rotates every 3 game hours on a fixed
    daily pattern (1 game minute = 1 real second, full day = 24 min).
@@ -154,22 +179,22 @@ export const ZONE_FLAG: Record<string, string> = {
   'Emberfall Basin': 'visited_basin',
 };
 export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
-  'Sunpetal Town': { pool: ['petalume', 'pollenbee', 'petalfaun', 'gustpup', 'voltpup', 'mossdeer', 'leafdragon', 'nimbwool'], min: 6, max: 9 },
-  'Mirrorport': { pool: ['tidepup', 'coralcat', 'bubblefrog', 'kelpling', 'mistkit', 'dewdrop', 'sparkfin', 'brinecrab'], min: 10, max: 14 },
-  'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'thornowl', 'shadefox', 'mossdeer', 'duskbat', 'glowworm', 'leafdragon'], min: 8, max: 12 },
-  'Frostpeak Village': { pool: ['snowcub', 'frostfox', 'frostmoth', 'iciclemole', 'crystalbat', 'chillipen', 'crystafawn', 'aurorakit'], min: 16, max: 21 },
-  'Coral Bay Town': { pool: ['coralpup', 'coralcat', 'brinecrab', 'tidepup', 'kelpling', 'sparkfin', 'dewdrop', 'bubblefrog'], min: 14, max: 18 },
-  'Dunehaven': { pool: ['dunepup', 'pebbletoad', 'boulderpup', 'stonebird', 'embermole', 'cinderpup', 'gustpup', 'thornmouse'], min: 12, max: 16 },
-  'Crystalford': { pool: ['crystalbat', 'sparknewt', 'voltmouse', 'crystafawn', 'stonebird', 'boulderpup', 'frostmoth', 'umbralisk'], min: 15, max: 20 },
-  'Stormreach Town': { pool: ['voltpup', 'gustfinch', 'sparkfin', 'voltmouse', 'gustpup', 'sparknewt', 'nimbwool', 'astrhoot'], min: 13, max: 17 },
+  'Sunpetal Town': { pool: ['petalume', 'pollenbee', 'petalfaun', 'gustpup', 'voltpup', 'mossdeer', 'leafdragon', 'nimbwool'], min: 5, max: 8 },
+  'Mirrorport': { pool: ['tidepup', 'coralcat', 'bubblefrog', 'kelpling', 'mistkit', 'dewdrop', 'sparkfin', 'brinecrab'], min: 15, max: 19 },
+  'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'thornowl', 'shadefox', 'mossdeer', 'duskbat', 'glowworm', 'leafdragon'], min: 9, max: 13 },
+  'Frostpeak Village': { pool: ['snowcub', 'frostfox', 'frostmoth', 'iciclemole', 'crystalbat', 'chillipen', 'crystafawn', 'aurorakit'], min: 27, max: 31 },
+  'Coral Bay Town': { pool: ['coralpup', 'coralcat', 'brinecrab', 'tidepup', 'kelpling', 'sparkfin', 'dewdrop', 'bubblefrog'], min: 47, max: 51 },
+  'Dunehaven': { pool: ['dunepup', 'pebbletoad', 'boulderpup', 'stonebird', 'embermole', 'cinderpup', 'gustpup', 'thornmouse'], min: 54, max: 58 },
+  'Crystalford': { pool: ['crystalbat', 'sparknewt', 'voltmouse', 'crystafawn', 'stonebird', 'boulderpup', 'frostmoth', 'umbralisk'], min: 34, max: 38 },
+  'Stormreach Town': { pool: ['voltpup', 'gustfinch', 'sparkfin', 'voltmouse', 'gustpup', 'sparknewt', 'nimbwool', 'astrhoot'], min: 22, max: 26 },
   'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon', 'bramblekit', 'voltmole2', 'acornimp', 'gustfinch', 'pollenbee', 'voltmouse', 'gustpup', 'voltpup', 'tidepup'], min: 3, max: 5 },
   'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen', 'bramblekit', 'gustrel2', 'voltmole2', 'acornimp', 'gustfinch', 'glowworm', 'pollenbee', 'mossdeer', 'petalfaun', 'gustpup', 'voltpup', 'leafdragon'], min: 4, max: 7 },
-  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon', 'duskmoth2', 'bramblekit', 'acornimp', 'glowworm', 'shadepup', 'mossdeer', 'duskbat', 'thornmouse', 'umbralisk', 'thornowl', 'shadefox', 'leafdragon', 'voidkit'], min: 6, max: 10 },
-  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'puddleimp', 'coralpup', 'dewdrop', 'pebbletoad', 'brinecrab', 'bubblefrog', 'sparkfin', 'kelpling', 'mistkit', 'coralcat', 'tidepup'], min: 8, max: 12 },
-  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'gustrel2', 'coralpup', 'dewdrop', 'pebbletoad', 'gustfinch', 'brinecrab', 'voltmouse', 'bubblefrog', 'kelpling', 'mistkit', 'coralcat', 'sparknewt'], min: 10, max: 13 },
-  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'embermole', 'voltmole2', 'cinderpup', 'pebbletoad', 'embernewt', 'dunepup', 'cindercat', 'magmoth', 'boulderpup', 'stonebird'], min: 12, max: 16 },
-  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk', 'crystalbat', 'boulderpup', 'frostmoth', 'stonebird', 'aurorakit'], min: 15, max: 19 },
-  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk', 'magmoth', 'emberfin', 'emberbat', 'voidkit'], min: 18, max: 23 },
+  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon', 'duskmoth2', 'bramblekit', 'acornimp', 'glowworm', 'shadepup', 'mossdeer', 'duskbat', 'thornmouse', 'umbralisk', 'thornowl', 'shadefox', 'leafdragon', 'voidkit'], min: 7, max: 11 },
+  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'puddleimp', 'coralpup', 'dewdrop', 'pebbletoad', 'brinecrab', 'bubblefrog', 'sparkfin', 'kelpling', 'mistkit', 'coralcat', 'tidepup'], min: 14, max: 18 },
+  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'gustrel2', 'coralpup', 'dewdrop', 'pebbletoad', 'gustfinch', 'brinecrab', 'voltmouse', 'bubblefrog', 'kelpling', 'mistkit', 'coralcat', 'sparknewt'], min: 20, max: 24 },
+  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'embermole', 'voltmole2', 'cinderpup', 'pebbletoad', 'embernewt', 'dunepup', 'cindercat', 'magmoth', 'boulderpup', 'stonebird'], min: 39, max: 43 },
+  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk', 'crystalbat', 'boulderpup', 'frostmoth', 'stonebird', 'aurorakit'], min: 28, max: 32 },
+  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk', 'magmoth', 'emberfin', 'emberbat', 'voidkit'], min: 41, max: 45 },
 };
 /* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
    One weighted roll per grass encounter, partitioned by stage so the
@@ -185,6 +210,13 @@ export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: numb
    weights split the remaining 99%. */
 export type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
 export const STAGE2_POOLS: Record<string, string[]> = {
+  'Verdant Hollow': ['verdanodon', 'rosalume', 'umbrivane', 'oakwarden'],
+  'Mirrorport': ['tidellume', 'lagoonaga', 'tideclaws', 'foamprince'],
+  'Stormreach Town': ['voltiram', 'stormhound', 'galvashark', 'thunderrat'],
+  'Frostpeak Village': ['glacialier', 'aurorafox', 'glacierbear', 'prismastag'],
+  'Crystalford': ['prismabat', 'prismastag', 'voidbasilisk', 'thunderrat'],
+  'Coral Bay Town': ['reefhound', 'kelpleviathan', 'tideclaws', 'galvashark'],
+  'Dunehaven': ['dunewyrm', 'granipaw', 'boulderback', 'ashhound'],
   'Sunpetal Route': ['rosalume', 'voltiram'],
   'Whisperwood Forest': ['umbrivane', 'cosmihoot', 'myceliking', 'verdanodon', 'rosalume'],
   'Mirror Lake': ['tidellume', 'lagoonaga', 'glacialier', 'myceliking'],
@@ -194,6 +226,13 @@ export const STAGE2_POOLS: Record<string, string[]> = {
   'Emberfall Basin': ['erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw'],
 };
 export const FINAL_POOLS: Record<string, string[]> = {
+  'Verdant Hollow': ['sylvatitan'],
+  'Mirrorport': ['aegislume'],
+  'Stormreach Town': ['infernovix', 'aegislume'],
+  'Frostpeak Village': ['sylvatitan', 'aegislume'],
+  'Crystalford': ['infernovix', 'sylvatitan'],
+  'Coral Bay Town': ['aegislume', 'infernovix'],
+  'Dunehaven': ['infernovix', 'sylvatitan'],
   'Whisperwood Forest': ['sylvatitan'],
   'Mirror Lake': ['aegislume'],
   'Pebblebrook Village': ['aegislume'],
@@ -233,21 +272,35 @@ export function spawnStagePercents(zone: string) {
    the level it evolves at. Final forms roam at approx Lv34-42. */
 export const STAGE2_LEVELS: Record<string, [number, number]> = {
   'Sunpetal Route': [16, 18],
-  'Whisperwood Forest': [17, 22],
-  'Mirror Lake': [18, 23],
-  'Pebblebrook Village': [20, 25],
-  'Cinder Hills': [22, 28],
-  'Summit Gym Grounds': [24, 30],
-  'Emberfall Basin': [26, 32],
+  'Whisperwood Forest': [14, 17],
+  'Mirror Lake': [17, 20],
+  'Pebblebrook Village': [22, 25],
+  'Cinder Hills': [41, 45],
+  'Summit Gym Grounds': [30, 34],
+  'Emberfall Basin': [43, 47],
+  'Verdant Hollow': [13, 16],
+  'Mirrorport': [18, 21],
+  'Stormreach Town': [24, 28],
+  'Frostpeak Village': [29, 33],
+  'Crystalford': [36, 40],
+  'Coral Bay Town': [49, 53],
+  'Dunehaven': [56, 60],
 };
 export const FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
-  'Whisperwood Forest': [28, 33],
-  'Mirror Lake': [29, 34],
-  'Pebblebrook Village': [34, 38],
-  'Cinder Hills': [34, 39],
-  'Summit Gym Grounds': [36, 42],
-  'Emberfall Basin': [38, 44],
+  'Whisperwood Forest': [20, 24],
+  'Mirror Lake': [21, 25],
+  'Pebblebrook Village': [26, 30],
+  'Cinder Hills': [43, 47],
+  'Summit Gym Grounds': [34, 38],
+  'Emberfall Basin': [45, 49],
+  'Verdant Hollow': [17, 20],
+  'Mirrorport': [22, 25],
+  'Stormreach Town': [28, 32],
+  'Frostpeak Village': [33, 36],
+  'Crystalford': [39, 43],
+  'Coral Bay Town': [51, 55],
+  'Dunehaven': [58, 62],
 };
 export const EVO_LEVEL_OF: Record<string, number> = {};
 for (const evo of Object.values(EVOLUTIONS)) EVO_LEVEL_OF[evo.to] = evo.level;
@@ -551,8 +604,10 @@ export function collides(px: number, py: number) {
 /* Walkable route for the map-marker trail: A* over tiles, preferring
    roads/paths/bridges, avoiding water, trees, buildings, rocks.
    If the marker sits on a solid tile, routes to the nearest walkable tile. */
-export function findPath(sx: number, sy: number, tx: number, ty: number): { x: number; y: number }[] {
-  const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && !SOLID.has(MAP[y][x]);
+export function findPath(sx: number, sy: number, tx: number, ty: number, lockedZones?: Set<string>): { x: number; y: number }[] {
+  const startZone = zoneAt(sx, sy);
+  const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && !SOLID.has(MAP[y][x])
+    && (!lockedZones || !lockedZones.has(zoneAt(x + 0.5, y + 0.5)) || zoneAt(x + 0.5, y + 0.5) === startZone);
   const snap = (x: number, y: number) => {
     x = Math.max(0, Math.min(MAP_W - 1, Math.floor(x))); y = Math.max(0, Math.min(MAP_H - 1, Math.floor(y)));
     if (walk(x, y)) return { x, y };
@@ -593,7 +648,7 @@ export function findPath(sx: number, sy: number, tx: number, ty: number): { x: n
 
 export type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
 export const NPCS: Npc[] = [
-  { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The whole valley is open to explore, no gates anywhere!'] },
+  { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The gym road runs north to Verdant Hollow first. Badge gates guard each region beyond, win badges to open the whole valley!'] },
   { id: 'bram', name: 'Old Bram', x: 29, y: 99, color: '#7a5fa8', hair: '#d8d8d8', kind: 'folk', lines: ['Type matchups matter, kid. Ember scorches Leaf, Leaf drinks up Splash, Splash douses Ember. Spark zaps Splash and Gale alike!'] },
   { id: 'pip', name: 'Pip', x: 57, y: 93, color: '#f2b33d', hair: '#2e86c9', kind: 'folk', lines: ['I saw a Noctivane giggling in Whisperwood Forest, north of town! You can spot wild monsters roaming the tall grass — weaken them first, then throw a Vale Ball.'] },
   { id: 'rowan', name: 'Trainer Rowan', x: 77, y: 93, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },
@@ -604,8 +659,8 @@ export const NPCS: Npc[] = [
   { id: 'noor', name: 'Noor', x: 133, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
   { id: 'boulder', name: 'Trainer Boulder', x: 157, y: 93, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
   { id: 'miner', name: 'Miner Gus', x: 173, y: 99, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
-  { id: 'vega', name: 'Trainer Vega', x: 169, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Only trainers who beat me may knock on Captain Marisol\'s door. Prove yourself!'] },
-  { id: 'ashka', name: 'Trainer Ashka', x: 163, y: 89, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra only faces trainers who can stand the heat — like me!'] },
+  { id: 'vega', name: 'Trainer Vega', x: 169, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Gym 4 is Captain Marisol\'s. Only trainers who beat me may knock on her door. Prove yourself!'] },
+  { id: 'ashka', name: 'Trainer Ashka', x: 163, y: 89, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra is Gym 6 now, she only faces trainers who can stand the heat — like me!'] },
   { id: 'brannock', name: 'Trainer Brannock', x: 185, y: 95, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
   { id: 'liora', name: 'Elder Liora', x: 141, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
   { id: 'folk_wren', name: 'Wren', x: 68.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Town grew up around the flower fields. Bramblevale is west, Dunehaven east, and the lake road runs north!'] },
@@ -621,20 +676,20 @@ export const TRAINERS: Record<string, { team: [string, number][]; reward: number
   rowan: { team: [['caphopper', 6], ['nimbwool', 7]], reward: 180, winLine: 'Rowan: "Ha! You and your partner make a fine team. Follow the road east, or head north to the forest and lake."' },
   fern: { team: [['sproutodon', 9], ['astrhoot', 10]], reward: 260, winLine: 'Fern: "The Whisperwood approves. The lake bridge is east — Marina guards its shore."' },
   sable: { team: [['noctivane', 10], ['petalume', 11]], reward: 300, winLine: 'Sable: "The shadows approve of you. Pebblebrook lies across the lake bridge."' },
-  marina: { team: [['caphopper', 12], ['lagoonix', 13]], reward: 380, winLine: 'Marina: "Splendid! Cross the bridge to Pebblebrook, then brave the Cinder Hills or the gym road."' },
-  boulder: { team: [['aegihorn', 15], ['erupticlaw', 16]], reward: 520, winLine: 'Boulder: "Rock solid! The east cliff road climbs straight to the Summit Gym Grounds."' },
-  ashka: { team: [['pyrovix', 22], ['erupticlaw', 24]], reward: 900, winLine: 'Ashka: "Scorching! Pyra\'s gym is just south — heal east first, her ace is level 28."' },
-  brannock: { team: [['aegihorn', 23], ['solmane', 25]], reward: 1000, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
-  vega: { team: [['prismastag', 17], ['umbrivane', 18]], reward: 650, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
+  marina: { team: [['caphopper', 16], ['lagoonix', 17]], reward: 700, winLine: 'Marina: "Splendid! Cross the bridge to Pebblebrook, then brave the Cinder Hills or the gym road."' },
+  boulder: { team: [['aegihorn', 40], ['erupticlaw', 41]], reward: 2600, winLine: 'Boulder: "Rock solid! The east cliff road climbs straight to the Summit Gym Grounds."' },
+  ashka: { team: [['pyrovix', 45], ['erupticlaw', 47]], reward: 3400, winLine: 'Ashka: "Scorching! Pyra\'s gym is just south — heal east first, her ace is level 51."' },
+  brannock: { team: [['aegihorn', 46], ['solmane', 48]], reward: 3600, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
+  vega: { team: [['prismastag', 31], ['umbrivane', 32]], reward: 1600, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
 };
-export const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
-export const GYM2_TEAM: [string, number][] = [['erupticlaw', 24], ['solmane', 26], ['infernovix', 28]];
-export const GYM3_TEAM: [string, number][] = [['lagoonaga', 30], ['tsunamihound', 32], ['aegislume', 34]];
-export const GYM8_TEAM: [string, number][] = [['stormhound', 60], ['galvashark', 62], ['voltiram', 64]];
-export const GYM7_TEAM: [string, number][] = [['umbramoth', 54], ['nightkitsune', 56], ['tsukikitsune', 58]];
-export const GYM6_TEAM: [string, number][] = [['granipaw', 48], ['dunewyrm', 50], ['mountainmastiff', 52]];
-export const GYM5_TEAM: [string, number][] = [['reefhound', 42], ['kelpleviathan', 44], ['reeflynx', 46]];
-export const GYM4_TEAM: [string, number][] = [['briarhog', 36], ['queenbloom', 38], ['thornsovereign', 40]];
+export const GYM_TEAM: [string, number][] = [['prismastag', 34], ['rosalume', 35], ['solmane', 37]];
+export const GYM2_TEAM: [string, number][] = [['erupticlaw', 48], ['solmane', 49], ['infernovix', 51]];
+export const GYM3_TEAM: [string, number][] = [['lagoonaga', 20], ['tsunamihound', 21], ['aegislume', 23]];
+export const GYM8_TEAM: [string, number][] = [['stormhound', 27], ['galvashark', 28], ['voltiram', 30]];
+export const GYM7_TEAM: [string, number][] = [['umbramoth', 41], ['nightkitsune', 42], ['tsukikitsune', 44]];
+export const GYM6_TEAM: [string, number][] = [['granipaw', 62], ['dunewyrm', 63], ['mountainmastiff', 65]];
+export const GYM5_TEAM: [string, number][] = [['reefhound', 55], ['kelpleviathan', 56], ['reeflynx', 58]];
+export const GYM4_TEAM: [string, number][] = [['briarhog', 13], ['queenbloom', 14], ['thornsovereign', 16]];
 
 export type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;

@@ -1,21 +1,27 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, findPath, pick, tileAt, zoneAt } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
 import { cosmeticById } from './game-systems';
 
 /* Cached walkable route to the map marker, shared by 3D dots, 2D dots, minimap. */
-let guideCache: { mx: number; my: number; sx: number; sy: number; pts: { x: number; y: number }[] } | null = null;
-function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number }) {
+let guideCache: { mx: number; my: number; sx: number; sy: number; lockKey: string; pts: { x: number; y: number }[] } | null = null;
+function lockedZoneSet(state: any) {
+  const s = new Set<string>();
+  for (const z of Object.keys(ZONE_LOCKS)) if (!zoneUnlocked(z, state?.flags || {}, !!state?.badge)) s.add(z);
+  return s;
+}
+function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number }, locked?: Set<string>) {
+  const lockKey = locked ? [...locked].sort().join('|') : '';
   const moved = !guideCache || Math.hypot(pos.x - guideCache.sx, pos.y - guideCache.sy) > 3;
-  if (!guideCache || guideCache.mx !== marker.x || guideCache.my !== marker.y || moved) {
-    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, pts: findPath(pos.x, pos.y, marker.x, marker.y) };
+  if (!guideCache || guideCache.mx !== marker.x || guideCache.my !== marker.y || guideCache.lockKey !== lockKey || moved) {
+    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, lockKey, pts: findPath(pos.x, pos.y, marker.x, marker.y, locked) };
   }
   return guideCache.pts;
 }
-function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: number }, count: number) {
-  const pts = guidePath(pos, marker); const out: { x: number; y: number }[] = [];
+function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: number }, count: number, locked?: Set<string>) {
+  const pts = guidePath(pos, marker, locked); const out: { x: number; y: number }[] = [];
   if (pts.length < 2) return out;
   let need = 1.4; let acc = 0;
   for (let i = 1; i < pts.length && out.length < count; i++) {
@@ -857,7 +863,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const marker = stateRef.current.mapMarker;
         if (marker) {
           const dist = Math.hypot(marker.x - p.x, marker.y - p.y);
-          const dots = guideDotsAt(p, marker, guideDots.length);
+          const dots = guideDotsAt(p, marker, guideDots.length, lockedZoneSet(stateRef.current));
           beacon.visible = dist > 1.2;
           beacon.position.set(marker.x, 3.5 + Math.sin(now / 400) * 0.25, marker.y);
           guideDots.forEach((m: any, i: number) => {
@@ -997,8 +1003,22 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         const speed = 4.4 * mag;
         const nx = pos.x + mx * speed * dt;
         const ny = pos.y + my * speed * dt;
-        if (!collides(nx, pos.y)) pos.x = nx;
-        if (!collides(pos.x, ny)) pos.y = ny;
+        /* badge gates: block entering a locked region (being inside
+           one already, e.g. an older save, never traps you) */
+        const curZone = zoneAt(pos.x, pos.y);
+        const gateBlocked = (x: number, y: number) => {
+          const z = zoneAt(x, y);
+          if (z === curZone || zoneUnlocked(z, stateRef.current.flags || {}, !!stateRef.current.badge)) return false;
+          const lock = ZONE_LOCKS[z];
+          const nowMs = performance.now();
+          if (lock && nowMs - ((gateBlocked as any).lastToast || 0) > 2600) {
+            (gateBlocked as any).lastToast = nowMs;
+            showToast(`🔒 ${z} is badge-gated — win the ${lock.badgeName} (${lock.gymLabel}) to enter`);
+          }
+          return true;
+        };
+        if (!collides(nx, pos.y) && !gateBlocked(nx, pos.y)) pos.x = nx;
+        if (!collides(pos.x, ny) && !gateBlocked(pos.x, ny)) pos.y = ny;
         pos.x = Math.max(1.3, Math.min(MAP_W - 1.3, pos.x));
         pos.y = Math.max(1.3, Math.min(MAP_H - 1.3, pos.y));
 
@@ -2240,12 +2260,12 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       const marker2d = stateRef.current.mapMarker;
       if (marker2d) {
         const mdist = Math.hypot(marker2d.x - pos.x, marker2d.y - pos.y);
-        const route = guidePath(pos, marker2d);
+        const route = guidePath(pos, marker2d, lockedZoneSet(stateRef.current));
         const end = route[route.length - 1];
         const arrived = mdist <= 1.2 || (end && Math.hypot(end.x - pos.x, end.y - pos.y) <= 1.2);
         if (arrived) { if (setMapMarker) setMapMarker(null); guideCache = null; }
         else {
-          guideDotsAt(pos, marker2d, 32).forEach((d, i) => {
+          guideDotsAt(pos, marker2d, 32, lockedZoneSet(stateRef.current)).forEach((d, i) => {
             const gx = sx(d.x); const gy = sy(d.y);
             const pulse = 0.7 + 0.3 * Math.sin(t * 6 - i * 1.2);
             ctx.fillStyle = 'rgba(255,213,77,.95)'; ctx.strokeStyle = 'rgba(90,60,0,.8)'; ctx.lineWidth = 1.5;
@@ -2351,7 +2371,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (mm) {
       ctx.save();
       ctx.strokeStyle = '#ffd54d'; ctx.lineWidth = labels ? 3.5 : 2.2; ctx.setLineDash([labels ? 9 : 5, labels ? 7 : 4]);
-      const route = guidePath(pos, mm);
+      const route = guidePath(pos, mm, lockedZoneSet(stateRef.current));
       ctx.beginPath();
       if (route.length > 1) { ctx.moveTo(route[0].x * cw, route[0].y * ch); for (const pt of route) ctx.lineTo(pt.x * cw, pt.y * ch); }
       else { ctx.moveTo(pos.x * cw, pos.y * ch); ctx.lineTo(mm.x * cw, mm.y * ch); }

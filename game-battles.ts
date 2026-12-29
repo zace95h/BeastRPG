@@ -146,7 +146,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
   }
   function startGym8() {
     startBattle('gym', GYM8_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Volta',
-      `Volta: "Eight badges. One storm left. Come and take it from me!" She sent out ${SPECIES[GYM8_TEAM[0][0]].name}!`, 'gym8');
+      `Volta: "Three badges in and you face my storm. Come and take it from me!" She sent out ${SPECIES[GYM8_TEAM[0][0]].name}!`, 'gym8');
   }
   function startGym() {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
@@ -222,37 +222,37 @@ export function useBattleActions(ctx: Record<string, any>) {
       bumpCounters({ rematchWins: 1 });
       logs.push(`Rematch won! You earned ${reward} coins!`);
     } else if (b.kind === 'gym' && b.trainerId === 'gym4') {
-      setMoney((m) => m + 2400);
-      setFlags((f) => ({ ...f, badge4: true }));
-      logs.push('You won 2400 coins and the Verdant Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym5') {
-      setMoney((m) => m + 3000);
-      setFlags((f) => ({ ...f, badge5: true }));
-      logs.push('You won 3000 coins and the Coral Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym6') {
-      setMoney((m) => m + 3600);
-      setFlags((f) => ({ ...f, badge6: true }));
-      logs.push('You won 3600 coins and the Dune Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym7') {
-      setMoney((m) => m + 4300);
-      setFlags((f) => ({ ...f, badge7: true }));
-      logs.push('You won 4300 coins and the Crystal Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym8') {
-      setMoney((m) => m + 5000);
-      setFlags((f) => ({ ...f, badge8: true }));
-      logs.push('You won 5000 coins and the Storm Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
-      setMoney((m) => m + 1800);
-      setFlags((f) => ({ ...f, badge3: true }));
-      logs.push('You won 1800 coins and the Mirror Badge!');
-    } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
-      setMoney((m) => m + 1200);
-      setFlags((f) => ({ ...f, badge2: true }));
-      logs.push('You won 1200 coins and the Emberfall Badge!');
-    } else if (b.kind === 'gym') {
       setMoney((m) => m + 600);
+      setFlags((f) => ({ ...f, badge4: true }));
+      logs.push('You won 600 coins and the Verdant Badge! Mirror Lake and Mirrorport are open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym5') {
+      setMoney((m) => m + 3900);
+      setFlags((f) => ({ ...f, badge5: true }));
+      logs.push('You won 3900 coins and the Coral Badge! Dunehaven is open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym6') {
+      setMoney((m) => m + 4800);
+      setFlags((f) => ({ ...f, badge6: true }));
+      logs.push('You won 4800 coins and the Dune Badge! All eight badges, the whole valley is open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym7') {
+      setMoney((m) => m + 2400);
+      setFlags((f) => ({ ...f, badge7: true }));
+      logs.push('You won 2400 coins and the Crystal Badge! The Cinder Hills and Emberfall are open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym8') {
+      setMoney((m) => m + 1300);
+      setFlags((f) => ({ ...f, badge8: true }));
+      logs.push('You won 1300 coins and the Storm Badge! Frostpeak and the Summit are open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
+      setMoney((m) => m + 900);
+      setFlags((f) => ({ ...f, badge3: true }));
+      logs.push('You won 900 coins and the Mirror Badge! Pebblebrook and Stormreach are open!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
+      setMoney((m) => m + 3100);
+      setFlags((f) => ({ ...f, badge2: true }));
+      logs.push('You won 3100 coins and the Emberfall Badge! Coral Bay is open!');
+    } else if (b.kind === 'gym') {
+      setMoney((m) => m + 1800);
       setBadge(true);
-      logs.push('You won 600 coins and the Sunpetal Badge!');
+      logs.push('You won 1800 coins and the Summit Badge! Crystalford is open!');
     }
   }
   function enemyLungeSoon() {
@@ -575,25 +575,25 @@ export function useBattleActions(ctx: Record<string, any>) {
     } else if (b.kind === 'legendary' && b.result === 'caught') {
       showNotice('Legendary caught! Its shrine has gone dormant.');
     } else if (b.kind === 'gym' && b.trainerId === 'gym4' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Sylva', text: 'You weathered every thorn! The Verdant Badge is yours - four badges down, halfway to legend.' });
+      setDialogue({ name: 'Gym Leader Sylva', text: 'You weathered every thorn! The Verdant Badge is yours - one badge down, seven to go. Mirrorport awaits east!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym5' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Nami', text: 'You slipped past the whole reef! The Coral Badge is yours - five badges down.' });
+      setDialogue({ name: 'Gym Leader Nami', text: 'You slipped past the whole reef! The Coral Badge is yours - seven badges down. One left: Bram in Dunehaven!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym6' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Bram', text: 'Unmoved, unburied! The Dune Badge is yours - six badges down.' });
+      setDialogue({ name: 'Gym Leader Bram', text: 'Unmoved, unburied! The Dune Badge is yours - all eight badges, champion of the whole valley! Every gate stands open.' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym7' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Vesper', text: 'You chose the one future where you win! The Crystal Badge is yours - seven badges down.' });
+      setDialogue({ name: 'Gym Leader Vesper', text: 'You chose the one future where you win! The Crystal Badge is yours - five badges down. The Cinder Hills burn south!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym8' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Volta', text: 'The storm breaks! The Storm Badge is yours - all eight badges, champion of the whole valley!' });
+      setDialogue({ name: 'Gym Leader Volta', text: 'The storm breaks! The Storm Badge is yours - three badges down. Frostpeak and the Summit climb north!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym3' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — three badges down. The lake reflects a real champion now.' });
+      setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — two badges down. Cross the bridge to Pebblebrook, then north to Stormreach!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — two badges down, champion. The basin bows to you!' });
+      setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — six badges down, champion. Coral Bay glitters west!' });
     } else if (b.kind === 'gym' && b.trainerId === 'arena' && b.result === 'won') {
       setDialogue({ name: '🏟️ Champion Arena', text: 'Another win! Your streak grows. Heal up, then challenge the next team from your party screen whenever you are ready.' });
     } else if (b.kind === 'gym' && b.trainerId && /^gym\dr$/.test(b.trainerId) && b.result === 'won') {
       setDialogue({ name: b.title, text: 'What a rematch! Come back any time, champion. We will be ready.' });
     } else if (b.kind === 'gym' && b.result === 'won') {
-      setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Sunpetal Badge is yours. Bramblevale is proud of you, champion!' });
+      setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Summit Badge is yours - four badges down, halfway to legend. Crystalford sparkles south!' });
     } else if (b.kind === 'trainer' && b.trainerId && b.result === 'won') {
       setDialogue({ name: b.title, text: TRAINERS[b.trainerId].winLine });
     } else if (b.result === 'caught') {

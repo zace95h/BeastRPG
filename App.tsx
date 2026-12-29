@@ -41,6 +41,8 @@ import batch6Sheet2Url from './batch6_sheet2_cutout.png';
 import batch6Sheet3Url from './batch6_sheet3_cutout.png';
 import batch6Sheet4Url from './batch6_sheet4_cutout.png';
 import batch7Sheet1Url from './batch7_sheet1_cutout.png';
+import finalSheet1Url from './final_sheet1_cutout.png';
+import finalSheet2Url from './final_sheet2_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -61,6 +63,7 @@ const SHEETS = [
   batch5Sheet1Url, batch5Sheet2Url, batch5Sheet3Url, batch5Sheet4Url, /* sheets 27-30: batch 5 */
   batch6Sheet1Url, batch6Sheet2Url, batch6Sheet3Url, batch6Sheet4Url, /* sheets 31-34: batch 6 */
   batch7Sheet1Url, /* sheet 35: batch 7, monster 100 */
+  finalSheet1Url, finalSheet2Url, /* sheets 36-37: final forms */
 ];
 const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 function preloadSprites(onReady?: () => void) {
@@ -312,6 +315,15 @@ const SPECIES: Record<string, Species> = {
   aurorawolf: { id: 'aurorawolf', name: 'Aurorawolf', type: 'Frost', type2: 'Spark', desc: 'Its aurora mane lights the whole summit; climbers follow it like a moving dawn.', hp: 76, atk: 94, def: 70, spd: 92, moves: ['icicle', 'voltbite'], body: '#eef6fb', accent: '#2eb8a8', belly: '#ffffff', feature: 'ears', sheet: 35, col: 1, row: 0, stage: 2, scale: 1.26 },
   voidkit: { id: 'voidkit', name: 'Voidkit', type: 'Shade', type2: 'Spark', desc: 'A galaxy kitten whose purr sounds like distant thunder over the Whisperwood.', hp: 50, atk: 64, def: 50, spd: 70, moves: ['shade', 'zap'], body: '#17102a', accent: '#7a3fd1', belly: '#4a2e7a', feature: 'ears', sheet: 35, col: 0, row: 1 },
   voidpanther: { id: 'voidpanther', name: 'Voidpanther', type: 'Shade', type2: 'Spark', desc: 'A nebula-maned panther; stars drift through its fur and never fall out.', hp: 78, atk: 96, def: 72, spd: 94, moves: ['umbral', 'voltbite'], body: '#0e0a1e', accent: '#7a3fd1', belly: '#33265e', feature: 'ears', sheet: 35, col: 1, row: 1, stage: 2, scale: 1.26 },
+  /* ---- final forms (stage 3): sheets 36-37 ---- */
+  thornsovereign: { id: 'thornsovereign', name: 'Thornsovereign', type: 'Leaf', type2: 'Stone', desc: 'The rose-crowned sovereign of the briars; every hedge in Bramblevale bows when it passes.', hp: 96, atk: 108, def: 102, spd: 78, moves: ['rosestorm', 'rockroll'], body: '#3d7a2e', accent: '#b83a2a', belly: '#f2e8cf', feature: 'spikes', sheet: 36, col: 0, row: 0, stage: 3, scale: 1.38 },
+  polarisfox: { id: 'polarisfox', name: 'Polarisfox', type: 'Frost', desc: 'Nine aurora tails and a star crown; sailors and summit climbers alike navigate by its light.', hp: 92, atk: 112, def: 84, spd: 112, moves: ['glaciallance', 'auroraveil'], body: '#eef6fb', accent: '#2eb8a8', belly: '#ffffff', feature: 'ears', sheet: 36, col: 1, row: 0, stage: 3, scale: 1.38 },
+  solpanther: { id: 'solpanther', name: 'Solpanther', type: 'Ember', type2: 'Shade', desc: 'A sun-maned panther; dawn breaks a little earlier wherever it sleeps.', hp: 98, atk: 118, def: 88, spd: 104, moves: ['solarinferno', 'umbral'], body: '#2e2626', accent: '#f2a61a', belly: '#8a6a5e', feature: 'ears', sheet: 36, col: 0, row: 1, stage: 3, scale: 1.38 },
+  abyssbasilisk: { id: 'abyssbasilisk', name: 'Abyssbasilisk', type: 'Shade', desc: 'Galaxies turn inside its frill; looking into its eyes is looking into deep space.', hp: 100, atk: 118, def: 94, spd: 86, moves: ['voidcollapse', 'galaxynova'], body: '#1a2a7a', accent: '#7a3fd1', belly: '#e8e2f7', feature: 'spikes', sheet: 36, col: 1, row: 1, stage: 3, scale: 1.38 },
+  tsukikitsune: { id: 'tsukikitsune', name: 'Tsukikitsune', type: 'Shade', desc: 'The moon fox of Whisperwood; a crescent hangs on each of its nine silver tails.', hp: 96, atk: 116, def: 88, spd: 112, moves: ['galaxynova', 'moonbeam'], body: '#e8ecf2', accent: '#c9a83d', belly: '#ffffff', feature: 'ears', sheet: 37, col: 0, row: 0, stage: 3, scale: 1.38 },
+  worldrootwyrm: { id: 'worldrootwyrm', name: 'Worldrootwyrm', type: 'Leaf', type2: 'Gale', desc: 'A flowering world-tree grows from its back; its roots are said to hold the whole forest together.', hp: 106, atk: 114, def: 98, spd: 92, moves: ['eldergrove', 'cyclone'], body: '#5e9a3a', accent: '#3d7a2e', belly: '#f2f9d8', feature: 'wings', sheet: 37, col: 1, row: 0, stage: 3, scale: 1.38 },
+  polariswolf: { id: 'polariswolf', name: 'Polariswolf', type: 'Frost', type2: 'Spark', desc: 'Aurora wings and the north star on its brow; lost climbers follow it down from the Summit.', hp: 100, atk: 116, def: 92, spd: 110, moves: ['auroraveil', 'tempestfang'], body: '#eef6fb', accent: '#3aa8c9', belly: '#ffffff', feature: 'wings', sheet: 37, col: 0, row: 1, stage: 3, scale: 1.38 },
+  nebulapanther: { id: 'nebulapanther', name: 'Nebulapanther', type: 'Shade', type2: 'Spark', desc: 'A galaxy mane swirls around it; new stars are born in its fur and drift away at night.', hp: 102, atk: 120, def: 94, spd: 112, moves: ['galaxynova', 'tempestfang'], body: '#17102a', accent: '#7a3fd1', belly: '#6a5a9a', feature: 'ears', sheet: 37, col: 1, row: 1, stage: 3, scale: 1.38 },
 };
 const SHRINE_LEGENDARIES = ['solmira', 'nyxalor', 'terrathos', 'aurorune', 'voltris', 'sakuriel', 'pyrovex', 'chronowl'];
 /* Evolution chains: starters evolve at Lv16 and Lv36; the other twelve
@@ -385,6 +397,14 @@ const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   emberbat: { to: 'pyrebat', level: 25 },
   aurorakit: { to: 'aurorawolf', level: 26 },
   voidkit: { to: 'voidpanther', level: 26 },
+  thornmane: { to: 'thornsovereign', level: 38 },
+  aurorafox: { to: 'polarisfox', level: 40 },
+  pyropanther: { to: 'solpanther', level: 40 },
+  voidbasilisk: { to: 'abyssbasilisk', level: 42 },
+  nightkitsune: { to: 'tsukikitsune', level: 42 },
+  verdantwyrm: { to: 'worldrootwyrm', level: 42 },
+  aurorawolf: { to: 'polariswolf', level: 42 },
+  voidpanther: { to: 'nebulapanther', level: 42 },
 };
 const stageOf = (s: Species) => s.stage ?? 1;
 const stageLabel = (s: Species) => (s.legendary ? 'Legendary' : `Stage ${stageOf(s)}${stageOf(s) >= 3 ? ' · Final form' : ''}`);

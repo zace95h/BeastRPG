@@ -966,7 +966,7 @@ function buildMap(): string[][] {
   rect(155, 7, 34, 26, 'n'); // Frostpeak Village
   rect(156, 16, 32, 3, '='); rect(171, 8, 3, 24, '='); rect(166, 14, 13, 9, '=');
   rect(156, 30, 8, 5, ','); rect(181, 7, 7, 4, ',');
-  roadTo(172, 20, 176, 30);
+  roadTo(172, 20, 172, 36);
   rect(119, 79, 34, 26, 's'); // Coral Bay Town
   rect(120, 88, 32, 3, '='); rect(135, 80, 3, 24, '='); rect(130, 86, 13, 9, '=');
   rect(120, 102, 8, 5, ','); rect(145, 79, 7, 4, ',');
@@ -4944,7 +4944,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome4`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome5`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

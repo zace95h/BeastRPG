@@ -688,8 +688,8 @@ export function Hud(ctx: Record<string, any>) {
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs font-black text-[#ffd54d]">
                   <Coins size={13} /> {money}
                   <button type="button" onClick={() => openStore('gems')}
-                    aria-label={`Vale Gems balance ${gems}. Open gem store`}
-                    title="Vale Gems — open gem store (G)"
+                    aria-label={`Beast Gems balance ${gems}. Open gem store`}
+                    title="Beast Gems — open gem store (G)"
                     className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-[#3fd9c9]/80 bg-[#0b3b4a]/80 px-2 py-0.5 text-[#8ff5e8] shadow-[0_0_8px_rgba(63,217,201,.45)] transition hover:brightness-150 active:scale-95">
                     💎 {gems.toLocaleString()} <Plus size={12} />
                   </button>
@@ -1187,15 +1187,15 @@ export function GemStore(ctx: Record<string, any>) {
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
               <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
-                role="dialog" aria-label="Vale Gem Store"
+                role="dialog" aria-label="Beast Gem Store"
                 style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 42%, #0d1b2e 100%)' }}>
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-24"
                   style={{ background: 'radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255,213,77,.35), transparent 70%)' }} aria-hidden="true" />
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
+                    <h2 className="font-display text-2xl font-extrabold leading-none">💎 Beast Gem Store</h2>
                     <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">SECURE CHECKOUT</span>
-                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Beast Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
                     <button type="button" aria-label="Close gem store" className="menu-btn shrink-0"
@@ -1274,7 +1274,7 @@ export function GemStore(ctx: Record<string, any>) {
                                   <p className="wrap-anywhere text-[12.5px] font-semibold leading-snug text-white/65">{pet.desc}</p>
                                 </div>
                                 <button type="button" disabled={owned} className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm disabled:opacity-50"
-                                  aria-label={owned ? `${pet.name} already owned` : `Buy ${pet.name} for ${pet.price} Vale Gems `}
+                                  aria-label={owned ? `${pet.name} already owned` : `Buy ${pet.name} for ${pet.price} Beast Gems `}
                                   onClick={() => requestSpend('pet', pet.id, pet.name, pet.price)}>
                                   {owned ? 'Owned' : `💎 ${pet.price.toLocaleString()}`}
                                 </button>
@@ -1314,7 +1314,7 @@ export function GemStore(ctx: Record<string, any>) {
                                     </button>
                                   ) : (
                                     <button type="button" className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm"
-                                      aria-label={`Buy ${c.name} for ${c.price} Vale Gems `}
+                                      aria-label={`Buy ${c.name} for ${c.price} Beast Gems `}
                                       onClick={() => requestSpend('cosmetic', c.id, c.name, c.price)}>
                                       💎 {c.price}
                                     </button>
@@ -1355,7 +1355,7 @@ export function GemStore(ctx: Record<string, any>) {
                             )}
                             <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                               disabled={maxed}
-                              aria-label={`Buy ${boost.name} for ${boost.price} Vale Gems `}
+                              aria-label={`Buy ${boost.name} for ${boost.price} Beast Gems `}
                               onClick={() => requestSpend('boost', boost.id, boost.name, boost.price)}>
                               {maxed ? 'Maxed out' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
                             </button>
@@ -1410,7 +1410,7 @@ export function GemStore(ctx: Record<string, any>) {
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
-                                  aria-label="Claim daily 50 Vale Gems from Monthly Vale Pass "
+                                  aria-label="Claim daily 50 Beast Gems from Monthly Vale Pass "
                                   onClick={claimMonthlyPass}>
                                   Claim 💎 50 today
                                 </button>
@@ -1462,7 +1462,7 @@ export function GemStore(ctx: Record<string, any>) {
             <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
               aria-label={`Confirm gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl" aria-hidden="true">💎</p>
-              <h2 className="font-display wrap-anywhere mt-1 text-xl font-extrabold">Spend {pendingSpend.price} Vale Gems?</h2>
+              <h2 className="font-display wrap-anywhere mt-1 text-xl font-extrabold">Spend {pendingSpend.price} Beast Gems?</h2>
               <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
                 {pendingSpend.name} · balance 💎 {gems.toLocaleString()} → 💎 {(gems - pendingSpend.price).toLocaleString()}.
                 
@@ -1481,9 +1481,9 @@ export function GemStore(ctx: Record<string, any>) {
         {insufficient && (
           <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setInsufficient(null)}>
             <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
-              aria-label="Not enough Vale Gems" onClick={(e) => e.stopPropagation()}>
+              aria-label="Not enough Beast Gems" onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl" aria-hidden="true">💎</p>
-              <h2 className="font-display mt-1 text-xl font-extrabold">Not enough Vale Gems</h2>
+              <h2 className="font-display mt-1 text-xl font-extrabold">Not enough Beast Gems</h2>
               <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
                 {insufficient.name} costs 💎 {insufficient.price} — you have 💎 {gems.toLocaleString()}.
                 Grab a gem bundle first.
@@ -2117,7 +2117,7 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
                     <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
-                    <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Vale Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
+                    <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Beast Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>
                 )}
 

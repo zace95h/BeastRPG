@@ -170,6 +170,9 @@ export default function App() {
   const viewActiveRef = useRef(false);
     const camYawRef = useRef(0);
   const camHeightRef = useRef(9.5);
+  const camZoomRef = useRef(1); /* pinch zoom: <1 close in, >1 pulled back */
+  const viewPointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchDistRef = useRef(0);
   const trainerCooldownRef = useRef(0);
   const clockMinRef = useRef(10 * 60 + 24);
   const clockAccRef = useRef(0);
@@ -445,7 +448,7 @@ export default function App() {
 
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
   use3DRenderer({
-    started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef,
+    started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef,
   });
 
   /* keyboard */
@@ -510,9 +513,38 @@ export default function App() {
   /* ---------- virtual joystick ---------- */
   const { start: joyStart, update: joyUpdate, end: joyEnd } = makeJoystickHandlers(joyBaseRef, joyActiveRef, joyRef, setKnob);
   /* drag anywhere on the right half of the screen to look around */
-  const viewStart = (e: React.PointerEvent) => { viewActiveRef.current = true; viewLastRef.current = { x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ } };
-  const viewUpdate = (e: React.PointerEvent) => { if (!viewActiveRef.current) return; viewRef.current.x += e.clientX - viewLastRef.current.x; viewRef.current.y += e.clientY - viewLastRef.current.y; viewLastRef.current = { x: e.clientX, y: e.clientY }; };
-  const viewEnd = () => { viewActiveRef.current = false; };
+  const viewStart = (e: React.PointerEvent) => {
+    viewPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (viewPointersRef.current.size === 2) {
+      const [a, b] = [...viewPointersRef.current.values()];
+      pinchDistRef.current = Math.hypot(a.x - b.x, a.y - b.y);
+      viewActiveRef.current = false; /* second finger: pinch takes over from drag */
+    } else { viewActiveRef.current = true; viewLastRef.current = { x: e.clientX, y: e.clientY }; }
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+  };
+  const viewUpdate = (e: React.PointerEvent) => {
+    if (viewPointersRef.current.has(e.pointerId)) viewPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (viewPointersRef.current.size === 2) {
+      const [a, b] = [...viewPointersRef.current.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDistRef.current > 0 && d > 0) {
+        camZoomRef.current = Math.max(0.5, Math.min(1.7, camZoomRef.current * (pinchDistRef.current / d)));
+      }
+      pinchDistRef.current = d;
+      return;
+    }
+    if (!viewActiveRef.current) return;
+    viewRef.current.x += e.clientX - viewLastRef.current.x; viewRef.current.y += e.clientY - viewLastRef.current.y;
+    viewLastRef.current = { x: e.clientX, y: e.clientY };
+  };
+  const viewEnd = (e?: React.PointerEvent) => {
+    if (e) viewPointersRef.current.delete(e.pointerId);
+    if (viewPointersRef.current.size < 2) pinchDistRef.current = 0;
+    if (viewPointersRef.current.size === 1) {
+      const [p] = [...viewPointersRef.current.values()];
+      viewLastRef.current = { x: p.x, y: p.y }; viewActiveRef.current = true;
+    } else if (viewPointersRef.current.size === 0) viewActiveRef.current = false;
+  };
   /* release the stick whenever movement gets disabled */
   useEffect(() => {
     if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
@@ -590,8 +622,12 @@ export default function App() {
             : w === 'Snow'
             ? 'radial-gradient(circle, rgba(255,255,255,.85) 1.5px, transparent 2.5px)'
             : 'linear-gradient(180deg, rgba(230,238,245,.38), rgba(230,238,245,.18))';
-          return <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
-            style={{ background: bg, backgroundSize: w === 'Snow' ? '90px 90px' : undefined, opacity: w === 'Storm' ? 0.9 : 0.65 }} />;
+          return (<>
+            <style>{`@keyframes rainFall{from{background-position:0 0}to{background-position:-34px 140px}}@keyframes snowFall{from{background-position:0 0}to{background-position:26px 180px}}@keyframes fogDrift{0%,100%{opacity:.5}50%{opacity:.85}}`}</style>
+            <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
+              style={{ background: bg, backgroundSize: w === 'Snow' ? '90px 90px' : w === 'Fog' ? undefined : '140px 140px', opacity: w === 'Storm' ? 0.9 : 0.65,
+                animation: w === 'Rain' ? 'rainFall .5s linear infinite' : w === 'Storm' ? 'rainFall .32s linear infinite' : w === 'Snow' ? 'snowFall 3.2s linear infinite' : 'fogDrift 7s ease-in-out infinite' }} />
+          </>);
         })()}
 
         {/* ---------- battle scene ---------- */}

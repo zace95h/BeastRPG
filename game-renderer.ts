@@ -38,7 +38,7 @@ function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: numb
 
 /* ---------- 3D world renderer hook (Three.js overlay; 2D loop still runs logic) ---------- */
 export function use3DRenderer(ctx: Record<string, any>) {
-  const { started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
+  const { started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
   useEffect(() => {
     if (!started) return;
     const glCanvas = glRef.current;
@@ -73,9 +73,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const sun = new THREE.DirectionalLight('#fff0c8', 2.15);
       sun.castShadow = true;
       sun.shadow.mapSize.set(4096, 4096);
-      sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
-      sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
-      sun.shadow.camera.far = 80; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+      sun.shadow.camera.left = -58; sun.shadow.camera.right = 58;
+      sun.shadow.camera.top = 58; sun.shadow.camera.bottom = -58;
+      sun.shadow.camera.far = 160; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
       scene.add(sun); scene.add(sun.target);
       const fill = new THREE.DirectionalLight('#bfe0ff', 0.45); fill.position.set(-12, 10, -8); scene.add(fill);
       const glowLight = new THREE.PointLight('#ffd9a0', 0, 9, 1.6); scene.add(glowLight);
@@ -109,6 +109,61 @@ export function use3DRenderer(ctx: Record<string, any>) {
             '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float wPhase = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 2.3;\n float wAmt = smoothstep(-0.4, 1.2, position.y) * ' + strength.toFixed(3) + ';\n float gust = 0.65 + 0.55 * sin(uTime * 0.45 + instanceMatrix[3][0] * 0.14 + instanceMatrix[3][2] * 0.09);\n transformed.x += (sin(uTime * 1.7 + wPhase) + 0.45 * sin(uTime * 3.9 + wPhase * 2.7)) * wAmt * gust;\n transformed.z += cos(uTime * 1.3 + wPhase * 1.3) * wAmt * 0.7 * gust;\n transformed.y -= abs(sin(uTime * 1.7 + wPhase)) * wAmt * 0.22 * gust;\n#endif');
         };
         return material;
+      };
+      /* leaf-cluster texture: thousands of individual leaves with shadowed
+         gaps, so canopies read as foliage instead of smooth balls */
+      const leafTex = makeTex((c, w, h) => {
+        c.fillStyle = '#cfd8c8'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 9000; i++) {
+          const gx = Math.random() * w, gy = Math.random() * h, r = 5 + Math.random() * 13, a = Math.random() * Math.PI;
+          const shade = Math.random();
+          c.fillStyle = shade > 0.72 ? 'rgba(255,255,240,.85)' : shade > 0.38 ? 'rgba(235,242,225,.8)' : 'rgba(70,90,60,.55)';
+          c.beginPath(); c.ellipse(gx, gy, r, r * 0.45, a, 0, 7); c.fill();
+          c.strokeStyle = 'rgba(60,80,50,.35)'; c.lineWidth = 1;
+          c.beginPath(); c.moveTo(gx - Math.cos(a) * r, gy - Math.sin(a) * r); c.lineTo(gx + Math.cos(a) * r, gy + Math.sin(a) * r); c.stroke();
+        }
+        for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(30,45,25,.35)'; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 22, 5 + Math.random() * 12, Math.random() * 3, 0, 7); c.fill(); }
+      });
+      leafTex.repeat.set(3, 3);
+      /* grass blade sprite: tapered blades fanning from a base, alpha cut */
+      const bladeTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d')!;
+        for (let i = 0; i < 46; i++) {
+          const bx = 28 + Math.random() * 200, lean = (Math.random() - 0.5) * 90, ht = 150 + Math.random() * 100, wd = 5 + Math.random() * 6;
+          const grad = c.createLinearGradient(0, 256, 0, 256 - ht);
+          grad.addColorStop(0, 'rgba(190,205,175,1)'); grad.addColorStop(1, 'rgba(255,255,245,1)');
+          c.fillStyle = grad; c.beginPath();
+          c.moveTo(bx - wd, 256); c.quadraticCurveTo(bx - wd * 0.4 + lean * 0.4, 256 - ht * 0.6, bx + lean, 256 - ht);
+          c.quadraticCurveTo(bx + wd * 0.4 + lean * 0.4, 256 - ht * 0.6, bx + wd, 256); c.closePath(); c.fill();
+        }
+        const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso; return tx;
+      })();
+      /* crossed alpha planes: grass volume from any camera angle */
+      const bladeCrossGeo = (wdt: number, hgt: number) => {
+        const pos: number[] = []; const uv: number[] = []; const idx: number[] = [];
+        for (let p = 0; p < 3; p++) {
+          const a = (p * Math.PI) / 3, dx = Math.cos(a) * wdt / 2, dz = Math.sin(a) * wdt / 2, base = p * 4;
+          pos.push(-dx, 0, -dz, dx, 0, dz, dx, hgt, dz, -dx, hgt, -dz);
+          uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+          idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals(); return g;
+      };
+      /* irregular silhouette: push canopy vertices in/out by direction hash */
+      const roughGeo = (geo: any, amt: number) => {
+        const p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          const len = Math.sqrt(x * x + y * y + z * z) || 1;
+          const hsh = Math.sin((x / len) * 12.9 + (y / len) * 78.2 + (z / len) * 37.7) * 43758.5;
+          const f = 1 + ((hsh - Math.floor(hsh)) - 0.5) * amt;
+          p.setXYZ(i, x * f, y * f, z * f);
+        }
+        geo.computeVertexNormals(); return geo;
       };
       const roofTex = makeTex((c, w, h) => {
         c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
@@ -218,9 +273,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
 
       /* trees: instanced trunks + canopies, biome coloured */
-      const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.15, 0.9, 9), new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.95, map: woodTex, bumpMap: woodTex, bumpScale: 0.096 }), trees.length);
-      const canopyIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.68, 3),
-        windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, map: grainTex }), 0.035), trees.length);
+      const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.19, 0.95, 12), new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.95, map: woodTex, bumpMap: woodTex, bumpScale: 0.096 }), trees.length);
+      const canopyIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.68, 3), 0.34),
+        windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.035), trees.length);
       trunkIM.castShadow = true; canopyIM.castShadow = true;
       trees.forEach(([x, y], i) => {
         const zone = zoneAt(x, y); const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
@@ -236,8 +291,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
         canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
       });
       scene.add(trunkIM); scene.add(canopyIM);
-      const canopyTopIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 3),
-        windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, map: grainTex }), 0.05), trees.length);
+      const canopyTopIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.42, 3), 0.4),
+        windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.05), trees.length);
       canopyTopIM.castShadow = true;
       trees.forEach(([x, y], i) => {
         const zone = zoneAt(x, y); const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
@@ -251,8 +306,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       scene.add(canopyTopIM);
       /* side canopy blobs so trees read as layered foliage, not one ball */
-      const canopySideIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.4, 3),
-        windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, map: grainTex }), 0.045), Math.max(1, trees.length * 3));
+      const canopySideIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.4, 3), 0.42),
+        windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.045), Math.max(1, trees.length * 3));
       canopySideIM.castShadow = true;
       trees.forEach(([x, y], i) => {
         const zone = zoneAt(x, y); const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
@@ -296,6 +351,20 @@ export function use3DRenderer(ctx: Record<string, any>) {
         }
       });
       scene.add(branchIM);
+      /* root flares gripping the ground at each trunk base */
+      const rootIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.42, 7),
+        new THREE.MeshStandardMaterial({ color: '#6b4423', roughness: 0.95, map: woodTex, bumpMap: woodTex, bumpScale: 0.09 }), Math.max(1, trees.length * 4));
+      trees.forEach(([x, y], i) => {
+        const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
+        for (let j = 0; j < 4; j++) {
+          const ang = (j * Math.PI) / 2 + pseudo3(x, y, 51) * 1.2;
+          dummy.position.set(x + 0.5 + Math.cos(ang) * 0.17 * sc, 0.1 * sc, y + 0.5 + Math.sin(ang) * 0.17 * sc);
+          dummy.rotation.set(Math.sin(ang) * 1.05, 0, -Math.cos(ang) * 1.05);
+          dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+          rootIM.setMatrixAt(i * 4 + j, dummy.matrix);
+        }
+      });
+      scene.add(rootIM);
       /* soft colour patches breaking up open fields */
       const patchIM = new THREE.InstancedMesh(new THREE.CircleGeometry(0.85, 18),
         new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.32, depthWrite: false }), Math.max(1, scatter.length));
@@ -331,10 +400,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       scene.add(rockIM);
 
-      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.6, 7), windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), 0.15), Math.max(1, grassTufts.length * 7));
+      const tuftIM = new THREE.InstancedMesh(bladeCrossGeo(0.85, 0.62), windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.15), Math.max(1, grassTufts.length * 7));
       grassTufts.forEach(([x, y], i) => {
         for (let j = 0; j < 7; j++) {
-          dummy.position.set(x + 0.14 + pseudo3(x, y, j + 1) * 0.72, 0.26, y + 0.22 + pseudo3(y, x, j + 1) * 0.56);
+          dummy.position.set(x + 0.14 + pseudo3(x, y, j + 1) * 0.72, 0.0, y + 0.22 + pseudo3(y, x, j + 1) * 0.56);
           dummy.rotation.set((pseudo3(x, y, j + 5) - 0.5) * 0.35, pseudo3(x, y, j) * 3, (pseudo3(y, x, j + 5) - 0.5) * 0.35);
           const sc = 0.75 + pseudo3(x, y, j + 2) * 0.65; dummy.scale.set(sc, sc * (0.9 + pseudo3(y, x, j) * 0.5), sc);
           dummy.updateMatrix(); tuftIM.setMatrixAt(i * 7 + j, dummy.matrix);
@@ -344,15 +413,15 @@ export function use3DRenderer(ctx: Record<string, any>) {
       scene.add(tuftIM);
       /* ground detail scatter: grass blades, pebbles, tiny blooms, mushrooms */
       {
-        const bladeIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.045, 0.34, 5),
-          windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), 0.12), Math.max(1, scatter.length * 11));
+        const bladeIM = new THREE.InstancedMesh(bladeCrossGeo(0.42, 0.34),
+          windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.12), Math.max(1, scatter.length * 11));
         const pebIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.07, 0),
           new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, map: grainTex }), Math.max(1, scatter.length));
         const bloomIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 7),
           new THREE.MeshStandardMaterial({ roughness: 0.65, emissive: '#ffffff', emissiveIntensity: 0.06 }), Math.max(1, scatter.length));
         scatter.forEach(([x, y], i) => {
           for (let j = 0; j < 11; j++) {
-            dummy.position.set(x + 0.08 + pseudo3(x, y, j + 51) * 0.84, 0.15, y + 0.15 + pseudo3(y, x, j + 51) * 0.7);
+            dummy.position.set(x + 0.08 + pseudo3(x, y, j + 51) * 0.84, 0.0, y + 0.15 + pseudo3(y, x, j + 51) * 0.7);
             dummy.rotation.set((pseudo3(x, y, j + 55) - 0.5) * 0.5, pseudo3(x, y, j + 59) * 3, (pseudo3(y, x, j + 55) - 0.5) * 0.5);
             const bs = 0.8 + pseudo3(x, y, j + 63) * 0.9; dummy.scale.set(bs, bs, bs); dummy.updateMatrix();
             bladeIM.setMatrixAt(i * 11 + j, dummy.matrix);
@@ -370,8 +439,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
         scene.add(bladeIM); scene.add(pebIM); scene.add(bloomIM);
         /* shrubs tucked beside a share of the trees */
         const shrubTrees = trees.filter(([x, y]) => pseudo3(x, y, 83) > 0.55);
-        const shrubIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 1),
-          windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, map: grainTex }), 0.03), Math.max(1, shrubTrees.length));
+        const shrubIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.34, 2), 0.45),
+          windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.12 }), 0.03), Math.max(1, shrubTrees.length));
         shrubIM.castShadow = true;
         shrubTrees.forEach(([x, y], i) => {
           dummy.position.set(x + 0.5 + (pseudo3(x, y, 89) - 0.5) * 1.1, 0.24, y + 0.5 + (pseudo3(y, x, 89) - 0.5) * 1.1);
@@ -1168,10 +1237,11 @@ export function use3DRenderer(ctx: Record<string, any>) {
         npcMeshes.forEach((m: any, i: number) => { swingPerson(m, now / 1100 + i * 1.7, 0.06); m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
         waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
         camYawRef.current -= viewRef.current.x * 0.005; /* inverted: drag right turns view left */
-        camHeightRef.current = Math.max(4, Math.min(16, camHeightRef.current - viewRef.current.y * 0.04)); /* drag up raises camera, drag down lowers it */
+        camHeightRef.current = Math.max(4, Math.min(16, camHeightRef.current + viewRef.current.y * 0.04)); /* inverted vertical: drag up lowers camera, drag down raises it */
         viewRef.current = { x: 0, y: 0 };
-        const yaw = camYawRef.current; const camH = camHeightRef.current;
-        const camDist = 17.5 - camH * 0.42;
+        const yaw = camYawRef.current; const zoom = camZoomRef ? camZoomRef.current : 1;
+        const camH = camHeightRef.current * (0.65 + zoom * 0.35);
+        const camDist = (17.5 - camHeightRef.current * 0.42) * zoom;
         const target = new THREE.Vector3(p.x + Math.sin(yaw) * camDist, camH, p.y + Math.cos(yaw) * camDist);
         camPos.lerp(target, Math.min(1, dt * 6));
         camera.position.copy(camPos);
@@ -1210,7 +1280,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
           leafDummy.updateMatrix(); leafIM.setMatrixAt(i, leafDummy.matrix);
         });
         leafIM.instanceMatrix.needsUpdate = true;
-        sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
+        const sx = Math.round(p.x * 2) / 2; const sy = Math.round(p.y * 2) / 2;
+        sun.position.set(sx + 14, 20, sy + 8); sun.target.position.set(sx, 0, sy);
         for (const { g, b } of buildingGroups) {
           const cx = b.x + b.w / 2; const cz = b.y + b.h / 2;
           const bx = cx - p.x; const bz = cz - p.y;

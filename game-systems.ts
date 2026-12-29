@@ -130,16 +130,16 @@ export type CheckoutOffer = {
   badge?: string; bonus?: string; gems?: number;
 };
 export const GEM_BUNDLES: CheckoutOffer[] = [
-  { id: 'gems80', label: '80 Vale Gems', price: '£0.99', emoji: '💎', gems: 80, desc: 'A small pouch of Vale Gems.' },
-  { id: 'gems450', label: '450 Vale Gems', price: '£4.99', emoji: '💎', gems: 450, badge: 'POPULAR', bonus: '+12% bonus gems', desc: 'Enough for a cosmetic and a boost.' },
-  { id: 'gems1200', label: '1,200 Vale Gems', price: '£9.99', emoji: '💎', gems: 1200, bonus: '+20% bonus gems', desc: 'A sparkling heap of Vale Gems.' },
-  { id: 'gems2800', label: '2,800 Vale Gems', price: '£19.99', emoji: '💎', gems: 2800, badge: 'BEST VALUE', bonus: '+40% bonus gems', desc: 'For serious collectors and stylists.' },
-  { id: 'gems7500', label: '7,500 Vale Gems', price: '£49.99', emoji: '👑', gems: 7500, bonus: '+50% bonus gems', desc: 'The royal vault. Every cosmetic in reach.' },
+  { id: 'gems80', label: '80 Beast Gems', price: '£0.99', emoji: '💎', gems: 80, desc: 'A small pouch of Beast Gems.' },
+  { id: 'gems450', label: '450 Beast Gems', price: '£4.99', emoji: '💎', gems: 450, badge: 'POPULAR', bonus: '+12% bonus gems', desc: 'Enough for a cosmetic and a boost.' },
+  { id: 'gems1200', label: '1,200 Beast Gems', price: '£9.99', emoji: '💎', gems: 1200, bonus: '+20% bonus gems', desc: 'A sparkling heap of Beast Gems.' },
+  { id: 'gems2800', label: '2,800 Beast Gems', price: '£19.99', emoji: '💎', gems: 2800, badge: 'BEST VALUE', bonus: '+40% bonus gems', desc: 'For serious collectors and stylists.' },
+  { id: 'gems7500', label: '7,500 Beast Gems', price: '£49.99', emoji: '👑', gems: 7500, bonus: '+50% bonus gems', desc: 'The royal vault. Every cosmetic in reach.' },
 ];
 export const SPECIAL_OFFERS: CheckoutOffer[] = [
-  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Vale Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
-  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Vale Gems every day for 30 days (1,500 total). Claim daily from this tab.' },
-  { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Vale Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
+  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Beast Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
+  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Beast Gems every day for 30 days (1,500 total). Claim daily from this tab.' },
+  { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Beast Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
 ];
 export type CosmeticSlot = 'character' | 'nameColor' | 'trail' | 'aura' | 'frame';
 export type CosmeticDef = { id: string; name: string; slot: CosmeticSlot; price: number; emoji: string; color: string; desc: string; body?: string; accent?: string };
@@ -169,7 +169,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'auraFrost', name: 'Frost Battle Aura', slot: 'aura', price: 400, emoji: '❄️', color: '#7ec8f7', desc: 'An icy aurora aura in battle.' },
   { id: 'auraGalaxy', name: 'Galaxy Battle Aura', slot: 'aura', price: 600, emoji: '🌌', color: '#b388eb', desc: 'A violet galaxy aura in battle.' },
   { id: 'frameGold', name: 'Gold Profile Frame', slot: 'frame', price: 250, emoji: '🏅', color: '#f5b921', desc: 'A gold ring around your HUD portrait.' },
-  { id: 'frameGem', name: 'Vale Gem Frame', slot: 'frame', price: 500, emoji: '💎', color: '#3fd9c9', desc: 'A teal gem ring + gem badge on your portrait.' },
+  { id: 'frameGem', name: 'Beast Gem Frame', slot: 'frame', price: 500, emoji: '💎', color: '#3fd9c9', desc: 'A teal gem ring + gem badge on your portrait.' },
   { id: 'frameCrown', name: 'Crown Badge Frame', slot: 'frame', price: 700, emoji: '👑', color: '#ffd54d', desc: 'Royal gold frame with a crown badge.' },
 ];
 export const cosmeticById = (id?: string) => COSMETICS.find((c) => c.id === id);
@@ -606,7 +606,7 @@ export function useGemStore(ctx: Record<string, any>) {
     setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
     setGems((g) => g + 50);
     recordPurchase('Monthly Pass daily gems', '+💎 50 ');
-    setStoreMsg('✓ Claimed 50 Vale Gems from your Monthly Vale Pass! ');
+    setStoreMsg('✓ Claimed 50 Beast Gems from your Monthly Vale Pass! ');
     scheduleSaveSoon();
   }
   function restorePurchases() {

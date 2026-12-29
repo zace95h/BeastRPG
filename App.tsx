@@ -32,6 +32,10 @@ import batch4Sheet1Url from './batch4_sheet1_cutout.png';
 import batch4Sheet2Url from './batch4_sheet2_cutout.png';
 import batch4Sheet3Url from './batch4_sheet3_cutout.png';
 import batch4Sheet4Url from './batch4_sheet4_cutout.png';
+import batch5Sheet1Url from './batch5_sheet1_cutout.png';
+import batch5Sheet2Url from './batch5_sheet2_cutout.png';
+import batch5Sheet3Url from './batch5_sheet3_cutout.png';
+import batch5Sheet4Url from './batch5_sheet4_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -49,6 +53,7 @@ const SHEETS = [
   batch2Sheet1Url, batch2Sheet2Url, batch2Sheet3Url, batch2Sheet4Url, /* sheets 15-18: batch 2 */
   batch3Sheet1Url, batch3Sheet2Url, batch3Sheet3Url, batch3Sheet4Url, /* sheets 19-22: batch 3 */
   batch4Sheet1Url, batch4Sheet2Url, batch4Sheet3Url, batch4Sheet4Url, /* sheets 23-26: batch 4 */
+  batch5Sheet1Url, batch5Sheet2Url, batch5Sheet3Url, batch5Sheet4Url, /* sheets 27-30: batch 5 */
 ];
 const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 function preloadSprites(onReady?: () => void) {
@@ -261,6 +266,23 @@ const SPECIES: Record<string, Species> = {
   cyclonewolf: { id: 'cyclonewolf', name: 'Cyclonewolf', type: 'Gale', desc: 'A noble wolf wreathed in its own wind; fallen leaves orbit it like a tiny planet ring.', hp: 72, atk: 90, def: 64, spd: 96, moves: ['cyclone', 'quickjab'], body: '#eef4f7', accent: '#5e94b8', belly: '#ffffff', feature: 'ears', sheet: 26, col: 1, row: 0, stage: 2, scale: 1.22 },
   umbralisk: { id: 'umbralisk', name: 'Umbralisk', type: 'Shade', desc: 'A small violet lizard whose markings glow brighter the darker the Whisperwood gets.', hp: 50, atk: 62, def: 52, spd: 56, moves: ['shade', 'tackle'], body: '#4a2e7a', accent: '#9a5ae8', belly: '#8a6ac9', feature: 'spikes', sheet: 26, col: 0, row: 1 },
   voidbasilisk: { id: 'voidbasilisk', name: 'Voidbasilisk', type: 'Shade', desc: 'Stars shine inside its frill; staring too long feels like falling upward.', hp: 76, atk: 92, def: 72, spd: 70, moves: ['umbral', 'moonbeam'], body: '#2e1a5e', accent: '#7a3fd1', belly: '#5e4396', feature: 'spikes', sheet: 26, col: 1, row: 1, stage: 2, scale: 1.24 },
+  /* ---- batch 5 of the 100: sheets 27-30 ---- */
+  kelpling: { id: 'kelpling', name: 'Kelpling', type: 'Splash', type2: 'Leaf', desc: 'A kelp-wrapped seahorse sprite that naps in Mirror Lake reeds like a hammock.', hp: 48, atk: 56, def: 50, spd: 58, moves: ['bubble', 'vine'], body: '#4ac9b8', accent: '#2e8b4a', belly: '#e2f7ee', feature: 'fins', sheet: 27, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.95, h: 1 } },
+  kelpleviathan: { id: 'kelpleviathan', name: 'Kelpleviathan', type: 'Splash', type2: 'Leaf', desc: 'Its kelp mane drifts like a forest underwater; small fish hold parades through it.', hp: 78, atk: 88, def: 74, spd: 72, moves: ['tide', 'fernlash'], body: '#2eb8a8', accent: '#1c7a3a', belly: '#eafaf2', feature: 'fins', sheet: 27, col: 1, row: 0, stage: 2, scale: 1.24 },
+  magmoth: { id: 'magmoth', name: 'Magmoth', type: 'Ember', type2: 'Gale', desc: 'A soot moth with lava-lit wings, drawn to Emberfall lanterns and warm pockets.', hp: 46, atk: 62, def: 44, spd: 68, moves: ['ember', 'gust'], body: '#3a3238', accent: '#f2792e', belly: '#6e5a52', feature: 'wings', sheet: 27, col: 0, row: 1, crop: { x: 0, y: 0, w: 0.84, h: 1 } },
+  volcanomoth: { id: 'volcanomoth', name: 'Volcanomoth', type: 'Ember', type2: 'Gale', desc: 'Tiny volcanoes erupt along its wings; the ash it sheds makes Cinder Hills soil rich.', hp: 70, atk: 92, def: 62, spd: 84, moves: ['magmabite', 'cyclone'], body: '#33262a', accent: '#f25a1a', belly: '#8a6a5e', feature: 'wings', sheet: 27, col: 1, row: 1, stage: 2, scale: 1.24 },
+  crystalbat: { id: 'crystalbat', name: 'Crystalbat', type: 'Frost', type2: 'Shade', desc: 'A pale bat with crystal wings that chime softly in Summit caves.', hp: 46, atk: 58, def: 48, spd: 70, moves: ['frost', 'shade'], body: '#a8d8f2', accent: '#5e94c4', belly: '#f2faff', feature: 'wings', sheet: 28, col: 0, row: 0, crop: { x: 0, y: 0, w: 0.99, h: 1 } },
+  prismabat: { id: 'prismabat', name: 'Prismabat', type: 'Frost', type2: 'Shade', desc: 'Sunlight through its prism wings paints rainbows on snow; summit guides follow them home.', hp: 68, atk: 88, def: 64, spd: 92, moves: ['icicle', 'umbral'], body: '#8ab8e8', accent: '#4a6ac9', belly: '#eef6ff', feature: 'wings', sheet: 28, col: 1, row: 0, stage: 2, scale: 1.22 },
+  voltpup: { id: 'voltpup', name: 'Voltpup', type: 'Spark', type2: 'Gale', desc: 'A golden puppy whose paws spark when it runs; Bramblevale children race it for fun.', hp: 48, atk: 60, def: 46, spd: 74, moves: ['zap', 'gust'], body: '#ffd83d', accent: '#d89a1a', belly: '#fff6cf', feature: 'ears', sheet: 28, col: 0, row: 1 },
+  stormhound: { id: 'stormhound', name: 'Stormhound', type: 'Spark', type2: 'Gale', desc: 'Storm clouds trail its mane; it herds thunderheads away from Pebblebrook roofs.', hp: 74, atk: 92, def: 66, spd: 94, moves: ['voltbite', 'cyclone'], body: '#5e7a9a', accent: '#2e445e', belly: '#e8f0f7', feature: 'ears', sheet: 28, col: 1, row: 1, stage: 2, scale: 1.24 },
+  boulderpup: { id: 'boulderpup', name: 'Boulderpup', type: 'Stone', desc: 'A rocky puppy that fetches boulders and drops them at your feet, very proud.', hp: 56, atk: 58, def: 62, spd: 42, moves: ['pebble', 'tackle'], body: '#9a948c', accent: '#5e5850', belly: '#eae6de', feature: 'ears', sheet: 29, col: 0, row: 0 },
+  mountainmastiff: { id: 'mountainmastiff', name: 'Mountainmastiff', type: 'Stone', desc: 'A gentle giant with a peak on its back; birds nest in its pine trees and it pretends not to notice.', hp: 90, atk: 86, def: 90, spd: 40, moves: ['basaltbash', 'rockroll'], body: '#8a847c', accent: '#4e4a44', belly: '#e8e2d8', feature: 'ears', sheet: 29, col: 1, row: 0, stage: 2, scale: 1.28 },
+  mistkit: { id: 'mistkit', name: 'Mistkit', type: 'Splash', type2: 'Shade', desc: 'A kitten half made of mist; it vanishes when startled and reappears on your shoulder.', hp: 46, atk: 58, def: 44, spd: 72, moves: ['bubble', 'shade'], body: '#c9d4dd', accent: '#7a8a99', belly: '#f4f8fb', feature: 'ears', sheet: 29, col: 0, row: 1 },
+  mistlynx: { id: 'mistlynx', name: 'Mistlynx', type: 'Splash', type2: 'Shade', desc: 'It walks Mirror Lake fog like solid ground and leaves pawprints of dew.', hp: 70, atk: 90, def: 62, spd: 96, moves: ['tide', 'umbral'], body: '#aebfcc', accent: '#5e7285', belly: '#eef4f8', feature: 'ears', sheet: 29, col: 1, row: 1, stage: 2, scale: 1.22 },
+  emberfin: { id: 'emberfin', name: 'Emberfin', type: 'Ember', type2: 'Splash', desc: 'A flame-finned koi that swims Emberfall hot springs and steams happily.', hp: 48, atk: 60, def: 46, spd: 64, moves: ['ember', 'bubble'], body: '#f2792e', accent: '#c94c1a', belly: '#ffe8d2', feature: 'fins', sheet: 30, col: 0, row: 0 },
+  phoenixkoi: { id: 'phoenixkoi', name: 'Phoenixkoi', type: 'Ember', type2: 'Splash', desc: 'Its phoenix wings trail fire over water; old fishers swear it brings luck and warm weather.', hp: 72, atk: 92, def: 64, spd: 88, moves: ['flamefang', 'tide'], body: '#f25a1a', accent: '#b83a0c', belly: '#fff0dd', feature: 'wings', sheet: 30, col: 1, row: 0, stage: 2, scale: 1.24 },
+  thornowl: { id: 'thornowl', name: 'Thornowl', type: 'Leaf', type2: 'Shade', desc: 'A thorn-tufted owlet that glares at Whisperwood squirrels like a tiny judge.', hp: 48, atk: 60, def: 50, spd: 58, moves: ['thorn', 'shade'], body: '#b8835a', accent: '#6b4a2e', belly: '#f2e2cc', feature: 'wings', sheet: 30, col: 0, row: 1 },
+  elderowl: { id: 'elderowl', name: 'Elderowl', type: 'Leaf', type2: 'Shade', desc: 'Branch antlers and leaf plumage; the Whisperwood asks its advice by rustling.', hp: 74, atk: 88, def: 72, spd: 74, moves: ['fernlash', 'umbral'], body: '#9a7a5a', accent: '#4e6b2e', belly: '#f7efdd', feature: 'wings', sheet: 30, col: 1, row: 1, stage: 2, scale: 1.24 },
 };
 const SHRINE_LEGENDARIES = ['solmira', 'nyxalor', 'terrathos', 'aurorune', 'voltris', 'sakuriel', 'pyrovex', 'chronowl'];
 /* Evolution chains: starters evolve at Lv16 and Lv36; the other twelve
@@ -316,6 +338,14 @@ const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   iciclemole: { to: 'permafrost', level: 24 },
   gustpup: { to: 'cyclonewolf', level: 23 },
   umbralisk: { to: 'voidbasilisk', level: 25 },
+  kelpling: { to: 'kelpleviathan', level: 24 },
+  magmoth: { to: 'volcanomoth', level: 24 },
+  crystalbat: { to: 'prismabat', level: 23 },
+  voltpup: { to: 'stormhound', level: 23 },
+  boulderpup: { to: 'mountainmastiff', level: 25 },
+  mistkit: { to: 'mistlynx', level: 23 },
+  emberfin: { to: 'phoenixkoi', level: 24 },
+  thornowl: { to: 'elderowl', level: 24 },
 };
 const stageOf = (s: Species) => s.stage ?? 1;
 const stageLabel = (s: Species) => (s.legendary ? 'Legendary' : `Stage ${stageOf(s)}${stageOf(s) >= 3 ? ' · Final form' : ''}`);
@@ -578,14 +608,14 @@ const ZONE_FLAG: Record<string, string> = {
   'Emberfall Basin': 'visited_basin',
 };
 const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
-  'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon', 'bramblekit', 'voltmole2', 'acornimp', 'gustfinch', 'pollenbee', 'voltmouse', 'gustpup'], min: 3, max: 5 },
-  'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen', 'bramblekit', 'gustrel2', 'voltmole2', 'acornimp', 'gustfinch', 'glowworm', 'pollenbee', 'mossdeer', 'petalfaun', 'gustpup'], min: 4, max: 7 },
-  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon', 'duskmoth2', 'bramblekit', 'acornimp', 'glowworm', 'shadepup', 'mossdeer', 'duskbat', 'thornmouse', 'umbralisk'], min: 6, max: 10 },
-  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'puddleimp', 'coralpup', 'dewdrop', 'pebbletoad', 'brinecrab', 'bubblefrog', 'sparkfin'], min: 8, max: 12 },
-  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'gustrel2', 'coralpup', 'dewdrop', 'pebbletoad', 'gustfinch', 'brinecrab', 'voltmouse', 'bubblefrog'], min: 10, max: 13 },
-  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'embermole', 'voltmole2', 'cinderpup', 'pebbletoad', 'embernewt', 'dunepup', 'cindercat'], min: 12, max: 16 },
-  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk'], min: 15, max: 19 },
-  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk'], min: 18, max: 23 },
+  'Bramblevale Town': { pool: ['petalume', 'caphopper', 'nimbwool', 'sproutodon', 'bramblekit', 'voltmole2', 'acornimp', 'gustfinch', 'pollenbee', 'voltmouse', 'gustpup', 'voltpup'], min: 3, max: 5 },
+  'Sunpetal Route': { pool: ['nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen', 'bramblekit', 'gustrel2', 'voltmole2', 'acornimp', 'gustfinch', 'glowworm', 'pollenbee', 'mossdeer', 'petalfaun', 'gustpup', 'voltpup'], min: 4, max: 7 },
+  'Whisperwood Forest': { pool: ['caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon', 'duskmoth2', 'bramblekit', 'acornimp', 'glowworm', 'shadepup', 'mossdeer', 'duskbat', 'thornmouse', 'umbralisk', 'thornowl'], min: 6, max: 10 },
+  'Mirror Lake': { pool: ['caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'puddleimp', 'coralpup', 'dewdrop', 'pebbletoad', 'brinecrab', 'bubblefrog', 'sparkfin', 'kelpling', 'mistkit'], min: 8, max: 12 },
+  'Pebblebrook Village': { pool: ['nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'gustrel2', 'coralpup', 'dewdrop', 'pebbletoad', 'gustfinch', 'brinecrab', 'voltmouse', 'bubblefrog', 'kelpling', 'mistkit'], min: 10, max: 13 },
+  'Cinder Hills': { pool: ['magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'embermole', 'voltmole2', 'cinderpup', 'pebbletoad', 'embernewt', 'dunepup', 'cindercat', 'magmoth', 'boulderpup'], min: 12, max: 16 },
+  'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk', 'crystalbat', 'boulderpup'], min: 15, max: 19 },
+  'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk', 'magmoth', 'emberfin'], min: 18, max: 23 },
 };
 /* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
    One weighted roll per grass encounter, partitioned by stage so the

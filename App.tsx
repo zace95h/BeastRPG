@@ -5780,7 +5780,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · cam1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · cam2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6804,7 +6804,7 @@ export default function App() {
                 ref={viewBaseRef}
                 role="application"
                 aria-label="View joystick. Drag to look around. Double tap to reset view."
-                className="absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-[#ffd54d]/60 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                className="absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={viewStart}
                 onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
                 onPointerUp={viewEnd}
@@ -6812,8 +6812,8 @@ export default function App() {
                 onDoubleClick={() => { camYawRef.current = 0; camHeightRef.current = 9.5; }}
                 onContextMenu={(e) => e.preventDefault()}
               >
-                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-[#ffd54d]/70 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)] grid place-items-center text-lg"
-                  style={{ transform: `translate(calc(-50% + ${viewKnob.x}px), calc(-50% + ${viewKnob.y}px))` }}>👁️</div>
+                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
+                  style={{ transform: `translate(calc(-50% + ${viewKnob.x}px), calc(-50% + ${viewKnob.y}px))` }} />
               </div>
             )}
 

@@ -642,7 +642,7 @@ const BUILDINGS: Building[] = [
   { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
   { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
-  { x: 56, y: 56, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff2f6', kind: 'house' },
+  { x: 56, y: 56, w: 5, h: 5, label: 'GYM 3', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gym3' },
   { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
@@ -1199,6 +1199,7 @@ const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLi
 };
 const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
 const GYM2_TEAM: [string, number][] = [['erupticlaw', 24], ['solmane', 26], ['infernovix', 28]];
+const GYM3_TEAM: [string, number][] = [['lagoonaga', 30], ['tsunamihound', 32], ['aegislume', 34]];
 
 type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;
@@ -2750,6 +2751,10 @@ export default function App() {
     startBattle('gym', GYM2_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Pyra',
       `Pyra: "The basin forged my team in fire. Show me yours can take the heat!" She sent out ${SPECIES[GYM2_TEAM[0][0]].name}!`, 'gym2');
   }
+  function startGym3() {
+    startBattle('gym', GYM3_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marina',
+      `Marina: "The lake decides who passes. Ride the tide, or get swept away!" She sent out ${SPECIES[GYM3_TEAM[0][0]].name}!`, 'gym3');
+  }
   function startGym() {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
@@ -2776,7 +2781,11 @@ export default function App() {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} coins!`);
     }
-    if (b.kind === 'gym' && b.trainerId === 'gym2') {
+    if (b.kind === 'gym' && b.trainerId === 'gym3') {
+      setMoney((m) => m + 1800);
+      setFlags((f) => ({ ...f, badge3: true }));
+      logs.push('You won 1800 coins and the Mirror Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
       setMoney((m) => m + 1200);
       setFlags((f) => ({ ...f, badge2: true }));
       logs.push('You won 1200 coins and the Emberfall Badge!');
@@ -3101,6 +3110,8 @@ export default function App() {
       setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });
     } else if (b.kind === 'legendary' && b.result === 'caught') {
       showNotice('Legendary caught! Its shrine has gone dormant.');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym3' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — three badges down. The lake reflects a real champion now.' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
       setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — two badges down, champion. The basin bows to you!' });
     } else if (b.kind === 'gym' && b.result === 'won') {
@@ -3140,6 +3151,13 @@ export default function App() {
         name: 'Emberfall Gym',
         text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
         actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
+      });
+    } else if (kind === 'gym3') {
+      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to watch the tide, champion? That Mirror Badge suits you.' });
+      else setDialogue({
+        name: 'Mirrorport Gym',
+        text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 30–34) here in Mirrorport. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Ready to challenge her?',
+        actionId: 'gym3', actionLabel: 'Challenge Gym Leader Marina',
       });
     } else if (kind === 'house') {
       setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
@@ -3212,7 +3230,7 @@ export default function App() {
       const d = doorFront(b);
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' || b.kind === 'gym3' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
         run: () => triggerDoor(b.kind),
       });
     }
@@ -3254,6 +3272,7 @@ export default function App() {
     if (!dialogue?.actionId) return;
     if (dialogue.actionId === 'gym') startGym();
     else if (dialogue.actionId === 'gym2') startGym2();
+    else if (dialogue.actionId === 'gym3') startGym3();
     else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
     else if (dialogue.actionId.startsWith('trainer:')) {
       const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
@@ -4377,6 +4396,7 @@ export default function App() {
             : b.kind === 'lab' ? [3, 0, 0]
             : b.kind === 'gym' ? [3, 0, 1]
             : b.kind === 'gym2' ? [3, 1, 0]
+            : b.kind === 'gym3' ? [2, 0, 1]
             : b.kind === 'shop' ? (zone === 'Mirrorport' || zone === 'Coral Bay Town' ? [2, 0, 1] : [0, 1, 0])
             : zone === 'Frostpeak Village' ? [1, 0, 0]
             : zone === 'Crystalford' ? [1, 1, 0]
@@ -5491,6 +5511,7 @@ export default function App() {
     { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
     { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
     { label: 'Win the Emberfall Badge', progress: flags.badge2 ? 'Two badges!' : 'Emberfall Basin, far southeast · Pyra Lv24-28', done: !!flags.badge2 },
+    { label: 'Win the Mirror Badge', progress: flags.badge3 ? 'Three badges!' : 'Mirrorport, west shore of Mirror Lake · Marina Lv30-34', done: !!flags.badge3 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -5533,6 +5554,7 @@ export default function App() {
     { id: 'badge', name: 'Sunpetal Champion', desc: 'Win the Sunpetal Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
     { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
     { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
+    { id: 'badge3', name: 'Mirrorport Champion', desc: 'Win the Mirror Badge', icon: '🌊', current: flags.badge3 ? 1 : 0, target: 1, coins: 0, gems: 55 },
     { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
     { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
     { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
@@ -5577,7 +5599,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d9`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · gym3`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

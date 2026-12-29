@@ -3773,14 +3773,20 @@ export default function App() {
         const legs: any[] = [];
         for (const lx of [-0.13, 0.13]) {
           const hip = new THREE.Group(); hip.position.set(lx, 0.48, 0); g.add(hip);
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.42, 10), mat(pants, 0.85));
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.3, 4, 12), mat(pants, 0.85));
           leg.position.y = -0.21; leg.castShadow = true; hip.add(leg);
           const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10), mat('#ffffff', 0.8));
           cuff.position.y = -0.4; hip.add(cuff);
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.3), mat(variant === 0 ? '#e4572e' : '#3a3238', 0.6));
-          shoe.position.set(0, -0.45, 0.05); shoe.castShadow = true; hip.add(shoe);
-          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.32), mat('#ffffff', 0.7));
-          sole.position.set(0, -0.49, 0.05); hip.add(sole);
+          const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.16, 4, 12), mat(variant === 0 ? '#e4572e' : '#3a3238', 0.55));
+          shoe.position.set(0, -0.44, 0.05); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1, 1, 0.78); shoe.castShadow = true; hip.add(shoe);
+          const sole = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.17, 4, 12), mat('#ffffff', 0.7));
+          sole.position.set(0, -0.49, 0.05); sole.rotation.x = Math.PI / 2; sole.scale.set(1.02, 1, 0.42); hip.add(sole);
+          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), mat('#ffffff', 0.6));
+          toe.position.set(0, -0.45, 0.17); toe.scale.set(1, 0.75, 0.8); hip.add(toe);
+          for (const lz of [0.02, 0.09]) {
+            const lace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.018, 0.03), mat('#ffffff', 0.7));
+            lace.position.set(0, -0.375, lz); lace.rotation.x = -0.35; hip.add(lace);
+          }
           legs.push(hip);
         }
         /* torso: jacket with collar, zip, belt and chest stripe */
@@ -3791,22 +3797,49 @@ export default function App() {
         add(new THREE.BoxGeometry(0.13, 0.05, 0.03), '#ffffff', -0.13, 0.92, 0.225, 0.6);
         const collar = add(new THREE.TorusGeometry(0.15, 0.055, 8, 16), cap, 0, 1.08, 0);
         collar.rotation.x = Math.PI / 2;
+        for (const sx of [-0.26, 0.26]) add(new THREE.SphereGeometry(0.13, 14, 12), body, sx, 1.0, 0).scale.set(1, 0.85, 0.9);
+        add(new THREE.TorusGeometry(0.295, 0.035, 8, 20), cap, 0, 0.56, 0).rotation.x = Math.PI / 2;
+        for (const px of [-0.16, 0.16]) {
+          add(new THREE.BoxGeometry(0.13, 0.11, 0.035), cap, px, 0.66, 0.215, 0.8).rotation.x = -0.12;
+          add(new THREE.BoxGeometry(0.13, 0.035, 0.04), '#ffffff', px, 0.725, 0.22, 0.7).rotation.x = -0.12;
+        }
+        add(new THREE.BoxGeometry(0.045, 0.09, 0.03), '#ffd54d', 0, 0.98, 0.25, 0.4);
+        if (variant % 3 === 2) { const scarf = add(new THREE.TorusGeometry(0.17, 0.07, 10, 20), '#e8b13d', 0, 1.1, 0, 0.95); scarf.rotation.x = Math.PI / 2; scarf.scale.z = 0.9;
+          add(new THREE.BoxGeometry(0.13, 0.3, 0.045), '#e8b13d', 0.14, 0.92, 0.24, 0.95).rotation.z = 0.12; }
         /* arms: sleeve, cuff, hand; pivoted at shoulder */
         const arms: any[] = [];
         for (const ax of [-0.31, 0.31]) {
           const sh = new THREE.Group(); sh.position.set(ax, 0.98, 0); sh.rotation.z = ax < 0 ? 0.14 : -0.14; g.add(sh);
-          const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 4, 10), mat(body, 0.75));
-          sleeve.position.y = -0.2; sleeve.castShadow = true; sh.add(sleeve);
-          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.105, 0.08, 10), mat('#ffffff', 0.8));
-          cuff.position.y = -0.4; sh.add(cuff);
-          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), mat(skin, 0.7));
-          hand.position.y = -0.5; hand.castShadow = true; sh.add(hand);
+          const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 4, 12), mat(body, 0.75));
+          sleeve.position.y = -0.16; sleeve.castShadow = true; sh.add(sleeve);
+          const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12), mat(cap, 0.75));
+          stripe.position.y = -0.26; sh.add(stripe);
+          const elbow = new THREE.Group(); elbow.position.y = -0.32; sh.add(elbow);
+          const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.14, 4, 12), mat(body, 0.75));
+          fore.position.y = -0.09; fore.castShadow = true; elbow.add(fore);
+          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.098, 0.08, 12), mat('#ffffff', 0.8));
+          cuff.position.y = -0.19; elbow.add(cuff);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), mat(skin, 0.7));
+          hand.position.y = -0.29; hand.scale.set(0.9, 1.1, 0.95); hand.castShadow = true; elbow.add(hand);
+          const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), mat(skin, 0.7));
+          thumb.position.set(ax < 0 ? 0.07 : -0.07, -0.27, 0.04); elbow.add(thumb);
+          sh.userData.elbow = elbow;
           arms.push(sh);
         }
         /* backpack with flap, pocket and straps */
-        add(new THREE.BoxGeometry(0.44, 0.54, 0.24), cap, 0, 0.8, -0.32, 0.85);
-        add(new THREE.BoxGeometry(0.46, 0.18, 0.26), body, 0, 1.02, -0.32, 0.85);
-        add(new THREE.BoxGeometry(0.3, 0.24, 0.05), '#ffffff', 0, 0.72, -0.455, 0.8);
+        const pack = new THREE.Group(); pack.position.set(0, 0.8, -0.32); g.add(pack); g.userData.pack = pack;
+        const packAdd = (geo: any, color: string, x: number, y: number, z: number, rough = 0.85) => {
+          const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; pack.add(m); return m;
+        };
+        packAdd(new THREE.SphereGeometry(0.3, 18, 14), cap, 0, 0, 0).scale.set(0.78, 0.95, 0.46);
+        packAdd(new THREE.SphereGeometry(0.3, 18, 12), body, 0, 0.2, -0.01).scale.set(0.8, 0.42, 0.48);
+        packAdd(new THREE.SphereGeometry(0.2, 16, 12), '#ffffff', 0, -0.1, -0.12, 0.8).scale.set(0.85, 0.75, 0.35);
+        packAdd(new THREE.BoxGeometry(0.05, 0.16, 0.03), '#ffd54d', 0, 0.08, -0.16, 0.5);
+        const roll = packAdd(new THREE.CapsuleGeometry(0.09, 0.3, 4, 12), '#2e8b7a', 0, 0.36, 0, 0.9);
+        roll.rotation.z = Math.PI / 2;
+        for (const rx of [-0.14, 0.14]) packAdd(new THREE.TorusGeometry(0.092, 0.018, 6, 14), '#5c3a26', rx, 0.36, 0, 0.85).rotation.y = Math.PI / 2;
+        packAdd(new THREE.CapsuleGeometry(0.055, 0.12, 4, 10), '#4db2e8', 0.26, -0.08, -0.02, 0.4);
+        packAdd(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), '#ffffff', 0.26, 0.05, -0.02, 0.5);
         for (const sx of [-0.17, 0.17]) add(new THREE.BoxGeometry(0.07, 0.44, 0.03), cap, sx, 0.84, 0.23, 0.85);
         /* head: ears, face, hair */
         add(new THREE.CylinderGeometry(0.09, 0.1, 0.12, 10), skin, 0, 1.12, 0, 0.7);
@@ -3815,7 +3848,8 @@ export default function App() {
         for (const ex of [-0.26, 0.26]) add(new THREE.SphereGeometry(0.07, 10, 8), skin, ex, 1.38, 0, 0.7).scale.set(0.5, 1, 0.8);
         for (const ex of [-0.105, 0.105]) {
           add(new THREE.SphereGeometry(0.052, 10, 8), '#ffffff', ex, 1.42, 0.245, 0.35).scale.set(0.85, 1.15, 0.5);
-          add(new THREE.SphereGeometry(0.03, 10, 8), '#26221f', ex, 1.42, 0.27, 0.3).scale.set(0.85, 1.2, 0.5);
+          add(new THREE.SphereGeometry(0.032, 10, 8), ['#3a2a1e', '#2e5a8a', '#2e7a4a', '#5c3a6a'][variant % 4], ex, 1.42, 0.27, 0.3).scale.set(0.85, 1.2, 0.5);
+          add(new THREE.SphereGeometry(0.017, 8, 8), '#16121a', ex, 1.42, 0.288, 0.25).scale.set(0.85, 1.2, 0.5);
           add(new THREE.SphereGeometry(0.011, 6, 6), '#ffffff', ex + 0.012, 1.45, 0.29, 0.2);
           if (girl) { const lash = add(new THREE.BoxGeometry(0.07, 0.016, 0.015), '#26221f', ex * 1.18, 1.475, 0.265, 0.6); lash.rotation.z = ex < 0 ? -0.5 : 0.5; }
           const brow = add(new THREE.BoxGeometry(0.09, 0.022, 0.02), hair, ex, 1.52, 0.26, 0.8);
@@ -3825,11 +3859,30 @@ export default function App() {
         add(new THREE.SphereGeometry(0.032, 8, 8), skin, 0, 1.36, 0.275, 0.7);
         const mouth = add(new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI), '#9a4a3a', 0, 1.3, 0.255, 0.6);
         mouth.rotation.z = Math.PI;
+        add(new THREE.SphereGeometry(0.032, 10, 8), '#e88a7a', 0, 1.262, 0.245, 0.7).scale.set(1.3, 0.45, 0.5);
+        if (variant % 3 === 1) for (const fx of [-0.16, -0.11, 0.11, 0.16])
+          add(new THREE.SphereGeometry(0.011, 6, 6), '#b5764a', fx, 1.345, 0.245, 0.8).scale.z = 0.4;
+        if (variant % 7 === 3 && !girl) {
+          add(new THREE.SphereGeometry(0.21, 16, 12), hair, 0, 1.22, 0.1, 0.95).scale.set(1, 0.95, 0.85);
+          add(new THREE.SphereGeometry(0.13, 14, 10), skin, 0, 1.32, 0.17, 0.7).scale.set(1.05, 0.8, 0.8);
+        }
+        /* fringe scallops peeking under the hat */
+        for (const fx of [-0.16, -0.08, 0, 0.08, 0.16])
+          add(new THREE.SphereGeometry(0.062, 10, 8), hair, fx, 1.545 - Math.abs(fx) * 0.25, 0.225, 0.9).scale.set(1, 0.8, 0.6);
         /* hair at sides and back, under the cap */
         add(new THREE.SphereGeometry(0.285, 16, 12, Math.PI, Math.PI, Math.PI * 0.4, Math.PI * 0.42), hair, 0, 1.4, -0.015, 0.9);
         if (variant % 4 === 3) add(new THREE.SphereGeometry(0.13, 12, 10), hair, 0, 1.62, -0.24, 0.9);
         /* cap: dome, button, curved brim, front badge */
-        if (variant % 5 !== 4) {
+        if (variant % 5 === 1 && !girl) {
+          add(new THREE.SphereGeometry(0.3, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), cap, 0, 1.44, 0, 0.95).scale.set(0.97, 0.9, 0.99);
+          add(new THREE.CylinderGeometry(0.29, 0.3, 0.11, 18), body, 0, 1.5, 0, 0.95).scale.z = 0.96;
+          add(new THREE.SphereGeometry(0.085, 12, 10), '#ffffff', 0, 1.73, 0, 0.95);
+        } else if (variant % 5 === 2 && !girl) {
+          add(new THREE.SphereGeometry(0.295, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 1.42, -0.01, 0.9);
+          const band = add(new THREE.TorusGeometry(0.275, 0.045, 8, 22), cap, 0, 1.52, 0, 0.85);
+          band.rotation.x = Math.PI / 2 - 0.18; band.scale.set(0.96, 1, 1);
+          add(new THREE.SphereGeometry(0.045, 10, 8), '#ffd54d', 0.24, 1.56, 0.12, 0.5);
+        } else if (variant % 5 !== 4) {
           const dome = add(new THREE.SphereGeometry(0.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap, 0, 1.46, 0, 0.65);
           dome.scale.set(0.96, 0.82, 0.98);
           add(new THREE.SphereGeometry(0.05, 10, 8), '#ffffff', 0, 1.7, 0, 0.6);
@@ -3848,7 +3901,19 @@ export default function App() {
           const pony = add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 10), hair, 0, 1.28, -0.34, 0.9);
           pony.rotation.x = 0.28;
           for (const bx of [-0.09, 0.09]) add(new THREE.SphereGeometry(0.075, 10, 8), '#ffd54d', bx, 1.58, -0.26, 0.6).scale.set(1.25, 0.7, 0.6);
+          for (const lx of [-0.27, 0.27]) {
+            const lock = add(new THREE.CapsuleGeometry(0.075, 0.34, 4, 10), hair, lx, 1.12, 0.1, 0.9);
+            lock.rotation.z = lx < 0 ? 0.1 : -0.1;
+            add(new THREE.SphereGeometry(0.045, 10, 8), '#ffd54d', lx, 1.42, 0.14, 0.5);
+          }
+          g.userData.pony = pony;
           add(new THREE.CylinderGeometry(0.27, 0.44, 0.36, 16, 1, true), cap, 0, 0.56, 0, 0.8).scale.z = 0.85;
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            add(new THREE.SphereGeometry(0.055, 10, 8), '#ffffff', Math.sin(a) * 0.43, 0.385, Math.cos(a) * 0.365, 0.75).scale.y = 0.7;
+            const pleat = add(new THREE.BoxGeometry(0.03, 0.3, 0.02), '#a8436a', Math.sin(a) * 0.36, 0.56, Math.cos(a) * 0.305, 0.85);
+            pleat.rotation.y = a; pleat.rotation.x = Math.cos(a) * 0.35; pleat.rotation.z = -Math.sin(a) * 0.35;
+          }
           add(new THREE.TorusGeometry(0.28, 0.035, 8, 20), '#ffffff', 0, 0.72, 0, 0.7).rotation.x = Math.PI / 2;
         }
         g.userData.arms = arms; g.userData.legs = legs;
@@ -3856,8 +3921,15 @@ export default function App() {
       };
       const swingPerson = (g: any, phase: number, amount: number) => {
         const a = Math.sin(phase) * amount;
-        if (g.userData.arms) { g.userData.arms[0].rotation.x = a; g.userData.arms[1].rotation.x = -a; }
+        if (g.userData.arms) {
+          g.userData.arms[0].rotation.x = a; g.userData.arms[1].rotation.x = -a;
+          const bend = -0.25 - Math.abs(amount) * 0.55;
+          if (g.userData.arms[0].userData.elbow) g.userData.arms[0].userData.elbow.rotation.x = bend + Math.max(0, a) * 0.5;
+          if (g.userData.arms[1].userData.elbow) g.userData.arms[1].userData.elbow.rotation.x = bend + Math.max(0, -a) * 0.5;
+        }
         if (g.userData.legs) { g.userData.legs[0].rotation.x = -a * 0.9; g.userData.legs[1].rotation.x = a * 0.9; }
+        if (g.userData.pack) { g.userData.pack.rotation.z = Math.sin(phase) * amount * 0.14; g.userData.pack.position.y = 0.8 + Math.abs(Math.cos(phase)) * Math.abs(amount) * 0.045; }
+        if (g.userData.pony) g.userData.pony.rotation.z = Math.sin(phase - 0.7) * amount * 0.35;
       };
       let shownGirl = avatarRef.current.girl;
       let player = makePerson('#e4572e', shownGirl ? '#c9577b' : '#1668b8', 0, shownGirl);
@@ -3873,10 +3945,16 @@ export default function App() {
         const legs: any[] = [];
         for (const [lx, lz] of [[-spread, fz], [spread, fz], [-spread, bz], [spread, bz]]) {
           const hip = new THREE.Group(); hip.position.set(lx, 0.3, lz); comp.add(hip);
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.3, 10), mat(color, 0.8));
-          leg.position.y = -0.15; leg.castShadow = true; hip.add(leg);
-          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat(paw, 0.8));
+          const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), mat(color, 0.8));
+          thigh.position.y = -0.04; thigh.scale.set(0.9, 1.1, 1); thigh.castShadow = true; hip.add(thigh);
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.16, 4, 12), mat(color, 0.8));
+          leg.position.y = -0.17; leg.castShadow = true; hip.add(leg);
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), mat(paw, 0.8));
           foot.position.set(0, -0.3, 0.03); foot.scale.set(1, 0.65, 1.25); hip.add(foot);
+          for (const tx of [-0.05, 0, 0.05]) {
+            const toe = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat(paw, 0.75));
+            toe.position.set(tx, -0.315, 0.13); toe.scale.set(1, 0.7, 1.2); hip.add(toe);
+          }
           legs.push(hip);
         }
         comp.userData.legs = legs;
@@ -3888,6 +3966,8 @@ export default function App() {
           pAdd(new THREE.SphereGeometry(0.02, 10, 8), '#26221f', ex, y, z + 0.05, 0.2).scale.set(0.85, 1.2, 0.5);
           pAdd(new THREE.SphereGeometry(0.012, 6, 6), '#ffffff', ex + 0.014, y + 0.035, z + 0.065, 0.15);
           pAdd(new THREE.SphereGeometry(0.04, 8, 8), '#f2a08c', ex * 1.8, y - 0.12, z - 0.045, 0.8).scale.set(1, 0.65, 0.4);
+          const lid = pAdd(new THREE.TorusGeometry(0.052, 0.011, 6, 14, Math.PI), '#2e2a26', ex, y + 0.012, z + 0.038, 0.6);
+          lid.scale.set(0.9, 1.15, 1);
         }
       };
       if (petId === 'sproutodon') {
@@ -3901,10 +3981,23 @@ export default function App() {
         const sm = pAdd(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), '#2f5a2e', 0, 0.64, 0.7, 0.6);
         sm.rotation.z = Math.PI;
         pEyes(0.86, 0.55, 0.12, '#2e4a1e');
+        for (const [sx, sy, sz, sr] of [[-0.3, 0.55, -0.15, 0.09], [0.3, 0.5, -0.28, 0.075], [-0.28, 0.38, 0.12, 0.065], [0.31, 0.62, 0.02, 0.06]] as any)
+          pAdd(new THREE.SphereGeometry(sr, 12, 10), '#4c9440', sx, sy, sz, 0.8).scale.set(0.45, 1, 1);
+        for (const by of [0.3, 0.42]) {
+          const band = pAdd(new THREE.TorusGeometry(0.2, 0.016, 6, 20, Math.PI), '#cfe8a8', 0, by, 0.3, 0.85);
+          band.rotation.z = Math.PI; band.rotation.x = 0.5; band.scale.set(1, 0.8, 1);
+        }
+        for (const cx of [-0.27, 0.27]) {
+          const cheekLeaf = pAdd(new THREE.SphereGeometry(0.11, 12, 10), '#2f7a3d', cx, 0.8, 0.3, 0.7);
+          cheekLeaf.scale.set(0.2, 1, 0.55); cheekLeaf.rotation.z = cx < 0 ? 0.7 : -0.7;
+        }
+        pAdd(new THREE.ConeGeometry(0.025, 0.07, 8), '#ffffff', 0.055, 0.6, 0.68, 0.4).rotation.x = Math.PI;
         /* leaf crest: three leaves fanning from the head */
         [[0, 1.14, 0.3, 0], [-0.14, 1.08, 0.26, 0.55], [0.14, 1.08, 0.26, -0.55]].forEach(([lx, ly, lz, rz]: any) => {
           const leaf = pAdd(new THREE.SphereGeometry(0.14, 12, 10), '#2f7a3d', lx, ly, lz, 0.7);
           leaf.scale.set(0.55, 1.35, 0.18); leaf.rotation.z = rz; leaf.rotation.x = -0.25;
+          const vein = pAdd(new THREE.BoxGeometry(0.016, 0.3, 0.012), '#a8dc8f', lx, ly, lz + 0.028, 0.7);
+          vein.rotation.z = rz; vein.rotation.x = -0.25;
         });
         pAdd(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 8), '#2f7a3d', 0, 1.0, 0.3, 0.8);
         /* back plates and tapered tail with leaf tip */
@@ -3935,7 +4028,19 @@ export default function App() {
         [[0, 0.79, -0.06], [-0.18, 0.68, 0.1], [0.18, 0.68, 0.1], [-0.16, 0.66, -0.26], [0.16, 0.66, -0.26]].forEach(([sx, sy, sz]: any) => {
           pAdd(new THREE.SphereGeometry(0.075, 12, 10), '#a8dcf7', sx, sy, sz, 0.4).scale.set(1, 0.45, 1);
         });
+        [[0, 0.8, -0.06, 0.16], [-0.2, 0.68, 0.12, 0.12], [0.2, 0.68, 0.12, 0.12], [-0.19, 0.66, -0.27, 0.115], [0.19, 0.66, -0.27, 0.115], [0, 0.72, -0.34, 0.11]].forEach(([hx, hy, hz, hr]: any) => {
+          const plate = pAdd(new THREE.CylinderGeometry(hr, hr * 1.08, 0.045, 6), '#3d97d4', hx, hy, hz, 0.45);
+          plate.rotation.x = (hz + 0.06) * 0.9; plate.rotation.z = -hx * 1.4;
+          const dot = pAdd(new THREE.SphereGeometry(hr * 0.38, 10, 8), '#cfeeff', hx, hy + 0.028, hz, 0.35);
+          dot.scale.y = 0.4;
+        });
+        const neckRing = pAdd(new THREE.TorusGeometry(0.17, 0.04, 8, 18), '#e3f6fd', 0, 0.52, 0.36, 0.7);
+        neckRing.rotation.x = Math.PI / 2 - 0.5;
         pAdd(new THREE.SphereGeometry(0.24, 20, 16), '#7cc8e8', 0, 0.62, 0.42).scale.set(0.95, 0.92, 0.95);
+        for (const fx of [-0.23, 0.23]) {
+          const fin = pAdd(new THREE.SphereGeometry(0.11, 12, 10), '#4aa8cc', fx, 0.72, 0.38, 0.7);
+          fin.scale.set(0.25, 0.8, 0.6); fin.rotation.z = fx < 0 ? 0.6 : -0.6;
+        }
         pAdd(new THREE.SphereGeometry(0.13, 14, 12), '#e3f6fd', 0, 0.54, 0.6).scale.set(0.95, 0.75, 0.9);
         pAdd(new THREE.SphereGeometry(0.035, 10, 8), '#1e5a7a', 0, 0.6, 0.71, 0.35).scale.set(1.15, 0.8, 0.7);
         const tm = pAdd(new THREE.TorusGeometry(0.045, 0.011, 6, 12, Math.PI), '#1e5a7a', 0, 0.52, 0.7, 0.6);
@@ -3946,7 +4051,7 @@ export default function App() {
         const bubbles: any[] = [];
         [[0, 0.98, 0.42, 0.14], [-0.17, 0.88, 0.4, 0.095], [0.17, 0.88, 0.4, 0.095], [-0.08, 1.08, 0.36, 0.075], [0.09, 1.06, 0.48, 0.07]].forEach(([bx, by, bz, br]: any) => {
           const bub = new THREE.Mesh(new THREE.SphereGeometry(br, 14, 12), bubbleMat);
-          bub.position.set(bx, by, bz); comp.add(bub); bubbles.push(bub);
+          bub.position.set(bx, by, bz); bub.userData.base = 1; comp.add(bub); bubbles.push(bub);
           const shine = new THREE.Mesh(new THREE.SphereGeometry(br * 0.3, 8, 8), mat('#ffffff', 0.2));
           shine.position.set(bx - br * 0.35, by + br * 0.4, bz + br * 0.75); comp.add(shine);
         });
@@ -3969,8 +4074,14 @@ export default function App() {
         const hip = new THREE.Group(); hip.position.set(lx, 0.3, lz); comp.add(hip);
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.3, 10), mat('#e86a24', 0.8));
         leg.position.y = -0.15; leg.castShadow = true; hip.add(leg);
-        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), mat('#ffe3c2', 0.8));
+        const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mat('#e86a24', 0.8));
+        thigh.position.y = -0.04; thigh.scale.set(0.9, 1.1, 1); thigh.castShadow = true; hip.add(thigh);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), mat('#ffe3c2', 0.8));
         paw.position.set(0, -0.3, 0.03); paw.scale.set(1, 0.65, 1.25); hip.add(paw);
+        for (const tx of [-0.045, 0, 0.045]) {
+          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), mat('#ffe3c2', 0.75));
+          toe.position.set(tx, -0.315, 0.12); toe.scale.set(1, 0.7, 1.2); hip.add(toe);
+        }
         compLegs.push(hip);
       }
       comp.userData.legs = compLegs;
@@ -3983,6 +4094,16 @@ export default function App() {
         inner.rotation.z = ex < 0 ? 0.18 : -0.18;
         const cheek = cAdd(new THREE.ConeGeometry(0.1, 0.3, 8), '#ffe3c2', ex * 1.65, 0.62, 0.34);
         cheek.rotation.z = ex < 0 ? 1.25 : -1.25;
+      }
+      for (const ex of [-0.16, 0.16]) {
+        const tip = cAdd(new THREE.ConeGeometry(0.05, 0.16, 8), '#5c2e14', ex * 1.13, 1.22, 0.26);
+        tip.rotation.z = ex < 0 ? 0.18 : -0.18;
+      }
+      const mark = cAdd(new THREE.ConeGeometry(0.05, 0.14, 8), '#ffd54d', 0, 0.95, 0.52, 0.5);
+      mark.rotation.x = Math.PI;
+      for (const [fx, fy] of [[0, 0.48], [-0.1, 0.4], [0.1, 0.4], [0, 0.34]] as any) {
+        const fluff = cAdd(new THREE.ConeGeometry(0.085, 0.2, 8), '#ffe3c2', fx, fy, 0.3, 0.9);
+        fluff.rotation.x = Math.PI - 0.35;
       }
       const tuft = cAdd(new THREE.ConeGeometry(0.09, 0.26, 8), '#ffb03a', 0, 1.02, 0.38);
       tuft.rotation.x = 0.35;
@@ -4070,7 +4191,8 @@ export default function App() {
         });
         if (comp.userData.tail) comp.userData.tail.rotation.y = Math.sin(now / 260) * 0.35;
         if (comp.userData.tailSegs) comp.userData.tailSegs.forEach((seg: any, i: number) => {
-          const fl = 1 + Math.sin(now / 150 + i * 1.3) * 0.07; seg.scale.set(0.9 * fl, 1.25 * fl, 0.9 * fl);
+          const fl = 1 + Math.sin(now / 150 + i * 1.3) * 0.07;
+          if (seg.userData.base) seg.scale.setScalar(fl); else seg.scale.set(0.9 * fl, 1.25 * fl, 0.9 * fl);
         });
         wanderersRef.current.forEach((w: any, i: number) => {
           const m = wanderMeshes[i]; if (!m) return;
@@ -6032,7 +6154,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · labels2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · models1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

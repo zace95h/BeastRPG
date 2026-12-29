@@ -3942,9 +3942,9 @@ export default function App() {
         tm.rotation.z = Math.PI;
         pEyes(0.7, 0.62, 0.11, '#1e4a6a');
         /* bubble crown */
-        const bubbleMat = new THREE.MeshStandardMaterial({ color: '#cfeeff', transparent: true, opacity: 0.55, roughness: 0.1 });
+        const bubbleMat = new THREE.MeshStandardMaterial({ color: '#8fd4f7', transparent: true, opacity: 0.78, roughness: 0.1, emissive: '#3a9ad4', emissiveIntensity: 0.25 });
         const bubbles: any[] = [];
-        [[0, 0.94, 0.42, 0.11], [-0.14, 0.86, 0.4, 0.075], [0.14, 0.86, 0.4, 0.075], [-0.07, 1.02, 0.36, 0.06], [0.08, 1.0, 0.48, 0.055]].forEach(([bx, by, bz, br]: any) => {
+        [[0, 0.98, 0.42, 0.14], [-0.17, 0.88, 0.4, 0.095], [0.17, 0.88, 0.4, 0.095], [-0.08, 1.08, 0.36, 0.075], [0.09, 1.06, 0.48, 0.07]].forEach(([bx, by, bz, br]: any) => {
           const bub = new THREE.Mesh(new THREE.SphereGeometry(br, 14, 12), bubbleMat);
           bub.position.set(bx, by, bz); comp.add(bub); bubbles.push(bub);
           const shine = new THREE.Mesh(new THREE.SphereGeometry(br * 0.3, 8, 8), mat('#ffffff', 0.2));
@@ -4281,8 +4281,8 @@ export default function App() {
       /* lead monster trails behind the player */
       {
         const cp = companionPosRef.current;
-        const tx = pos.x - faceRef.current.x * 0.95;
-        const ty = pos.y - faceRef.current.y * 0.95 + 0.18;
+        const tx = pos.x - faceRef.current.x * 1.15 + faceRef.current.y * 0.55;
+        const ty = pos.y - faceRef.current.y * 1.15 - faceRef.current.x * 0.55 + 0.18;
         if (Math.hypot(tx - cp.x, ty - cp.y) > 5) { cp.x = tx; cp.y = ty; }
         else {
           cp.x += (tx - cp.x) * Math.min(1, dt * 3.4);
@@ -6022,7 +6022,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · settings1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · settings2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

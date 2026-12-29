@@ -551,7 +551,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature8`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature9`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -597,7 +597,7 @@ export default function App() {
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
-          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[132px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
+          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[116px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
             {questNotice}
           </p>
         )}

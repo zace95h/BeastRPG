@@ -847,7 +847,7 @@ export function Hud(ctx: Record<string, any>) {
               </button>
             )}
                         {gatePopup && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-[84px] z-50 flex justify-center px-4" role="dialog" aria-label="Badge gate">
+              <div className="pointer-events-none absolute inset-x-0 bottom-[68px] z-50 flex justify-center px-4" role="dialog" aria-label="Badge gate">
                 <div className="mmo-panel-solid anim-pop pointer-events-auto relative w-full max-w-sm px-5 py-4 text-center">
                   <button type="button" onClick={closeGatePopup} aria-label="Close"
                     className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/25 text-lg font-black text-white">×</button>
@@ -860,8 +860,8 @@ export function Hud(ctx: Record<string, any>) {
             )}
             {/* location toast */}
             {toast && (
-              <div className="anim-toast pointer-events-none absolute inset-x-0 bottom-[132px] z-30 px-3 text-center" aria-live="polite">
-                <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
+              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[54px] z-30 px-3 text-center" aria-live="polite">
+                <p className="font-display text-[clamp(1.4rem,4.5vw,2.2rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
                   {toast}
                 </p>
                 <div className="mx-auto mt-2 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-[#ffd54d] to-transparent" />
@@ -870,7 +870,7 @@ export function Hud(ctx: Record<string, any>) {
 
             {/* interact prompt */}
             {prompt && !dialogue && !nearbyTrainerId && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-[76px] z-30 flex justify-center px-3 sm:bottom-[84px]">
+              <div className="pointer-events-none absolute inset-x-0 bottom-[62px] z-30 flex justify-center px-3 sm:bottom-[68px]">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
                   <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5b921] text-sm font-black text-[#402c00]">E</span>
@@ -879,7 +879,7 @@ export function Hud(ctx: Record<string, any>) {
               </div>
             )}
             {notice && !dialogue && (
-              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[124px] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-[132px]" aria-live="polite">
+              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[110px] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-[116px]" aria-live="polite">
                 {notice}
               </p>
             )}
@@ -889,7 +889,7 @@ export function Hud(ctx: Record<string, any>) {
               const npc = NPCS.find((n) => n.id === nearbyTrainerId);
               if (!npc || flags[`trainer_${npc.id}`]) return null;
               return (
-                <div className="anim-pop absolute inset-x-0 bottom-[76px] z-30 mx-auto w-max max-w-[92vw] text-center sm:bottom-[84px]">
+                <div className="anim-pop absolute inset-x-0 bottom-[62px] z-30 mx-auto w-max max-w-[92vw] text-center sm:bottom-[68px]">
                   <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
                     onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
                     <Swords size={18} /> Battle {npc.name}

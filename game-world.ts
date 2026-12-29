@@ -548,6 +548,49 @@ export function collides(px: number, py: number) {
   return false;
 }
 
+/* Walkable route for the map-marker trail: A* over tiles, preferring
+   roads/paths/bridges, avoiding water, trees, buildings, rocks.
+   If the marker sits on a solid tile, routes to the nearest walkable tile. */
+export function findPath(sx: number, sy: number, tx: number, ty: number): { x: number; y: number }[] {
+  const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && !SOLID.has(MAP[y][x]);
+  const snap = (x: number, y: number) => {
+    x = Math.max(0, Math.min(MAP_W - 1, Math.floor(x))); y = Math.max(0, Math.min(MAP_H - 1, Math.floor(y)));
+    if (walk(x, y)) return { x, y };
+    for (let r = 1; r < 24; r++)
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walk(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    return { x, y };
+  };
+  const s = snap(sx, sy); const g = snap(tx, ty);
+  const key = (x: number, y: number) => y * MAP_W + x;
+  const cost = (x: number, y: number) => { const t = MAP[y][x]; return t === '=' || t === 'P' || t === 'B' ? 0.55 : t === ',' ? 1.7 : 1; };
+  const open: number[] = [key(s.x, s.y)];
+  const came = new Map<number, number>(); const gs = new Map<number, number>([[key(s.x, s.y), 0]]);
+  const h = (x: number, y: number) => Math.hypot(x - g.x, y - g.y);
+  const fs = new Map<number, number>([[key(s.x, s.y), h(s.x, s.y)]]);
+  const closed = new Set<number>();
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if ((fs.get(open[i]) ?? 1e9) < (fs.get(open[bi]) ?? 1e9)) bi = i;
+    const cur = open.splice(bi, 1)[0];
+    if (closed.has(cur)) continue; closed.add(cur);
+    const cx = cur % MAP_W; const cy = Math.floor(cur / MAP_W);
+    if (cx === g.x && cy === g.y) {
+      const pts: { x: number; y: number }[] = []; let c: number | undefined = cur;
+      while (c !== undefined) { pts.push({ x: (c % MAP_W) + 0.5, y: Math.floor(c / MAP_W) + 0.5 }); c = came.get(c); }
+      return pts.reverse();
+    }
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const) {
+      const nx = cx + dx; const ny = cy + dy;
+      if (!walk(nx, ny)) continue;
+      if (dx && dy && (!walk(cx + dx, cy) || !walk(cx, cy + dy))) continue; // no corner cutting
+      const nk = key(nx, ny); if (closed.has(nk)) continue;
+      const ng = (gs.get(cur) ?? 0) + Math.hypot(dx, dy) * cost(nx, ny);
+      if (ng < (gs.get(nk) ?? 1e9)) { gs.set(nk, ng); fs.set(nk, ng + h(nx, ny)); came.set(nk, cur); open.push(nk); }
+    }
+  }
+  return [];
+}
+
 export type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
 export const NPCS: Npc[] = [
   { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The whole valley is open to explore, no gates anywhere!'] },

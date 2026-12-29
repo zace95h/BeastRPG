@@ -1,9 +1,34 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, pick, tileAt, zoneAt } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, findPath, pick, tileAt, zoneAt } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
 import { cosmeticById } from './game-systems';
+
+/* Cached walkable route to the map marker, shared by 3D dots, 2D dots, minimap. */
+let guideCache: { mx: number; my: number; sx: number; sy: number; pts: { x: number; y: number }[] } | null = null;
+function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number }) {
+  const moved = !guideCache || Math.hypot(pos.x - guideCache.sx, pos.y - guideCache.sy) > 3;
+  if (!guideCache || guideCache.mx !== marker.x || guideCache.my !== marker.y || moved) {
+    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, pts: findPath(pos.x, pos.y, marker.x, marker.y) };
+  }
+  return guideCache.pts;
+}
+function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: number }, count: number) {
+  const pts = guidePath(pos, marker); const out: { x: number; y: number }[] = [];
+  if (pts.length < 2) return out;
+  let need = 1.4; let acc = 0;
+  for (let i = 1; i < pts.length && out.length < count; i++) {
+    const a = pts[i - 1]; const b = pts[i]; const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    while (acc + seg >= need && out.length < count) {
+      const f = seg ? (need - acc) / seg : 0;
+      out.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+      need += 1.5;
+    }
+    acc += seg;
+  }
+  return out;
+}
 
 /* ---------- 3D world renderer hook (Three.js overlay; 2D loop still runs logic) ---------- */
 export function use3DRenderer(ctx: Record<string, any>) {
@@ -831,15 +856,15 @@ export function use3DRenderer(ctx: Record<string, any>) {
         });
         const marker = stateRef.current.mapMarker;
         if (marker) {
-          const dx = marker.x - p.x; const dy = marker.y - p.y; const dist = Math.hypot(dx, dy);
+          const dist = Math.hypot(marker.x - p.x, marker.y - p.y);
+          const dots = guideDotsAt(p, marker, guideDots.length);
           beacon.visible = dist > 1.2;
           beacon.position.set(marker.x, 3.5 + Math.sin(now / 400) * 0.25, marker.y);
           guideDots.forEach((m: any, i: number) => {
-            const step = 1.4 + i * 1.5;
-            m.visible = dist > 1.2 && step < dist;
-            if (!m.visible) return;
+            const d = dots[i]; m.visible = !!d && dist > 1.2;
+            if (!d) return;
             const flow = ((now / 450 + i * 0.55) % 1);
-            m.position.set(p.x + (dx / dist) * step, 0.32 + Math.sin(now / 260 + i * 0.9) * 0.1, p.y + (dy / dist) * step);
+            m.position.set(d.x, 0.32 + Math.sin(now / 260 + i * 0.9) * 0.1, d.y);
             const sc = 0.75 + flow * 0.7; m.scale.set(sc, sc * 0.55, sc);
           });
         } else { beacon.visible = false; guideDots.forEach((m: any) => { m.visible = false; }); }
@@ -2214,15 +2239,18 @@ export function useCanvasWorld(ctx: Record<string, any>) {
 
       const marker2d = stateRef.current.mapMarker;
       if (marker2d) {
-        const mdx = marker2d.x - pos.x; const mdy = marker2d.y - pos.y; const mdist = Math.hypot(mdx, mdy);
-        if (mdist <= 1.2) { if (setMapMarker) setMapMarker(null); }
+        const mdist = Math.hypot(marker2d.x - pos.x, marker2d.y - pos.y);
+        const route = guidePath(pos, marker2d);
+        const end = route[route.length - 1];
+        const arrived = mdist <= 1.2 || (end && Math.hypot(end.x - pos.x, end.y - pos.y) <= 1.2);
+        if (arrived) { if (setMapMarker) setMapMarker(null); guideCache = null; }
         else {
-          for (let step = 1.4; step < Math.min(mdist, 46); step += 1.5) {
-            const gx = sx(pos.x + (mdx / mdist) * step); const gy = sy(pos.y + (mdy / mdist) * step);
-            const pulse = 0.7 + 0.3 * Math.sin(t * 6 - step * 0.8);
+          guideDotsAt(pos, marker2d, 32).forEach((d, i) => {
+            const gx = sx(d.x); const gy = sy(d.y);
+            const pulse = 0.7 + 0.3 * Math.sin(t * 6 - i * 1.2);
             ctx.fillStyle = 'rgba(255,213,77,.95)'; ctx.strokeStyle = 'rgba(90,60,0,.8)'; ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.ellipse(gx, gy, TILE * 0.16 * pulse, TILE * 0.09 * pulse, 0, 0, 7); ctx.fill(); ctx.stroke();
-          }
+          });
           const bx = sx(marker2d.x); const by = sy(marker2d.y);
           if (bx > -40 && bx < W + 40 && by > -80 && by < H + 40) {
             ctx.font = `${Math.round(TILE * 0.85)}px sans-serif`; ctx.textAlign = 'center';
@@ -2323,7 +2351,11 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (mm) {
       ctx.save();
       ctx.strokeStyle = '#ffd54d'; ctx.lineWidth = labels ? 3.5 : 2.2; ctx.setLineDash([labels ? 9 : 5, labels ? 7 : 4]);
-      ctx.beginPath(); ctx.moveTo(pos.x * cw, pos.y * ch); ctx.lineTo(mm.x * cw, mm.y * ch); ctx.stroke();
+      const route = guidePath(pos, mm);
+      ctx.beginPath();
+      if (route.length > 1) { ctx.moveTo(route[0].x * cw, route[0].y * ch); for (const pt of route) ctx.lineTo(pt.x * cw, pt.y * ch); }
+      else { ctx.moveTo(pos.x * cw, pos.y * ch); ctx.lineTo(mm.x * cw, mm.y * ch); }
+      ctx.stroke();
       ctx.restore();
       ctx.font = `${labels ? 22 : 13}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.fillText('📍', mm.x * cw, mm.y * ch + 2);

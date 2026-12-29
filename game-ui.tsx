@@ -1873,7 +1873,7 @@ export function Panels(ctx: Record<string, any>) {
                         onClick={(e) => { const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect(); setMapMarker({ x: Math.max(1, Math.min(MAP_W - 1, ((e.clientX - r.left) / r.width) * MAP_W)), y: Math.max(1, Math.min(MAP_H - 1, ((e.clientY - r.top) / r.height) * MAP_H)) }); }} />
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-white/85">📍 Tap anywhere on the map to place a marker. A gold dotted trail will guide you there in the world and on the minimap. It clears itself when you arrive.</p>
+                      <p className="text-sm font-bold text-white/85">📍 Tap anywhere on the map to place a marker. A gold dotted trail will guide you there by a walkable route (bridges and paths, not across water) in the world and on the minimap. It clears itself when you arrive.</p>
                       {mapMarker && <button type="button" className="btn btn-soft !min-h-[38px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
                     </div>
                     <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">

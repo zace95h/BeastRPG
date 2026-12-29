@@ -1210,9 +1210,9 @@ function makeWanderers(): Wanderer[] {
     { name: 'xXNovaXx', level: 12, color: '#3fa7e8', hair: '#22304a', route: [[8.5, 47.5], [17.5, 47.5], [17.5, 49.5], [8.5, 49.5]] as [number, number][] },
     { name: 'LunaMoon', level: 9, color: '#b388eb', hair: '#4a2a6a', route: [[10.5, 25.5], [10.5, 19.5], [18.5, 19.5], [10.5, 19.5]] as [number, number][] },
     { name: 'Kaito', level: 15, color: '#e4572e', hair: '#141414', route: [[26.5, 47.5], [40.5, 47.5], [40.5, 48.5], [26.5, 48.5]] as [number, number][], companion: 'nimbwool' },
-    { name: 'BerryBee', level: 14, color: '#f2b33d', hair: '#8a4a12', route: [[64.5, 28.5], [74.5, 28.5], [68.5, 28.5], [68.5, 20.5]] as [number, number][] },
+    { name: 'BerryBee', level: 14, color: '#f2b33d', hair: '#8a4a12', route: [[68.5, 28.5], [68.5, 36.5], [65.5, 39.5], [68.5, 36.5]] as [number, number][] },
     { name: 'Rexford', level: 13, color: '#2e8b7a', hair: '#5a3a1a', route: [[36.5, 19.5], [58.5, 19.5]] as [number, number][], companion: 'caphopper' },
-    { name: 'AriaVale', level: 18, color: '#c9577b', hair: '#3a1426', route: [[62.5, 47.5], [80.5, 47.5]] as [number, number][], companion: 'magmaclaw' },
+    { name: 'AriaVale', level: 18, color: '#c9577b', hair: '#3a1426', route: [[74.5, 39.5], [108.5, 39.5]] as [number, number][], companion: 'magmaclaw' },
     { name: 'FinnPeak', level: 20, color: '#2e3f8f', hair: '#d8d8d8', route: [[72.5, 15.5], [82.5, 15.5]] as [number, number][] },
   ];
   return base.map((w, i) => ({
@@ -3325,7 +3325,7 @@ export default function App() {
       const tileColor = (tile: string, x: number, y: number) => {
         const zone = zoneAt(x, y); const v = pseudo3(x, y, 4) * 0.035 - 0.017;
         const base =
-          tile === 'W' ? '#2e86c9' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
+          tile === 'W' ? '#1f6fb8' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
           : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
           : tile === 'n' ? '#eef6fd' : tile === 'c' ? '#cfc3ec' : tile === 'l' ? '#453a40'
           : tile === 'R' || tile === 'M' ? '#b3a284' : tile === ',' ? '#5da84a'
@@ -3341,7 +3341,7 @@ export default function App() {
       ground.receiveShadow = true;
       const dummy = new THREE.Object3D(); let gi = 0;
       const trees: [number, number][] = []; const rocks: [number, number, boolean][] = []; const grassTufts: [number, number][] = [];
-      const fences: [number, number][] = []; const signs: [number, number][] = []; const flowerTiles: [number, number][] = []; const waterTiles: [number, number][] = [];
+      const fences: [number, number][] = []; const signs: [number, number][] = []; const flowerTiles: [number, number][] = []; const waterTiles: [number, number][] = []; const bridgeTiles: [number, number][] = [];
       for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
         const tile = tileAt(x, y);
         dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
@@ -3354,6 +3354,7 @@ export default function App() {
         else if (tile === 'S') signs.push([x, y]);
         else if (tile === 'f' || tile === 'F') flowerTiles.push([x, y]);
         else if (tile === 'W') waterTiles.push([x, y]);
+        else if (tile === 'B') bridgeTiles.push([x, y]);
       }
       scene.add(ground);
 
@@ -3498,14 +3499,63 @@ export default function App() {
         }
       });
       scene.add(flowerIM);
-      const waterIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.02, 1.02),
-        new THREE.MeshStandardMaterial({ color: '#4db2e8', transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.1 }),
+      const waterIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.04, 1.04),
+        new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }),
         Math.max(1, waterTiles.length));
+      const foamEdges: [number, number, number][] = [];
       waterTiles.forEach(([x, y], i) => {
-        dummy.position.set(x + 0.5, 0.02, y + 0.5); dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.position.set(x + 0.5, 0.0, y + 0.5); dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.scale.set(1, 1, 1);
         dummy.updateMatrix(); waterIM.setMatrixAt(i, dummy.matrix);
+        waterIM.setColorAt(i, new THREE.Color(['#3d9fd8', '#3593cf', '#47a9de', '#2f88c4'][(x * 7 + y * 13) % 4]));
+        if (tileAt(x, y - 1) !== 'W' && tileAt(x, y - 1) !== 'B') foamEdges.push([x + 0.5, y + 0.08, 0]);
+        if (tileAt(x, y + 1) !== 'W' && tileAt(x, y + 1) !== 'B') foamEdges.push([x + 0.5, y + 0.92, 0]);
+        if (tileAt(x - 1, y) !== 'W' && tileAt(x - 1, y) !== 'B') foamEdges.push([x + 0.08, y + 0.5, 1]);
+        if (tileAt(x + 1, y) !== 'W' && tileAt(x + 1, y) !== 'B') foamEdges.push([x + 0.92, y + 0.5, 1]);
       });
       scene.add(waterIM);
+      const foamIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.04, 0.16),
+        new THREE.MeshStandardMaterial({ color: '#eaf7ff', transparent: true, opacity: 0.75, roughness: 0.4 }),
+        Math.max(1, foamEdges.length));
+      foamEdges.forEach(([fx, fy, rot], i) => {
+        dummy.position.set(fx, 0.03, fy); dummy.rotation.set(0, rot ? Math.PI / 2 : 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); foamIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(foamIM);
+      /* sparkles on the surface */
+      const sparkTiles = waterTiles.filter(([x, y]) => pseudo3(x, y, 21) > 0.72);
+      const sparkIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.09),
+        new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.55 }),
+        Math.max(1, sparkTiles.length));
+      sparkTiles.forEach(([x, y], i) => {
+        dummy.position.set(x + 0.25 + pseudo3(x, y, 22) * 0.5, 0.035, y + 0.25 + pseudo3(y, x, 22) * 0.5);
+        dummy.rotation.set(-Math.PI / 2, 0, pseudo3(x, y, 23) * 0.8 - 0.4); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); sparkIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(sparkIM);
+      /* bridge: raised planks, posts and rails where it meets water */
+      const plankIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.16, 1.02),
+        new THREE.MeshStandardMaterial({ roughness: 0.9 }), Math.max(1, bridgeTiles.length));
+      plankIM.castShadow = true; plankIM.receiveShadow = true;
+      const railSegs: [number, number, number][] = [];
+      bridgeTiles.forEach(([x, y], i) => {
+        dummy.position.set(x + 0.5, 0.1, y + 0.5); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); plankIM.setMatrixAt(i, dummy.matrix);
+        plankIM.setColorAt(i, new THREE.Color(['#a97c50', '#9a6b40', '#b8895a'][(x + y) % 3]));
+        if (tileAt(x, y - 1) === 'W') railSegs.push([x + 0.5, y + 0.12, 0]);
+        if (tileAt(x, y + 1) === 'W') railSegs.push([x + 0.5, y + 0.88, 0]);
+        if (tileAt(x - 1, y) === 'W') railSegs.push([x + 0.12, y + 0.5, 1]);
+        if (tileAt(x + 1, y) === 'W') railSegs.push([x + 0.88, y + 0.5, 1]);
+      });
+      scene.add(plankIM);
+      const railIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.04, 0.09, 0.09), mat('#7a5230'), Math.max(1, railSegs.length));
+      const postIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.72, 0.13), mat('#6b4423'), Math.max(1, railSegs.length));
+      railSegs.forEach(([rx, ry, rot], i) => {
+        dummy.position.set(rx, 0.78, ry); dummy.rotation.set(0, rot ? Math.PI / 2 : 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); railIM.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(rx, 0.45, ry); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+        postIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(railIM); scene.add(postIM);
 
       /* flowerbed bushes + fountain */
       for (const [fx, fy] of FLOWERBEDS) {
@@ -3640,6 +3690,7 @@ export default function App() {
           m.rotation.y = Math.atan2(w.faceX, w.faceY);
         });
         npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
+        waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
         const target = new THREE.Vector3(p.x, 9.5, p.y + 13.5);
         camPos.lerp(target, Math.min(1, dt * 4.5));
         camera.position.copy(camPos);
@@ -5526,7 +5577,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d7`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d8`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

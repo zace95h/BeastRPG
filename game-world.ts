@@ -119,6 +119,17 @@ export function zoneAt(x: number, y: number): string {
   if (x >= 48 && y >= 72) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
+/* Town cores: wild roamers never spawn or wander inside these. */
+export function isTownTile(x: number, y: number): boolean {
+  return (x >= 49 && x < 83 && y >= 87 && y < 113)
+    || (x >= 41 && x < 75 && y >= 37 && y < 63)
+    || (x >= 13 && x < 47 && y >= 17 && y < 43)
+    || (x >= 155 && x < 189 && y >= 7 && y < 33)
+    || (x >= 119 && x < 153 && y >= 79 && y < 105)
+    || (x >= 83 && x < 117 && y >= 99 && y < 125)
+    || (x >= 149 && x < 183 && y >= 49 && y < 75)
+    || (x >= 123 && x < 157 && y >= 11 && y < 37);
+}
 /* Badge gates: the linear gym route. Each region beyond the start
    opens when the previous gym badge is won; with all 8 badges the
    whole map is open. Flag names are the original per-gym save flags
@@ -330,20 +341,20 @@ export type Roamer = { speciesId: string; x: number; y: number; r: number; phase
 export const WILD_ROAMERS: Roamer[] = [
   { speciesId: 'petalume', x: 42, y: 88, r: 1.1, phase: 0.4, level: 4, tier: 'base' },
   { speciesId: 'nimbwool', x: 58, y: 85, r: 1.4, phase: 1.7, level: 5, tier: 'base' },
-  { speciesId: 'pebblepaw', x: 78, y: 109, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
+  { speciesId: 'pebblepaw', x: 86, y: 109, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
   { speciesId: 'caphopper', x: 12, y: 54, r: 1.5, phase: 2.2, level: 9, tier: 'base' },
   { speciesId: 'astrhoot', x: 33, y: 57, r: 1.0, phase: 4.0, level: 9, tier: 'base' },
   { speciesId: 'noctivane', x: 48, y: 30, r: 1.2, phase: 5.3, level: 9, tier: 'base' },
-  { speciesId: 'lagoonix', x: 65, y: 54, r: 0.9, phase: 0.9, level: 17, tier: 'base' },
+  { speciesId: 'lagoonix', x: 79, y: 54, r: 0.9, phase: 0.9, level: 17, tier: 'base' },
   { speciesId: 'shellume', x: 106, y: 67, r: 1.1, phase: 2.8, level: 16, tier: 'base' },
   { speciesId: 'chillipen', x: 121, y: 52, r: 0.8, phase: 4.6, level: 22, tier: 'base' },
   { speciesId: 'magmaclaw', x: 126, y: 109, r: 1.3, phase: 1.2, level: 41, tier: 'base' },
   { speciesId: 'solcub', x: 177, y: 109, r: 1.2, phase: 3.7, level: 43, tier: 'base' },
-  { speciesId: 'alloyhorn', x: 133, y: 84, r: 1.0, phase: 5.9, level: 49, tier: 'base' },
+  { speciesId: 'alloyhorn', x: 156, y: 90, r: 1.0, phase: 5.9, level: 49, tier: 'base' },
   { speciesId: 'crystafawn', x: 168, y: 44, r: 1.1, phase: 2.5, level: 30, tier: 'base' },
   { speciesId: 'cindervix', x: 104, y: 84, r: 1.0, phase: 4.9, level: 5, tier: 'base' },
   { speciesId: 'umbrivane', x: 47, y: 63, r: 1.0, phase: 0.2, level: 15, tier: 'stage2' },
-  { speciesId: 'verdanodon', x: 42, y: 62, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
+  { speciesId: 'verdanodon', x: 38, y: 65, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
   { speciesId: 'myceliking', x: 9, y: 51, r: 0.9, phase: 4.4, level: 15, tier: 'stage2' },
   { speciesId: 'lagoonaga', x: 108, y: 66, r: 0.9, phase: 3.3, level: 18, tier: 'stage2' },
   { speciesId: 'tidellume', x: 86, y: 66, r: 0.9, phase: 1.4, level: 18, tier: 'stage2' },

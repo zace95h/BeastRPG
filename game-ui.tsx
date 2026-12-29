@@ -1605,7 +1605,7 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab } = ctx;
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
@@ -2054,6 +2054,25 @@ export function Panels(ctx: Record<string, any>) {
                               onClick={() => setFlags((f) => ({ ...f, avatarGirl: id === 'girl' }))}
                               className={`rounded-2xl border-2 px-4 py-3 text-left font-black transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15 text-white' : 'border-white/20 bg-white/10 text-white/75 hover:bg-white/15'}`}>
                               {label}{active && <span className="float-right text-[#ffd54d]">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                    <section>
+                      <h3 className="font-display text-base font-extrabold">👑 Premium avatars</h3>
+                      <p className="mt-0.5 text-sm font-semibold text-white/65">Realistic premium figures in designer outfits. Unlock in the Gem Store, then equip here.</p>
+                      <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                        {COSMETICS.filter((c) => ['charAurum', 'charCrimson', 'charAzure'].includes(c.id)).map((c) => {
+                          const owned = (cosmeticsOwned || []).includes(c.id);
+                          const active = cosmeticsEquipped?.character === c.id;
+                          return (
+                            <button key={c.id} type="button" aria-pressed={active}
+                              onClick={() => { if (owned) toggleEquip(c); else { setPanel(null); setStoreTab('cosmetics'); openStore(); } }}
+                              className={`rounded-2xl border-2 px-2 py-3 text-center transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15' : 'border-white/20 bg-white/10 hover:bg-white/15'}`}>
+                              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-4xl" style={{ background: `radial-gradient(circle at 50% 35%, ${c.color}55, transparent 70%)` }}>{c.emoji}</span>
+                              <span className="mt-1 block text-sm font-black leading-tight text-white">{c.name}{active && <span className="text-[#ffd54d]"> ✓</span>}</span>
+                              <span className="mt-1 block text-xs font-black text-[#8ff5e8]">{owned ? (active ? 'Equipped' : 'Tap to equip') : `🔒 💎 ${c.price.toLocaleString()}`}</span>
                             </button>
                           );
                         })}

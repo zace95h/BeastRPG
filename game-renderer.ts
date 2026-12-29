@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
@@ -50,7 +50,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       try { THREE = await import(/* @vite-ignore */ threeUrl); } catch { return; }
       if (disposed) return;
       renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
       renderer.shadowMap.enabled = true;
@@ -69,15 +69,15 @@ export function use3DRenderer(ctx: Record<string, any>) {
           'gl_FragColor = vec4(col, 1.0); }',
       }));
       skyDome.renderOrder = -10; scene.add(skyDome);
-      const hemi = new THREE.HemisphereLight('#cfeaff', '#5d8a4a', 0.95); scene.add(hemi);
-      const sun = new THREE.DirectionalLight('#fff2cc', 1.9);
+      const hemi = new THREE.HemisphereLight('#d8f0ff', '#4a7a3d', 1.05); scene.add(hemi);
+      const sun = new THREE.DirectionalLight('#fff0c8', 2.15);
       sun.castShadow = true;
       sun.shadow.mapSize.set(4096, 4096);
       sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
       sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
-      sun.shadow.camera.far = 80; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;
+      sun.shadow.camera.far = 80; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
       scene.add(sun); scene.add(sun.target);
-      const fill = new THREE.DirectionalLight('#bfe0ff', 0.35); fill.position.set(-12, 10, -8); scene.add(fill);
+      const fill = new THREE.DirectionalLight('#bfe0ff', 0.45); fill.position.set(-12, 10, -8); scene.add(fill);
       const glowLight = new THREE.PointLight('#ffd9a0', 0, 9, 1.6); scene.add(glowLight);
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       const makeTex = (draw: (c: any, w: number, h: number) => void) => {
@@ -91,7 +91,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
          gives cloth, skin, fur and painted wood a surface instead of flat plastic */
       const grainTex = makeTex((c, w, h) => {
         c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
-        for (let i = 0; i < 5200; i++) {
+        for (let i = 0; i < 16000; i++) {
           c.fillStyle = Math.random() > 0.5 ? 'rgba(60,45,35,.055)' : 'rgba(255,255,255,.06)';
           c.fillRect(Math.random() * w, Math.random() * h, 1.6, 2.6);
         }
@@ -99,7 +99,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         for (let y = 0; y < h; y += 4) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
       });
       grainTex.repeat.set(2, 2);
-      const mat = (c: string, rough = 0.9) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rough, map: grainTex, bumpMap: grainTex, bumpScale: 0.048, clearcoat: 0.22, clearcoatRoughness: 0.65, sheen: 0.35, sheenRoughness: 0.8 });
+      const mat = (c: string, rough = 0.9) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rough, map: grainTex, bumpMap: grainTex, bumpScale: 0.06, roughnessMap: grainTex, clearcoat: rough < 0.5 ? 0.55 : 0.18, clearcoatRoughness: 0.5, sheen: 0.5, sheenRoughness: 0.65, sheenColor: new THREE.Color(c), specularIntensity: 0.65, envMapIntensity: 0.7 });
       /* shared clock for wind/water shader injection */
       const shaderTime = { value: 0 };
       const windify = (material: any, strength: number) => {
@@ -207,7 +207,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       Object.entries(floorTiles).forEach(([kind, list]) => {
         const tex = kind === 'water' ? groundTex : floorTex(kind);
         const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
-          new THREE.MeshStandardMaterial({ roughness: kind === 'snow' ? 0.55 : kind === 'crystal' ? 0.3 : 0.96, metalness: kind === 'crystal' ? 0.15 : 0, map: tex, bumpMap: tex, bumpScale: kind === 'stone' ? 0.11 : 0.075, emissive: kind === 'lava' ? '#571f00' : '#000000', emissiveMap: kind === 'lava' ? tex : undefined }), list.length);
+          new THREE.MeshPhysicalMaterial({ roughness: kind === 'snow' ? 0.5 : kind === 'crystal' ? 0.22 : 0.94, metalness: kind === 'crystal' ? 0.2 : 0, map: tex, bumpMap: tex, bumpScale: kind === 'stone' ? 0.16 : 0.11, roughnessMap: tex, clearcoat: kind === 'stone' || kind === 'crystal' ? 0.35 : 0.05, clearcoatRoughness: 0.4, envMapIntensity: 0.6, emissive: kind === 'lava' ? '#571f00' : '#000000', emissiveMap: kind === 'lava' ? tex : undefined }), list.length);
         mesh.receiveShadow = true;
         list.forEach(([x, y, tile], i) => {
           dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
@@ -387,7 +387,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const buildingGroups: any[] = [];
       for (const b of BUILDINGS) {
         const g = new THREE.Group();
-        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.9, map: wallTex, bumpMap: wallTex, bumpScale: 0.056 }));
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.9, map: wallTex, bumpMap: wallTex, bumpScale: 0.09, roughnessMap: wallTex }));
         walls.position.y = 1.25; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
         /* gable roof: triangular prism, ridge running east-west */
         const rw = b.w * 0.53; const rd = b.h * 0.53; const rh = 1.08;
@@ -403,15 +403,15 @@ export function use3DRenderer(ctx: Record<string, any>) {
         for (let vi = 0; vi < verts.length / 3; vi++) { uvs[vi * 2] = verts[vi * 3] * 0.35; uvs[vi * 2 + 1] = (verts[vi * 3 + 1] + verts[vi * 3 + 2]) * 0.35; }
         roofGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         roofGeo.computeVertexNormals();
-        const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.8, side: THREE.DoubleSide, flatShading: true, map: roofTex, bumpMap: roofTex, bumpScale: 0.072 }));
+        const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.8, side: THREE.DoubleSide, flatShading: true, map: roofTex, bumpMap: roofTex, bumpScale: 0.11, roughnessMap: roofTex }));
         roof.position.y = 2.5; roof.castShadow = true; g.add(roof);
         const ridge = new THREE.Mesh(new THREE.BoxGeometry(b.w * 1.14, 0.14, 0.22), mat(b.roof, 0.7));
         ridge.position.y = 2.5 + rh; g.add(ridge);
         const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.9, 0.42), mat('#9a6b5a'));
         chimney.position.set(b.w * 0.3, 2.5 + rh * 0.72, 0); chimney.castShadow = true; g.add(chimney);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.1), mat('#7a4a26'));
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.1), new THREE.MeshPhysicalMaterial({ color: '#8a5a30', roughness: 0.72, map: woodTex, bumpMap: woodTex, bumpScale: 0.08, clearcoat: 0.3, clearcoatRoughness: 0.5 }));
         door.position.set(0, 0.75, b.h * 0.46 + 0.03); g.add(door);
-        const winMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffca55', emissiveIntensity: 0.7 });
+        const winMat = new THREE.MeshPhysicalMaterial({ color: '#bfe4f7', emissive: '#ffca55', emissiveIntensity: 0.45, roughness: 0.06, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 });
         for (const wx of [-b.w * 0.28, b.w * 0.28]) {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.06), mat('#ffffff', 0.7));
           frame.position.set(wx, 1.45, b.h * 0.46 + 0.02); g.add(frame);
@@ -452,6 +452,19 @@ export function use3DRenderer(ctx: Record<string, any>) {
             fl.position.set(wx - 0.27 + fj * 0.18, 1.16, b.h * 0.46 + 0.14); fl.scale.y = 0.8; g.add(fl);
           }
         }
+        /* ultra detail: gutters, wall trim band, door panels, chimney cap */
+        for (const ez of [-b.h * 0.55, b.h * 0.55]) {
+          const gutter = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, b.w * 1.1, 10), mat('#5a646e', 0.45));
+          gutter.rotation.z = Math.PI / 2; gutter.position.set(0, 2.46, ez); g.add(gutter);
+        }
+        const trimBand = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.95, 0.12, b.h * 0.95), mat('#ffffff', 0.7));
+        trimBand.position.y = 2.34; g.add(trimBand);
+        for (const py of [1.08, 0.48]) {
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.04), mat('#6a4020', 0.75));
+          panel.position.set(0, py, b.h * 0.46 + 0.09); g.add(panel);
+        }
+        const chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.56), mat('#6e4a3a', 0.85));
+        chimCap.position.set(b.w * 0.3, 2.5 + rh * 0.72 + 0.5, 0); g.add(chimCap);
         /* floating name label so every building is identifiable at a glance */
         {
           const icon = b.kind === 'heal' ? '✚' : b.kind === 'shop' ? '🛒' : b.kind === 'lab' ? '🔬'
@@ -518,7 +531,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         }
       });
       scene.add(flowerIM);
-      const waterMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.84, roughness: 0.08, metalness: 0.25 });
+      const waterMat = new THREE.MeshPhysicalMaterial({ transparent: true, opacity: 0.86, roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 });
       waterMat.onBeforeCompile = (sh: any) => {
         sh.uniforms.uTime = shaderTime;
         sh.vertexShader = 'uniform float uTime; varying vec3 vWPos;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -633,10 +646,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const SKINS = ['#f2c79b', '#e8b088', '#c98a5e', '#8a5a3b', '#f7d7b5'];
       const HAIRS = ['#3a2a1e', '#1e1a24', '#7a4a26', '#c9a24d', '#8a8f98', '#b34a2e'];
       const PANTS = ['#33415c', '#4a3a5c', '#2e4a3a', '#5c3a2e', '#3a3f4a'];
-      const makePerson = (body: string, cap: string, variant = 1, girl = false) => {
+      const makePerson = (body: string, cap: string, variant = 1, girl = false, premium = '') => {
         const g = new THREE.Group();
-        const skin = variant === 0 ? '#f2c79b' : SKINS[variant % SKINS.length];
-        const hair = girl ? '#5c3a26' : variant === 0 ? '#2e2118' : HAIRS[variant % HAIRS.length];
+        const skin = premium === 'charCrimson' ? '#8a5a3b' : premium === 'charAzure' ? '#c98a5e' : variant === 0 ? '#f2c79b' : SKINS[variant % SKINS.length];
+        const hair = premium === 'charAurum' ? '#e8c87a' : premium === 'charCrimson' ? '#14100e' : premium === 'charAzure' ? '#3a2a4a' : girl ? '#5c3a26' : variant === 0 ? '#2e2118' : HAIRS[variant % HAIRS.length];
         const pants = variant === 0 ? '#2b3a5c' : PANTS[variant % PANTS.length];
         const add = (geo: any, color: string, x: number, y: number, z: number, rough = 0.75) => {
           const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
@@ -767,7 +780,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         if (variant % 6 === 5) for (const ex of [-0.105, 0.105]) {
           const ring = add(new THREE.TorusGeometry(0.075, 0.012, 6, 18), '#2e2a33', ex, 1.42, 0.27, 0.4);
         }
-        if (girl) {
+        if (girl && !premium) {
           /* long hair down the back, ponytail with bow, skirt over the legs */
           add(new THREE.SphereGeometry(0.27, 32, 24), hair, 0, 1.16, -0.17, 0.9).scale.set(0.92, 1.35, 0.62);
           const pony = add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 10), hair, 0, 1.28, -0.34, 0.9);
@@ -788,6 +801,50 @@ export function use3DRenderer(ctx: Record<string, any>) {
           }
           add(new THREE.TorusGeometry(0.28, 0.035, 8, 20), '#ffffff', 0, 0.72, 0, 0.7).rotation.x = Math.PI / 2;
         }
+
+        if (premium) {
+          /* premium avatar: taller, slimmer realistic proportions */
+          g.scale.set(0.9, 1.14, 0.9);
+          const trim = premium === 'charAurum' ? '#c99700' : premium === 'charCrimson' ? '#d8d8e0' : '#c8d6e0';
+          const coat = premium === 'charAurum' ? '#f7f3e8' : premium === 'charCrimson' ? '#7a1220' : '#14507a';
+          /* long tailored coat skirt + cape */
+          add(new THREE.CylinderGeometry(0.27, girl ? 0.54 : 0.4, girl ? 0.72 : 0.58, 20, 1, true), coat, 0, girl ? 0.37 : 0.44, 0, 0.6).scale.z = 0.82;
+          if (girl) add(new THREE.TorusGeometry(0.52, 0.03, 8, 24), trim, 0, 0.04, 0, 0.4).rotation.x = Math.PI / 2;
+          const cape = add(new THREE.BoxGeometry(0.52, 0.95, 0.04), premium === 'charAurum' ? '#8a1a2a' : premium === 'charCrimson' ? '#14141a' : '#0e2e4a', 0, 0.72, -0.34, 0.85);
+          cape.rotation.x = 0.1;
+          add(new THREE.BoxGeometry(0.54, 0.05, 0.045), trim, 0, 0.27, -0.39, 0.4).rotation.x = 0.1;
+          /* pauldrons, chest emblem, belt buckle */
+          for (const sx of [-0.3, 0.3]) add(new THREE.SphereGeometry(0.15, 16, 12), trim, sx, 1.04, 0, 0.35).scale.set(1, 0.72, 1);
+          add(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 6), trim, 0, 0.94, 0.25, 0.3).rotation.x = Math.PI / 2;
+          add(new THREE.BoxGeometry(0.14, 0.1, 0.04), trim, 0, 0.56, 0.26, 0.35);
+          /* tall boots */
+          for (const bx of [-0.13, 0.13]) add(new THREE.CylinderGeometry(0.105, 0.115, 0.34, 12), premium === 'charAurum' ? '#5c3a1a' : '#14141a', bx, 0.2, 0, 0.45);
+          if (premium === 'charAurum') {
+            const circlet = add(new THREE.TorusGeometry(0.27, 0.028, 8, 24), '#ffd54d', 0, 1.56, 0, 0.25);
+            circlet.rotation.x = Math.PI / 2 - 0.15;
+            add(new THREE.SphereGeometry(0.045, 10, 8), '#e63b2e', 0, 1.58, 0.27, 0.25);
+            if (girl) { for (const lx of [-0.27, 0.27]) add(new THREE.CapsuleGeometry(0.07, 0.46, 4, 10), hair, lx, 1.04, -0.05, 0.85);
+              add(new THREE.CapsuleGeometry(0.11, 0.44, 4, 10), hair, 0, 1.06, -0.26, 0.85); }
+            else for (const cx of [-0.18, -0.09, 0, 0.09, 0.18]) add(new THREE.ConeGeometry(0.035, 0.11, 6), '#ffd54d', cx, 1.66, Math.abs(cx) * -0.4, 0.3);
+          } else if (premium === 'charCrimson') {
+            add(new THREE.TorusGeometry(0.18, 0.055, 8, 18), '#14141a', 0, 1.1, 0, 0.7).rotation.x = Math.PI / 2;
+            if (girl) { for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(0.075 - i * 0.008, 10, 8), hair, (i % 2 ? 0.035 : -0.035), 1.5 - i * 0.13, -0.3, 0.9);
+              add(new THREE.SphereGeometry(0.04, 8, 8), '#e63b2e', 0, 0.86, -0.3, 0.5); }
+            else add(new THREE.SphereGeometry(0.13, 12, 10), hair, 0, 1.66, -0.2, 0.9);
+            for (const lx of [-0.26, 0.26]) add(new THREE.CapsuleGeometry(0.06, 0.3, 4, 10), hair, lx, 1.18, 0.08, 0.9);
+          } else {
+            const scarf = add(new THREE.TorusGeometry(0.19, 0.07, 10, 20), '#e8b13d', 0, 1.1, 0, 0.95);
+            scarf.rotation.x = Math.PI / 2;
+            add(new THREE.BoxGeometry(0.14, 0.34, 0.045), '#e8b13d', -0.16, 0.9, -0.26, 0.95).rotation.z = -0.15;
+            if (girl) { const pony = add(new THREE.CapsuleGeometry(0.085, 0.42, 4, 10), hair, 0, 1.34, -0.34, 0.9); pony.rotation.x = 0.3;
+              add(new THREE.TorusGeometry(0.07, 0.025, 6, 14), '#e8b13d', 0, 1.58, -0.26, 0.5).rotation.x = 0.6; }
+            else add(new THREE.SphereGeometry(0.29, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, 1.44, -0.02, 0.9);
+            for (const gx of [-0.11, 0.11]) add(new THREE.TorusGeometry(0.075, 0.02, 6, 16), '#8a6a2a', gx, 1.6, 0.22, 0.35);
+            add(new THREE.BoxGeometry(0.1, 0.03, 0.03), '#8a6a2a', 0, 1.6, 0.24, 0.35);
+          }
+        }
+        const contact = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#1a2e1a', transparent: true, opacity: 0.28, depthWrite: false }));
+        contact.rotation.x = -Math.PI / 2; contact.position.y = 0.02; g.add(contact);
         g.userData.arms = arms; g.userData.legs = legs;
         return g;
       };
@@ -806,7 +863,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
       let shownGirl = avatarRef.current.girl;
       let shownChar = stateRef.current.cosmeticsEquipped?.character;
       const charOutfit = () => { const c = cosmeticById(stateRef.current.cosmeticsEquipped?.character); return c?.body ? [c.body, c.accent || c.color] : ['#e4572e', shownGirl ? '#c9577b' : '#1668b8']; };
-      let player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl);
+      const premiumId = () => ['charAurum', 'charCrimson', 'charAzure'].includes(stateRef.current.cosmeticsEquipped?.character) ? stateRef.current.cosmeticsEquipped.character : '';
+      let player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl, premiumId());
       player.scale.setScalar(1.16); scene.add(player);
 
       /* companion monster: one builder per starter */
@@ -1050,7 +1108,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           shownGirl = avatarRef.current.girl;
           shownChar = stateRef.current.cosmeticsEquipped?.character;
           scene.remove(player);
-          player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl);
+          player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl, premiumId());
           player.scale.setScalar(1.16); scene.add(player);
         }
         if (avatarRef.current.pet !== shownPet) {
@@ -2422,6 +2480,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         if (Date.now() < (roamerHiddenRef.current.get(i) || 0)) continue;
         const rx = roamer.x + Math.sin(t * 0.32 + roamer.phase) * roamer.r;
         const ry = roamer.y + Math.cos(t * 0.23 + roamer.phase * 1.7) * roamer.r * 0.45;
+        if (isTownTile(rx, ry)) continue;
         if (moving && !frozen() && Math.hypot(rx - pos.x, ry - pos.y) < 0.75) {
           roamerHiddenRef.current.set(i, Date.now() + 90000);
           /* The roamer's shiny roll (from spawn) carries into battle. */

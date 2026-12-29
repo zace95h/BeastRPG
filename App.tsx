@@ -3883,7 +3883,7 @@ export default function App() {
           if (bImg && bImg.complete && bImg.naturalWidth) {
             const bw = b.w * TILE * 1.14; const bh = bw * 0.94;
             const cxp = sx(b.x + b.w / 2); const baseY = sy(b.y + b.h) + TILE * 0.22;
-            shadow(b.x + b.w / 2 + 0.25, b.y + b.h + 0.1, bw * 0.46);
+            shadow(b.x + b.w / 2, b.y + b.h + 0.08, bw * 0.36);
             ctx.drawImage(bImg, pick[1] * bImg.naturalWidth / 2, pick[2] * bImg.naturalHeight / 2,
               bImg.naturalWidth / 2, bImg.naturalHeight / 2, cxp - bw / 2, baseY - bh, bw, bh);
             if (b.kind !== 'house') {
@@ -5064,7 +5064,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · buildings2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · buildings3`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

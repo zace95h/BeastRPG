@@ -3390,9 +3390,25 @@ export default function App() {
   }
 
 
+  useEffect(() => {
+    if (!started) return;
+    const goFull = () => {
+      try {
+        if (window.innerWidth > window.innerHeight && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+          void document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch { /* ignore */ }
+    };
+    goFull();
+    window.addEventListener('orientationchange', goFull);
+    window.addEventListener('resize', goFull);
+    window.addEventListener('pointerdown', goFull);
+    return () => { window.removeEventListener('orientationchange', goFull); window.removeEventListener('resize', goFull); window.removeEventListener('pointerdown', goFull); };
+  }, [started]);
+
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
   useEffect(() => {
-    if (!started || battle) return;
+    if (!started) return;
     const glCanvas = glRef.current;
     if (!glCanvas) return;
     let raf = 0; let disposed = false; let renderer: any = null;
@@ -4132,6 +4148,8 @@ export default function App() {
       };
       let shownPet = avatarRef.current.pet;
       let comp = makeCompanion(shownPet); scene.add(comp);
+      const trailMat = new THREE.MeshStandardMaterial({ color: '#ffd54d', emissive: '#ffd54d', emissiveIntensity: 1.4, transparent: true, opacity: 0.95 });
+      const trailSparks = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), trailMat); m.visible = false; scene.add(m); return m; });
 
       const npcMeshes = NPCS.map((n: any, i: number) => {
         const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], ['#3a3238', '#e8b13d', '#2e8b7a', '#c9577b'][i % 4], i + 1);
@@ -4193,6 +4211,17 @@ export default function App() {
         if (comp.userData.tailSegs) comp.userData.tailSegs.forEach((seg: any, i: number) => {
           const fl = 1 + Math.sin(now / 150 + i * 1.3) * 0.07;
           if (seg.userData.base) seg.scale.setScalar(fl); else seg.scale.set(0.9 * fl, 1.25 * fl, 0.9 * fl);
+        });
+        const trailDef = cosmeticById(stateRef.current.cosmeticsEquipped.trail);
+        trailSparks.forEach((m: any, i: number) => {
+          m.visible = !!trailDef;
+          if (!trailDef) return;
+          trailMat.color.set(trailDef.color); trailMat.emissive.set(trailDef.color);
+          const back = 0.35 + i * 0.22; const wob = Math.sin(now / 180 + i * 1.4) * 0.16;
+          m.position.set(p.x - f.x * back - f.y * wob, 0.35 + Math.abs(Math.sin(now / 220 + i)) * 0.55, p.y - f.y * back + f.x * wob);
+          m.rotation.y = now / 300 + i; m.rotation.x = now / 420 + i;
+          const sc = Math.max(0.25, 1 - i * 0.06) * (0.75 + 0.35 * Math.abs(Math.sin(now / 260 + i * 1.7)));
+          m.scale.set(sc, sc * 1.7, sc);
         });
         wanderersRef.current.forEach((w: any, i: number) => {
           const m = wanderMeshes[i]; if (!m) return;
@@ -4259,7 +4288,7 @@ export default function App() {
       glCanvas.style.opacity = '0';
       if (canvasRef.current) canvasRef.current.style.opacity = '1';
     };
-  }, [started, battle]);
+  }, [started]);
 
   /* keyboard */
   useEffect(() => {
@@ -6154,7 +6183,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6477,8 +6506,7 @@ export default function App() {
         style={{ height: 'calc(100dvh - var(--safe-area-inset-top))' }}>
         <h1 className="sr-only">{battle ? `Battle: ${battle.title}` : location}</h1>
 
-        {!battle && (
-          <>
+        <div className={battle ? 'invisible' : ''} aria-hidden={!!battle}>
             <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full"
               aria-label="Bramblevale overworld. Move with WASD or arrow keys, press E to interact." />
             <canvas ref={glRef} className="pointer-events-none absolute inset-0 z-[5] block h-full w-full opacity-0 transition-opacity duration-500" aria-hidden="true" />
@@ -6493,8 +6521,7 @@ export default function App() {
                     : hour >= 16 ? 'inset 0 0 0 999px rgba(255,140,60,.12)' : 'none';
                 })(),
               }} />
-          </>
-        )}
+        </div>
 
 {!battle && (() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins);
           if (w === 'Sunny') return null;
@@ -6622,7 +6649,7 @@ export default function App() {
               <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
               {/* DEMO cosmetic: equipped battle aura */}
               {equippedAura && activeMon.hp > 0 && (
-                <div aria-hidden="true" className="evo-glow-ring pointer-events-none absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                <div aria-hidden="true" className="animate-pulse pointer-events-none absolute left-1/2 top-1/2 h-[118%] w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full"
                   style={{ background: `radial-gradient(circle, ${equippedAura.color}cc 0%, ${equippedAura.color}55 45%, transparent 72%)` }} />
               )}
               <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}

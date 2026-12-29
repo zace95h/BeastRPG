@@ -1053,7 +1053,7 @@ export function Hud(ctx: Record<string, any>) {
 }
 
 export function EvolutionOverlay(ctx: Record<string, any>) {
-  const { bg, cancelEvolution, currentEvo, def, evoFlashWhite, evoPhase, evoQueue, evoShowNew, finishEvolutionStep, name, next, party, s, up, w } = ctx;
+  const { cancelEvolution, currentEvo, evoFlashWhite, evoPhase, evoQueue, evoShowNew, finishEvolutionStep, party } = ctx;
   return (
     <>
         {currentEvo && (() => {
@@ -1138,7 +1138,7 @@ export function EvolutionOverlay(ctx: Record<string, any>) {
 
 
 export function GemStore(ctx: Record<string, any>) {
-  const { a, badge, base, battle, before, bg, chat, checkout, claimMonthlyPass, claimed, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, hour, insufficient, money, monthlyPass, name, panel, partyCap, payDemo, pendingSpend, progress, prompt, purchaseHistory, requestSpend, restorePurchases, s, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, t, today, toggleEquip, trainerName, w } = ctx;
+  const { badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName } = ctx;
   return (
     <>
         {storeOpen && !battle && (

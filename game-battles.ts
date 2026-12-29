@@ -220,7 +220,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     const typeMult = item.typeBoost && (foe.type === item.typeBoost || foe.type2 === item.typeBoost) ? 2.2 : 1;
     return Math.min(0.95, Math.max(0.02,
       (0.25 + (1 - enemy.hp / maxHp(enemy)) * 0.65)
-      * (SHRINE_LEGENDARIES.includes(enemy.speciesId) ? 0.18
+      * (SHRINE_LEGENDARIES.includes(enemy.speciesId) ? 0.09
         : foe.legendary ? 0.32
         : stageOf(foe) >= 3 ? 0.38 : stageOf(foe) === 2 ? 0.72 : 1)
       * (item.ballMult || 1) * typeMult));

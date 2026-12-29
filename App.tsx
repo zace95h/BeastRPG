@@ -46,6 +46,10 @@ import finalSheet2Url from './final_sheet2_cutout.png';
 import terrain1Url from './terrain1.png';
 import terrain2Url from './terrain2.png';
 import terrain3Url from './terrain3.png';
+import buildings1Url from './buildings1_cutout.png';
+import buildings2Url from './buildings2_cutout.png';
+import buildings3Url from './buildings3_cutout.png';
+import buildings4Url from './buildings4_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -72,6 +76,8 @@ const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 /* painted terrain textures: 3 sheets, each a 2x2 of ground textures */
 const TERRAIN_URLS = [terrain1Url, terrain2Url, terrain3Url];
 const TERRAIN_IMGS: (HTMLImageElement | null)[] = TERRAIN_URLS.map(() => null);
+const BUILDING_URLS = [buildings1Url, buildings2Url, buildings3Url, buildings4Url];
+const BUILDING_IMGS: (HTMLImageElement | null)[] = BUILDING_URLS.map(() => null);
 /* tile char -> [sheet, col, row] */
 const TILE_TEXTURE: Record<string, [number, number, number]> = {
   '.': [0, 0, 0], 'f': [0, 1, 0], ',': [0, 0, 1], 'F': [0, 1, 1],
@@ -82,6 +88,10 @@ function preloadSprites(onReady?: () => void) {
   TERRAIN_URLS.forEach((url, i) => {
     if (TERRAIN_IMGS[i]) return;
     const img = new Image(); img.src = url; TERRAIN_IMGS[i] = img;
+  });
+  BUILDING_URLS.forEach((url, i) => {
+    if (BUILDING_IMGS[i]) return;
+    const img = new Image(); img.src = url; BUILDING_IMGS[i] = img;
   });
   SHEETS.forEach((url, i) => {
     if (!url) return;
@@ -3851,6 +3861,44 @@ export default function App() {
         }
       };
       const drawBuilding = (b: Building) => {
+
+        /* painted building model (sprite sheet quadrant) by kind + town biome */
+        {
+          const zone = zoneAt(b.x + 2, b.y + 2);
+          const pick: [number, number, number] =
+            b.kind === 'heal' ? [0, 0, 0]
+            : b.kind === 'lab' ? [3, 0, 0]
+            : b.kind === 'gym' ? [3, 0, 1]
+            : b.kind === 'gym2' ? [3, 1, 0]
+            : b.kind === 'shop' ? (zone === 'Mirrorport' || zone === 'Coral Bay Town' ? [2, 0, 1] : [0, 1, 0])
+            : zone === 'Frostpeak Village' ? [1, 0, 0]
+            : zone === 'Crystalford' ? [1, 1, 0]
+            : zone === 'Dunehaven' ? [1, 0, 1]
+            : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? [1, 1, 1]
+            : zone === 'Verdant Hollow' || zone === 'Whisperwood Forest' ? [2, 0, 0]
+            : zone === 'Stormreach Town' ? [2, 1, 0]
+            : zone === 'Sunpetal Town' || zone === 'Pebblebrook Village' ? [2, 1, 1]
+            : [0, 1, 1];
+          const bImg = BUILDING_IMGS[pick[0]];
+          if (bImg && bImg.complete && bImg.naturalWidth) {
+            const bw = b.w * TILE * 1.14; const bh = bw * 0.94;
+            const cxp = sx(b.x + b.w / 2); const baseY = sy(b.y + b.h) + TILE * 0.22;
+            shadow(b.x + b.w / 2 + 0.25, b.y + b.h + 0.1, bw * 0.46);
+            ctx.drawImage(bImg, pick[1] * bImg.naturalWidth / 2, pick[2] * bImg.naturalHeight / 2,
+              bImg.naturalWidth / 2, bImg.naturalHeight / 2, cxp - bw / 2, baseY - bh, bw, bh);
+            if (b.kind !== 'house') {
+              ctx.font = `800 ${Math.max(12, TILE * 0.27)}px 'Baloo 2', Nunito, sans-serif`;
+              const w = ctx.measureText(b.label).width + 26;
+              const signY = baseY - bh + TILE * 0.32;
+              ctx.fillStyle = 'rgba(255,250,240,.95)';
+              ctx.beginPath(); ctx.roundRect(cxp - w / 2, signY - TILE * 0.24, w, TILE * 0.48, 9); ctx.fill();
+              ctx.strokeStyle = b.roof; ctx.lineWidth = 3; ctx.stroke();
+              ctx.fillStyle = '#1d2a33'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(b.label, cxp, signY + 1);
+            }
+            return;
+          }
+        }
         const x0 = b.x; const x1 = b.x + b.w; const yb = b.y + b.h;
         const wallH = TILE * 1.5; const roofH = TILE * 0.92;
         const dx = TILE * 0.52; const dy = -TILE * 0.4;
@@ -5016,7 +5064,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome6`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · buildings2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

@@ -1,10 +1,11 @@
-import { Backpack, CircleDot, PawPrint, Swords } from 'lucide-react';
+import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, HelpCircle, LogOut, Map as MapIcon, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
-import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed } from './game-monsters';
+import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
 import type { ItemDef, Monster, Species } from './game-monsters';
-import { ZERO_BOOSTS } from './game-systems';
+import { ZERO_BOOSTS, formatCountdown, rewardLabel } from './game-systems';
+import { NPCS, WEATHER_ICON, isNightMinute, shrineOf, weatherAtMinute, zoneAt } from './game-world';
 import type { BattleBoosts } from './game-systems';
 
 /* ---------------- sprites (original SVG creatures) ---------------- */
@@ -607,6 +608,442 @@ export function BattleScene(ctx: Record<string, any>) {
               )}
             </div>
           </div>
+        )}
+    </>
+  );
+}
+
+/* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
+export function Hud(ctx: Record<string, any>) {
+  const { achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate } = ctx;
+  return (
+    <>
+        {!battle && (
+          <>
+            {/* player portrait panel */}
+            <div className="hud-card mmo-panel absolute left-2 top-2 z-20 flex items-center gap-2.5 px-2.5 py-2 sm:left-3 sm:top-3">
+              <div className="relative shrink-0">
+                <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
+                  style={equippedFrame ? { borderColor: equippedFrame.color, borderWidth: 3, boxShadow: `0 0 12px ${equippedFrame.color}` } : undefined}>
+                  {lead && <MonsterSprite species={speciesOf(lead)} shiny={!!lead.shiny} scale={Math.min(1.25, speciesOf(lead).scale ?? 1)} className="h-12 w-12 sm:h-14 sm:w-14" />}
+                </div>
+                {equippedFrame && (
+                  <span aria-label={`Equipped ${equippedFrame.name}`} title={equippedFrame.name}
+                    className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full border border-white bg-black/55 text-[13px] shadow">
+                    {equippedFrame.emoji}
+                  </span>
+                )}
+                {lead?.shiny && (
+                  <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                )}
+                <span className="absolute -bottom-1 -right-1 rounded-full border border-white bg-[#1668b8] px-1.5 text-[11px] font-black leading-4">
+                  {playerLevel}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="wrap-anywhere font-display max-w-[9.5rem] text-base font-bold leading-tight sm:max-w-[12rem] sm:text-lg"
+                  style={equippedNameColor ? { color: equippedNameColor.color, textShadow: `0 0 8px ${equippedNameColor.color}88` } : undefined}>
+                  {trainerName || 'Trainer'} <span className="text-[#a5f29b]">Lv{playerLevel}</span>
+                  {badge && <Trophy size={15} className="mb-0.5 ml-1 inline text-[#ffd54d]" />}
+                </p>
+                {lead && (
+                  <>
+                    <div className="mt-0.5 w-32 sm:w-40"><HpBar mon={lead} dark /></div>
+                    <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40">
+                      <span className="text-[9px] font-black text-white/70">XP</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
+                        <div className="hp-fill h-full bg-[#b388eb]" style={{ width: `${Math.min(100, (lead.xp / xpNeed(lead.level)) * 100)}%` }} />
+                      </div>
+                    </div>
+                  </>
+                )}
+                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs font-black text-[#ffd54d]">
+                  <Coins size={13} /> {money}
+                  <button type="button" onClick={() => openStore('gems')}
+                    aria-label={`Vale Gems balance ${gems}. Open demo gem store`}
+                    title="Vale Gems — open demo gem store (G)"
+                    className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-[#3fd9c9]/80 bg-[#0b3b4a]/80 px-2 py-0.5 text-[#8ff5e8] shadow-[0_0_8px_rgba(63,217,201,.45)] transition hover:brightness-150 active:scale-95">
+                    💎 {gems.toLocaleString()} <Plus size={12} />
+                  </button>
+                  <span className="ml-1 hidden items-center gap-1 text-white/80 sm:inline-flex">
+                    <CircleDot size={13} /> {balls} · <FlaskConical size={13} /> {potions}
+                  </span>
+                </p>
+                <button type="button" onClick={() => openStore()}
+                  aria-label="Open gem store"
+                  className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
+                </button>
+                {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
+                  <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
+                    {gemBoosts.xp2xUntil > storeNow && (
+                      <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
+                    )}
+                    {gemBoosts.shinyCharmUntil > storeNow && (
+                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/100 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
+                    )}
+                  </p>
+                )}
+                <p className="mt-0.5 text-[11px] font-black leading-tight" aria-live="polite"
+                  style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : autosaveStatus === 'saving' ? '#7ec8f7' : '#a5f29b' }}>
+                  {autosaveLabel}
+                </p>
+              </div>
+            </div>
+
+            {/* minimap */}
+            <div className="minimap-wrap absolute right-2 top-2 z-20 flex flex-col items-center sm:right-3 sm:top-3">
+              <div className="relative overflow-hidden rounded-full border-[3px] border-white/80 shadow-[0_6px_18px_rgba(8,30,45,.4)]">
+                <canvas ref={minimapRef} width={288} height={192} className="block h-[88px] w-[132px] sm:h-[104px] sm:w-[156px]" aria-label="Minimap of the whole open world" />
+                <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/45 px-1 text-[10px] font-black text-white">N</span>
+              </div>
+              <div className="mmo-panel mt-1.5 px-2.5 py-1 text-center">
+                <p className="font-display text-[13px] font-bold leading-tight">{location}</p>
+                {(() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins); return (
+                  <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{isNightMinute(mins) ? '🌙' : '☀️'} {clock} · {WEATHER_ICON[w]} {w}</p>
+                ); })()}
+              </div>
+            </div>
+
+            {/* quest tracker */}
+            {questOpen && (
+              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-[13.75rem] max-w-[calc(100vw-1rem)] px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-64" aria-label="Quests">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em] text-[#ffd54d]">
+                  <ScrollText size={13} /> QUESTS
+                  {claimableCount > 0 && (
+                    <span className="ml-auto rounded-full border border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-2 py-px text-[10px] font-black tracking-normal text-white shadow-[0_0_10px_rgba(255,106,77,.8)]">
+                      {claimableCount} to claim!
+                    </span>
+                  )}
+                </p>
+                <div className="mt-2 flex gap-1" role="tablist" aria-label="Quest tracker tabs">
+                  {([['quests', 'Quests'], ['daily', 'Daily'], ['awards', 'Awards']] as const).map(([tab, label]) => (
+                    <button key={tab} type="button" role="tab" aria-selected={questTab === tab}
+                      onClick={() => setQuestTab(tab)}
+                      className={`flex-1 rounded-lg border px-1 py-1.5 text-[12px] font-black transition active:scale-95 ${
+                        questTab === tab
+                          ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]'
+                          : 'border-white/25 bg-white/10 text-white/75 hover:brightness-150'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {questTab === 'quests' && (
+                  <ul className="mt-2 grid gap-1.5">
+                    {objectives.map((o) => (
+                      <li key={o.label} className="flex items-start gap-1.5 text-[13px] font-bold leading-tight">
+                        {o.done
+                          ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#57c84c]" />
+                          : <Circle size={15} className="mt-0.5 shrink-0 text-white/50" />}
+                        <span className="min-w-0">
+                          <span className={o.done ? 'text-white/55 line-through' : ''}>{o.label}</span>
+                          <span className="block text-[11px] font-black text-[#7ec8f7]">{o.progress}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {questTab === 'daily' && (
+                  <div className="mt-2 grid gap-2">
+                    {todaysDailyDefs.map((d) => {
+                      const cur = Math.min(d.target, effectiveDaily.progress[d.id] || 0);
+                      const claimed = effectiveDaily.claimed.includes(d.id);
+                      const done = cur >= d.target;
+                      return (
+                        <div key={d.id} className={`rounded-xl border px-2.5 py-2 ${claimed ? 'border-white/15 bg-white/5 opacity-70' : done ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
+                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
+                            <span aria-hidden="true">{d.icon}</span> {d.label}
+                          </p>
+                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${cur} of ${d.target}`}>
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#57c84c] to-[#a5f29b]" style={{ width: `${(cur / d.target) * 100}%` }} />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{cur}/{d.target}</span>
+                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(d)}</span>
+                            {claimed
+                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                              : done
+                                ? <button type="button" onClick={() => claimDaily(d.id)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
+                                : <span className="ml-auto text-[11px] font-black text-white/50">In progress</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className={`rounded-xl border px-2.5 py-2 ${effectiveDaily.claimed.includes('bonusChest') ? 'border-white/15 bg-white/5 opacity-70' : bonusReady ? 'border-[#ffd54d] bg-[#f5b921]/20 shadow-[0_0_12px_rgba(255,213,77,.45)]' : 'border-dashed border-white/30 bg-white/5'}`}>
+                      <p className="text-[13px] font-black leading-tight">🎁 Bonus chest <span className="text-[#ffd54d]">💎 25</span></p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-white/65">Claim all 3 daily quests</span>
+                        {effectiveDaily.claimed.includes('bonusChest')
+                          ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                          : bonusReady
+                            ? <button type="button" onClick={claimDailyBonus} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim chest</button>
+                            : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-bold leading-snug text-white/60">
+                      Resets at midnight (your local time). Same 3 quests for every trainer today.
+                      {guestMode ? ' Guest mode: progress is not saved.' : ''}
+                    </p>
+                  </div>
+                )}
+                {questTab === 'awards' && (
+                  <div className="mt-2 grid max-h-[46dvh] gap-2 overflow-y-auto pr-1">
+                    {guestMode && (
+                      <p className="text-[11px] font-bold leading-snug text-[#ffb199]">Guest mode: achievement progress is not saved.</p>
+                    )}
+                    {[...achievements]
+                      .sort((a, b) => (a.claimed ? 2 : a.complete ? 0 : 1) - (b.claimed ? 2 : b.complete ? 0 : 1))
+                      .map((a) => (
+                        <div key={a.id} className={`rounded-xl border px-2.5 py-2 ${a.claimed ? 'border-white/15 bg-white/5 opacity-70' : a.complete ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
+                          <p className="wrap-anywhere text-[13px] font-black leading-tight">
+                            <span aria-hidden="true">{a.complete || a.claimed ? a.icon : '🔒'}</span> {a.name}
+                          </p>
+                          <p className="wrap-anywhere text-[11px] font-bold leading-snug text-white/65">{a.desc}</p>
+                          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${Math.min(a.current, a.target)} of ${a.target}`}>
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#f5b921] to-[#ffe082]" style={{ width: `${Math.min(100, (a.current / a.target) * 100)}%` }} />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{Math.min(a.current, a.target).toLocaleString()}/{a.target.toLocaleString()}</span>
+                            <span className="text-[11px] font-black text-[#ffd54d]">{rewardLabel(a)}</span>
+                            {a.claimed
+                              ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
+                              : a.complete
+                                ? <button type="button" onClick={() => claimAchievement(a.id, a.name, a.coins, a.gems, a.complete)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
+                                : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </aside>
+            )}
+
+            {/* location toast */}
+            {toast && (
+              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[25%] z-30 px-3 text-center" aria-live="polite">
+                <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
+                  {toast}
+                </p>
+                <div className="mx-auto mt-2 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-[#ffd54d] to-transparent" />
+              </div>
+            )}
+
+            {/* interact prompt */}
+            {prompt && !dialogue && !nearbyTrainerId && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
+                <button type="button" onClick={interact}
+                  className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5b921] text-sm font-black text-[#402c00]">E</span>
+                  {prompt}
+                </button>
+              </div>
+            )}
+            {notice && !dialogue && (
+              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[11.5rem] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-52" aria-live="polite">
+                {notice}
+              </p>
+            )}
+
+            {/* nearby trainer prompt (non-blocking) */}
+            {nearbyTrainerId && !dialogue && !panel && !storeOpen && !shrinePopup && (() => {
+              const npc = NPCS.find((n) => n.id === nearbyTrainerId);
+              if (!npc || flags[`trainer_${npc.id}`]) return null;
+              return (
+                <div className="anim-pop absolute inset-x-0 bottom-[11rem] z-30 mx-auto w-max max-w-[92vw] sm:bottom-48">
+                  <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
+                    onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
+                    <Swords size={18} /> Battle {npc.name}
+                  </button>
+                  <p className="mt-1 text-center text-xs font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">or just walk away</p>
+                </div>
+              );
+            })()}
+
+            {/* dialogue */}
+            {dialogue && (
+              <div className="modal-overlay z-40" onClick={() => setDialogue(null)} role="presentation">
+                <div className="mmo-panel-solid anim-pop modal-card px-4 py-3" aria-live="polite" onClick={(e) => e.stopPropagation()}>
+                <p className="font-display text-base font-bold text-[#ffd54d]">{dialogue.name}</p>
+                <p className="wrap-anywhere mt-0.5 text-[15px] font-semibold leading-snug">{dialogue.text}</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {dialogue.actionId && (
+                    <button type="button" className="btn btn-primary !min-h-[40px]" onClick={dialogueAction}>
+                      <Swords size={16} /> {dialogue.actionLabel}
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-soft !min-h-[40px]" onClick={() => setDialogue(null)}>
+                    {dialogue.actionId ? 'Not yet' : 'Close'}
+                  </button>
+                </div>
+                </div>
+              </div>
+            )}
+
+            {/* legendary shrine pop-up */}
+            {shrinePopup && (() => {
+              const shrine = shrineOf(shrinePopup);
+              if (!shrine) return null;
+              const sp = SPECIES[shrine.speciesId];
+              const dormant = !!flags[`legend_caught_${sp.id}`];
+              const seen = dex.seen.includes(sp.id) || dormant;
+              const allFainted = party.every((m) => m.hp <= 0);
+              return (
+                <div className="modal-overlay z-40" onClick={() => setShrinePopup(null)} role="presentation">
+                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center !border-2 !border-[#ffd54d]/70"
+                    role="dialog" aria-label={`Shrine of ${sp.name}`} onClick={(e) => e.stopPropagation()}>
+                    <p className="text-[11px] font-black tracking-[0.24em] text-[#ffd54d]">★ LEGENDARY SHRINE ★</p>
+                    <div className="relative mx-auto flex h-44 items-center justify-center">
+                      {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-40 w-40 rounded-full" />}
+                      <MonsterSprite species={sp} silhouette={!seen}
+                        scale={Math.min(1.35, sp.scale ?? 1)} className="anim-bob relative h-40 w-40" />
+                    </div>
+                    <p className="font-display text-2xl font-extrabold leading-tight">
+                      {dormant ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
+                      {dex.shinyCaught.includes(sp.id) && <> <ShinyBadge /></>}
+                    </p>
+                    <span className="mt-1 flex flex-wrap justify-center gap-1">
+                      <TypeChip type={sp.type} type2={sp.type2} />
+                      <span className="inline-block rounded-full bg-black/40 px-2 py-0.5 text-[11px] font-black text-[#ffd54d]">
+                        Lv {shrine.level} · {zoneAt(shrine.x, shrine.y)}
+                      </span>
+                    </span>
+                    <p className="wrap-anywhere mt-2 text-sm font-semibold leading-snug text-white/85">{shrine.lore}</p>
+                    <p className="mt-2 text-[13px] font-black text-[#7ec8f7]">
+                      {dormant
+                        ? 'This shrine is dormant — its legendary travels with you now.'
+                        : `Signature move: ${MOVES[sp.evoMove!].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
+                    </p>
+                    {party.length >= partyCap && !dormant && (
+                      <p className="mt-1 text-[13px] font-black text-[#ffb199]">Your party is full ({partyCap}) — you can battle, but not catch, until a slot frees up.</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      {!dormant && (
+                        <button type="button" className="btn btn-primary" disabled={allFainted}
+                          onClick={() => startShrineBattle(shrine)}>
+                          <Swords size={17} /> {allFainted ? 'Heal your party first' : `Challenge ${sp.name}`}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-soft" onClick={() => setShrinePopup(null)}>
+                        {dormant ? 'Close' : 'Not yet'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* chat */}
+            {chatOpen && !storeOpen && (
+              <div className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
+                <div ref={chatScrollRef} className="chat-scroll h-24 overflow-y-auto pr-1 sm:h-28" aria-live="polite">
+                  {chat.map((m, i) => (
+                    <p key={i} className="wrap-anywhere text-[12.5px] font-semibold leading-snug">
+                      <span className="font-black" style={{ color: m.color }}>[{m.channel}]</span>{' '}
+                      <span className="font-black text-white">{m.from}:</span>{' '}
+                      <span className="text-white/85">{m.text}</span>
+                    </p>
+                  ))}
+                </div>
+                <div className="mt-1.5 flex gap-1.5">
+                  <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') sendChat(); }}
+                    placeholder="Say something..."
+                    aria-label="Chat message"
+                    className="min-w-0 flex-1 rounded-lg border border-white/30 bg-black/40 px-2.5 py-1.5 text-sm font-semibold text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                  <button type="button" aria-label="Send chat message" onClick={sendChat}
+                    className="grid w-10 shrink-0 place-items-center rounded-lg bg-[#1668b8] text-white transition hover:brightness-125 active:scale-95">
+                    <Send size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* virtual joystick (bottom-left, transparent) */}
+            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+              <div
+                ref={joyBaseRef}
+                role="application"
+                aria-label="Virtual joystick. Drag to move."
+                className="joy-left absolute bottom-[124px] left-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                onPointerDown={joyStart}
+                onPointerMove={(e) => { if (joyActiveRef.current) joyUpdate(e); }}
+                onPointerUp={joyEnd}
+                onPointerCancel={joyEnd}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
+                  style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
+              </div>
+            )}
+
+            {/* view joystick (bottom-right): drag to orbit camera, double-tap to reset */}
+            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+              <div
+                ref={viewBaseRef}
+                role="application"
+                aria-label="View joystick. Drag to look around. Double tap to reset view."
+                className="joy-right absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                onPointerDown={viewStart}
+                onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
+                onPointerUp={viewEnd}
+                onPointerCancel={viewEnd}
+                onDoubleClick={() => { camYawRef.current = 0; camHeightRef.current = 9.5; }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
+                  style={{ transform: `translate(calc(-50% + ${viewKnob.x}px), calc(-50% + ${viewKnob.y}px))` }} />
+              </div>
+            )}
+
+            {/* hotbar */}
+            <nav className="hotbar-row absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1.5 sm:gap-2" aria-label="Hotbar">
+              <button type="button" className="hotbar-btn" aria-label="Open inventory" title="Inventory (B)" onClick={() => setPanel('bag')}>
+                <span className="hotbar-key">B</span><Backpack size={24} />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open shop" title="Shop" onClick={() => { setShopMsg(''); setPanel('shop'); }}>
+                <Store size={24} className="text-[#ffd54d]" />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open party" title="Party (P)" onClick={() => setPanel('party')}>
+                <span className="hotbar-key">P</span><PawPrint size={24} />
+                <span className="hotbar-count">{party.length}</span>
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open map" title="Map (M)" onClick={() => setPanel('map')}>
+                <span className="hotbar-key">M</span><MapIcon size={24} />
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open Monster Dex" title="Monster Dex (K)" onClick={() => setPanel('dex')}>
+                <span className="hotbar-key">K</span><BookOpen size={24} />
+                <span className="hotbar-count">{dex.caught.length}</span>
+              </button>
+            </nav>
+
+            {/* menu buttons */}
+            <div className="menu-row absolute right-2 top-[10.8rem] z-20 flex flex-col gap-2 sm:bottom-3 sm:right-3 sm:top-auto sm:flex-row">
+              <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
+                <Save size={20} />
+              </button>
+              <button type="button" className="menu-btn relative" aria-label={claimableCount > 0 ? `Toggle quest tracker, ${claimableCount} rewards to claim` : 'Toggle quest tracker'} title="Quests" onClick={() => setQuestOpen((o) => !o)}>
+                <ScrollText size={20} />
+                {claimableCount > 0 && (
+                  <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-1 text-[11px] font-black leading-none text-white shadow-[0_0_10px_rgba(255,106,77,.85)]">
+                    {claimableCount}
+                  </span>
+                )}
+              </button>
+              <button type="button" className="menu-btn" aria-label="Toggle chat" title="Chat" onClick={() => setChatOpen((o) => !o)}>
+                <MessageCircle size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Settings" title="Settings" onClick={() => setPanel('settings')}>
+                <Settings size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Help" title="Help" onClick={() => setPanel('help')}>
+                <HelpCircle size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Log out / switch trainer" title="Log out / switch trainer"
+                onClick={() => void logout()}>
+                <LogOut size={20} />
+              </button>
+            </div>
+          </>
         )}
     </>
   );

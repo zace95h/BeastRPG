@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { SPECIES, resolveSpeciesId, stageOf } from './game-monsters';
 import type { Monster } from './game-monsters';
 import { ALL_ZONES, SHRINES, TRAINERS, ZONE_FLAG } from './game-world';
@@ -394,4 +395,164 @@ export function buildQuestDerived(args: {
     + achievements.filter((a) => a.complete && !a.claimed).length;
   const claimableAchievementIds = achievements.filter((a) => a.complete && !a.claimed).map((a) => a.id).join(',');
   return { todayKey, todaysDailyDefs, effectiveDaily, achievements, bonusReady, claimableCount, claimableAchievementIds };
+}
+
+/* ---------- gem store logic hook (Stripe test mode) ---------- */
+export function useGemStore(ctx: Record<string, any>) {
+  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass } = ctx;
+  function openStore(tab: typeof storeTab = 'gems') {
+    setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
+  }
+  function recordPurchase(label: string, price: string, id?: string) {
+    setPurchaseHistory((h) => [{
+      id: id || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(), label, price,
+    }, ...h].slice(0, 30));
+  }
+  function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
+    if (offer.gems) setGems((g) => g + (offer.gems || 0));
+    if (offer.id === 'starterPack') {
+      setGems((g) => g + 300);
+      changeInventory('grandBall', 5); changeInventory('superTonic', 5); changeInventory('xpCandy', 2);
+    } else if (offer.id === 'limitedBundle') {
+      setGems((g) => g + 900);
+      changeInventory('ultraBall', 3); changeInventory('levelBonbon', 1); changeInventory('xpIncense', 1);
+    } else if (offer.id === 'monthlyPass') {
+      setMonthlyPass((p) => ({
+        until: Math.max(Date.now(), p.until) + 30 * 24 * 3600 * 1000,
+        lastClaimDay: p.lastClaimDay,
+      }));
+    }
+    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
+  }
+  async function startStripeCheckout(offer: CheckoutOffer) {
+    const session = await sbEnsureSession();
+    if (!session || guestMode) { setCheckout(null); setStoreMsg('Log in with your account first — purchases are tied to your account.'); showNotice('Log in first — purchases are tied to your account.'); return; }
+    setCheckout({ offer, stage: 'processing', method: 'Stripe' });
+    try {
+      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ offerId: offer.id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is not set up yet.');
+      window.location.href = data.url;
+    } catch (e: any) {
+      setCheckout(null);
+      setStoreMsg(`Could not start checkout: ${e?.message || 'unknown error'}`);
+      showNotice(`Could not start checkout: ${e?.message || 'unknown error'}`);
+    }
+  }
+  function payDemo() { if (checkout && checkout.stage === 'pay') void startStripeCheckout(checkout.offer); }
+  const stripeCheckedRef = useRef(false);
+  const claimedStripeRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!started || guestMode || stripeCheckedRef.current) return;
+    const q = new URLSearchParams(window.location.search);
+    const sid = q.get('session_id');
+    if (q.get('stripe') === 'cancelled') { window.history.replaceState({}, '', window.location.pathname); showNotice('Checkout cancelled — nothing was charged.'); return; }
+    if (q.get('stripe') !== 'success' || !sid) return;
+    stripeCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/verify-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: sid }) });
+        const data = await res.json().catch(() => ({}));
+        window.history.replaceState({}, '', window.location.pathname);
+        if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
+        claimedStripeRef.current.add(sid);
+        const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
+        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
+      } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+  const pendingCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!started || guestMode || pendingCheckedRef.current) return;
+    pendingCheckedRef.current = true;
+    void (async () => {
+      try {
+        const session = await sbEnsureSession(); if (!session) return;
+        const res = await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
+        let granted = 0;
+        for (const item of list) {
+          if (claimedStripeRef.current.has(item.sessionId)) continue;
+          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
+          const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
+          if (!offer) continue;
+          claimedStripeRef.current.add(item.sessionId);
+          grantOffer(offer, item.sessionId); granted++;
+        }
+        if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
+      } catch { /* webhook table not set up yet */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+  function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
+    if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
+      setStoreMsg('Party is already at the demo maximum of 8 slots.');
+      return;
+    }
+    if (gems < price) { setInsufficient({ name, price }); return; }
+    setPendingSpend({ kind, id, name, price });
+  }
+  function confirmSpend() {
+    if (!pendingSpend) return;
+    const { kind, id, name, price } = pendingSpend;
+    if (gems < price) { setPendingSpend(null); setInsufficient({ name, price }); return; }
+    setGems((g) => Math.max(0, g - price));
+    if (kind === 'cosmetic') {
+      const def = cosmeticById(id);
+      if (def) {
+        setCosmeticsOwned((o) => (o.includes(id) ? o : [...o, id]));
+        setCosmeticsEquipped((e) => ({ ...e, [def.slot]: id }));
+      }
+      setStoreMsg(`✓ ${name} unlocked and equipped! (Demo — no real money spent.)`);
+    } else if (id === 'xp2x') {
+      setGemBoosts((b) => ({ ...b, xp2xUntil: Math.max(Date.now(), b.xp2xUntil) + 3600 * 1000 }));
+      setStoreMsg('✓ 2× XP active for 1 hour! (Demo boost.)');
+    } else if (id === 'shinyCharm') {
+      setGemBoosts((b) => ({ ...b, shinyCharmUntil: Math.max(Date.now(), b.shinyCharmUntil) + 3600 * 1000 }));
+      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! (Demo boost.)');
+    } else if (id === 'extraSlot') {
+      setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
+      setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! (Demo boost.)`);
+    } else if (id === 'masterPack') {
+      changeInventory('crownBall', 1); changeInventory('ultraBall', 5);
+      setStoreMsg('✓ Master-Tier Ball Pack added to your bag: 1 Crown Ball + 5 Ultra Balls! (Demo.)');
+    }
+    recordPurchase(name, `💎 ${price} (demo)`);
+    setPendingSpend(null);
+    scheduleSaveSoon();
+  }
+  function toggleEquip(def: CosmeticDef) {
+    setCosmeticsEquipped((e) => {
+      const next = { ...e };
+      if (next[def.slot] === def.id) delete next[def.slot];
+      else next[def.slot] = def.id;
+      return next;
+    });
+    setStoreMsg(cosmeticsEquipped[def.slot] === def.id ? `${def.name} unequipped.` : `✓ ${def.name} equipped!`);
+    scheduleSaveSoon();
+  }
+  function claimMonthlyPass() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Vale Pass — grab one above (demo).'); return; }
+    if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. (Demo pass.)'); return; }
+    setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
+    setGems((g) => g + 50);
+    recordPurchase('Monthly Pass daily gems', '+💎 50 (demo)');
+    setStoreMsg('✓ Claimed 50 Vale Gems from your Monthly Vale Pass! (Demo.)');
+    scheduleSaveSoon();
+  }
+  function restorePurchases() {
+    const msg = purchaseHistory.length
+      ? `Demo restore: ${purchaseHistory.length} demo purchase${purchaseHistory.length === 1 ? '' : 's'} found on this profile — everything is already applied. No real purchases exist to restore.`
+      : 'Demo restore: no demo purchases on this profile yet. No real purchases exist to restore.';
+    setStoreMsg(msg);
+    showNotice('Restore purchases (demo) — see the store message.');
+  }
+  return { openStore, startStripeCheckout, payDemo, requestSpend, confirmSpend, toggleEquip, claimMonthlyPass, restorePurchases };
 }

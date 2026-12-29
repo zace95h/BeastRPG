@@ -88,14 +88,18 @@ export default function App() {
   const nearbyTrainerRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
+  const [battleSpeed, setBattleSpeed] = useState<1 | 2>(1);
+  const battleSpeedRef = useRef(1);
+  battleSpeedRef.current = battleSpeed;
+  const [arenaStreak, setArenaStreak] = useState(0);
   const [lunge, setLunge] = useState<'player' | 'enemy' | null>(null);
   const [hitSide, setHitSide] = useState<'player' | 'enemy' | null>(null);
   const [dmgPop, setDmgPop] = useState<{ side: 'player' | 'enemy'; dmg: number; crit: boolean; eff: number; key: number } | null>(null);
   const showDmgPop = (side: 'player' | 'enemy', hit: { dmg: number; crit: boolean; eff: number }, delay = 220) => {
     setTimeout(() => {
       setDmgPop({ side, ...hit, key: Date.now() });
-      setTimeout(() => setDmgPop(null), 1100);
-    }, delay);
+      setTimeout(() => setDmgPop(null), 1100 / battleSpeedRef.current);
+    }, delay / battleSpeedRef.current);
   };
   /* Battle animations: type burst on the target, screen shake on crits
      and super-effective hits, MISS pop on a whiff. */
@@ -105,8 +109,8 @@ export default function App() {
     setTimeout(() => {
       setBattleFx({ side, type, crit, miss, key: Date.now() + Math.random() });
       if (crit || eff > 1) setShakeKey(Date.now());
-      setTimeout(() => setBattleFx(null), 750);
-    }, delay);
+      setTimeout(() => setBattleFx(null), 750 / battleSpeedRef.current);
+    }, delay / battleSpeedRef.current);
   };
   const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | 'settings' | null>(null);
   const avatarRef = useRef({ girl: false, pet: 'cindervix' });
@@ -315,6 +319,9 @@ export default function App() {
       coinsEarned: Math.max(num(stored.coinsEarned), derivedCoins),
       zonesVisited: Math.max(num(stored.zonesVisited), zonesVisitedCount(loadedFlags)),
       fish: num((stored as Partial<LifetimeCounters>).fish),
+      rematchWins: num((stored as Partial<LifetimeCounters>).rematchWins),
+      arenaWins: num((stored as Partial<LifetimeCounters>).arenaWins),
+      arenaBest: num((stored as Partial<LifetimeCounters>).arenaBest),
     };
   }
   /* Fake players react in chat when a legendary is met or caught. */
@@ -359,16 +366,16 @@ export default function App() {
     saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
   });
   /* ---------- battles ---------- */
-  const { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8 } = useBattleStarters({
+  const { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena } = useBattleStarters({
     setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, clockMinRef,
   });
   const { enemy, activeMon, catchChanceForItem, playerAttack, throwBall, chooseBattleHealing, applyBattleItemTo, useBattleBoost, runAway, switchMonster, finishBattle } = useBattleActions({
-    announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef,
+    announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak,
   });
 
   /* ---------- overworld interactions ---------- */
   const { findInteractable, interact, dialogueAction } = useOverworld({
-    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, started, storeOpen, trackDaily,
+    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily,
   });
 
 
@@ -499,7 +506,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure18`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -541,7 +548,7 @@ export default function App() {
         })()}
 
         {/* ---------- battle scene ---------- */}
-        <BattleScene {...{ activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost }} />
+        <BattleScene {...{ activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed }} />
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
@@ -587,7 +594,7 @@ export default function App() {
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}
-        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft }} />
+        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters }} />
       </div>
   );
 

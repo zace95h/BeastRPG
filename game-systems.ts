@@ -235,10 +235,12 @@ export type DailyQuestState = { date: string; progress: Record<string, number>; 
 export type LifetimeCounters = {
   catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
   shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number; fish: number;
+  rematchWins: number; arenaWins: number; arenaBest: number;
 };
 export const emptyCounters = (): LifetimeCounters => ({
   catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
   shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0, fish: 0,
+  rematchWins: 0, arenaWins: 0, arenaBest: 0,
 });
 export function localDateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

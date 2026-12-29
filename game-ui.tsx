@@ -309,7 +309,7 @@ export function makeJoystickHandlers(
 
 /* ---------- battle scene ---------- */
 export function BattleScene(ctx: Record<string, any>) {
-  const { activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost } = ctx;
+  const { activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed } = ctx;
   return (
     <>
         {battle && enemy && activeMon && (
@@ -350,6 +350,11 @@ export function BattleScene(ctx: Record<string, any>) {
               })}
             </svg>
             <div className="battle-ground absolute inset-x-0 bottom-0 h-[54%]" />
+            <button type="button" aria-label="Toggle battle animation speed"
+              className="absolute right-2 top-2 z-30 rounded-full bg-black/55 px-3 py-1.5 text-sm font-black text-white backdrop-blur transition hover:bg-black/75 sm:right-4 sm:top-4"
+              onClick={() => setBattleSpeed(battleSpeed === 2 ? 1 : 2)}>
+              {battleSpeed === 2 ? '⏩ 2× speed' : '▶ 1× speed'}
+            </button>
             <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
               {[-500, -250, 0, 250, 500, 750, 1000, 1250, 1500].map((x) => (
                 <line key={x} x1="500" y1="0" x2={x} y2="400" stroke="rgba(255,255,255,.14)" strokeWidth="3" />
@@ -1550,7 +1555,7 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters } = ctx;
   return (
     <>
         {panel && (
@@ -1584,6 +1589,28 @@ export function Panels(ctx: Record<string, any>) {
                     <p className="mt-1 text-sm font-bold text-white/70">
                       Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Sunpetal Badge' : ''}
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button type="button" className="btn btn-soft !min-h-[40px] text-sm"
+                        onClick={() => setParty((p: any[]) => [...p].sort((a, b) => b.level - a.level))}>
+                        ↕ Sort by level
+                      </button>
+                      <span className="text-xs font-bold text-white/60">Use ↑ ↓ on a card to reorder. Your first healthy monster leads battles.</span>
+                    </div>
+                    <div className="mt-3 rounded-2xl border-2 border-[#ffd54d]/70 bg-black/35 px-4 py-3">
+                      <p className="font-display text-lg font-extrabold text-[#ffd54d]">🏟️ Champion Arena</p>
+                      <p className="mt-0.5 text-sm font-bold text-white/75">
+                        Endless streak battles vs final-form teams (Lv {Math.min(92, 55 + arenaStreak * 3)}+, +3 per win).
+                        Current streak: <span className="text-white">{arenaStreak}</span>
+                        {counters?.arenaWins ? <> · Arena wins: <span className="text-white">{counters.arenaWins}</span></> : null}
+                        {counters?.rematchWins ? <> · Gym rematches won: <span className="text-white">{counters.rematchWins}</span></> : null}
+                      </p>
+                      <button type="button" className="btn btn-gold mt-2 w-full"
+                        disabled={!party.some((m: any) => m.hp > 0)}
+                        onClick={() => startArena(arenaStreak)}>
+                        ⚔️ {arenaStreak > 0 ? `Continue streak ${arenaStreak}` : 'Start arena streak'} · win {800 + arenaStreak * 400} coins
+                      </button>
+                      <p className="mt-1 text-xs font-bold text-white/55">Losing ends the streak, but arena medics heal your team free. No coin penalty, no trip home.</p>
+                    </div>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       {party.map((m, i) => {
                         const s = speciesOf(m); const st = statsOf(m);
@@ -1617,6 +1644,19 @@ export function Panels(ctx: Record<string, any>) {
                             <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
                               <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
                             </button>
+                            <div className="mt-2 flex gap-2">
+                              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === 0}
+                                aria-label={`Move ${s.name} up`}
+                                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑ Up</button>
+                              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === party.length - 1}
+                                aria-label={`Move ${s.name} down`}
+                                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })}>↓ Down</button>
+                              {i === 0
+                                ? <span className="grid flex-1 place-items-center rounded-full bg-[#ffd54d] px-2 text-sm font-black text-[#402c00]">★ Lead</span>
+                                : <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
+                                    aria-label={`Make ${s.name} lead`}
+                                    onClick={() => setParty((p: any[]) => [p[i], ...p.filter((_, j) => j !== i)])}>★ Lead</button>}
+                            </div>
                           </article>
                         );
                       })}
@@ -1970,6 +2010,8 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 75 (~50%), Stage 2 / evolved 50 (~33%), Final form 25 (~17%) — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
+                    <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
+                    <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the party screen, sort by level in one tap, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
                     <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>

@@ -4,7 +4,7 @@ import type { Npc, Shrine } from './game-world';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, started, storeOpen, trackDaily } = ctx;
+  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily } = ctx;
   function healParty() {
     trackDaily('heal');
     bumpCounters({ heals: 1 });
@@ -20,56 +20,56 @@ export function useOverworld(ctx: Record<string, any>) {
         actionId: 'shop', actionLabel: 'Browse the shop',
       });
     } else if (kind === 'gym') {
-      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Sunpetal Badge suits you.' });
+      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Sunpetal Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym1r', actionLabel: '⚔️ Rematch Marisol (Lv 36-39)' });
       else setDialogue({
         name: 'Summit Gym',
         text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
         actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
       });
     } else if (kind === 'gym2') {
-      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back for more heat, champion? That Emberfall Badge suits you.' });
+      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back to visit, champion? That Emberfall Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym2r', actionLabel: '⚔️ Rematch Pyra (Lv 44-48)' });
       else setDialogue({
         name: 'Emberfall Gym',
         text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
         actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
       });
     } else if (kind === 'gym3') {
-      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to watch the tide, champion? That Mirror Badge suits you.' });
+      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to visit, champion? That Mirror Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym3r', actionLabel: '⚔️ Rematch Marina (Lv 50-54)' });
       else setDialogue({
         name: 'Mirrorport Gym',
         text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 30–34) here in Mirrorport. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Ready to challenge her?',
         actionId: 'gym3', actionLabel: 'Challenge Gym Leader Marina',
       });
     } else if (kind === 'gym4') {
-      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you.' });
+      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym4r', actionLabel: '⚔️ Rematch Sylva (Lv 56-60)' });
       else setDialogue({
         name: 'Verdant Hollow Gym',
         text: 'Gym Leader Sylva leads a Leaf team of three (levels 36-40) here in Verdant Hollow. Heal at the town heal center first, bring tonics, and mind type matchups - Ember scorches Leaf, Frost wilts it! Ready to challenge her?',
         actionId: 'gym4', actionLabel: 'Challenge Gym Leader Sylva',
       });
     } else if (kind === 'gym5') {
-      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you.' });
+      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym5r', actionLabel: '⚔️ Rematch Nami (Lv 62-66)' });
       else setDialogue({
         name: 'Coral Bay Town Gym',
         text: 'Gym Leader Nami leads a Splash and Leaf team of three (levels 42-46) here in Coral Bay Town. Heal at the town heal center first, bring tonics, and mind type matchups - Spark zaps Splash, Ember scorches Leaf! Ready to challenge her?',
         actionId: 'gym5', actionLabel: 'Challenge Gym Leader Nami',
       });
     } else if (kind === 'gym6') {
-      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you.' });
+      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym6r', actionLabel: '⚔️ Rematch Bram (Lv 68-72)' });
       else setDialogue({
         name: 'Dunehaven Gym',
         text: 'Gym Leader Bram leads a Stone team of three (levels 48-52) here in Dunehaven. Heal at the town heal center first, bring tonics, and mind type matchups - Splash erodes Stone, Leaf cracks it! Ready to challenge her?',
         actionId: 'gym6', actionLabel: 'Challenge Gym Leader Bram',
       });
     } else if (kind === 'gym7') {
-      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you.' });
+      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym7r', actionLabel: '⚔️ Rematch Vesper (Lv 74-78)' });
       else setDialogue({
         name: 'Crystalford Gym',
         text: 'Gym Leader Vesper leads a Shade team of three (levels 54-58) here in Crystalford. Heal at the town heal center first, bring tonics, and mind type matchups - Frost and Spark light up Shade! Ready to challenge her?',
         actionId: 'gym7', actionLabel: 'Challenge Gym Leader Vesper',
       });
     } else if (kind === 'gym8') {
-      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you.' });
+      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you. Fancy a rematch? My team is about 20 levels stronger now!', actionId: 'gym8r', actionLabel: '⚔️ Rematch Volta (Lv 80-84)' });
       else setDialogue({
         name: 'Stormreach Town Gym',
         text: 'Gym Leader Volta leads a Spark team of three (levels 60-64) here in Stormreach Town. Heal at the town heal center first, bring tonics, and mind type matchups - Stone grounds Spark, Leaf shrugs it off! Ready to challenge her?',
@@ -186,7 +186,8 @@ export function useOverworld(ctx: Record<string, any>) {
   }
   function dialogueAction() {
     if (!dialogue?.actionId) return;
-    if (dialogue.actionId === 'gym') startGym();
+    if (/^gym\dr$/.test(dialogue.actionId)) startGymRematch(Number(dialogue.actionId[3]));
+    else if (dialogue.actionId === 'gym') startGym();
     else if (dialogue.actionId === 'gym2') startGym2();
     else if (dialogue.actionId === 'gym3') startGym3();
     else if (dialogue.actionId === 'gym8') startGym8();

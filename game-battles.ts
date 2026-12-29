@@ -152,12 +152,41 @@ export function useBattleStarters(ctx: Record<string, any>) {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
   }
-  return { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8 };
+  /* Endgame: gym rematches. Same leaders, teams scaled +20 levels
+     (cap 88), repeatable for coins. trainerId gymNr keeps badge
+     rewards from firing again. */
+  const GYM_REMATCH: Record<number, { team: [string, number][]; title: string; line: string }> = {
+    1: { team: GYM_TEAM, title: 'Gym Leader Marisol', line: 'Marisol: "A rematch? My team has been training for this exact day!"' },
+    2: { team: GYM2_TEAM, title: 'Gym Leader Pyra', line: 'Pyra: "Back into the fire, champion. We burn hotter now!"' },
+    3: { team: GYM3_TEAM, title: 'Gym Leader Marina', line: 'Marina: "The tide returns, and so do you. Let us see who it carries!"' },
+    4: { team: GYM4_TEAM, title: 'Gym Leader Sylva', line: 'Sylva: "The hollow remembers you. Show me how you have grown!"' },
+    5: { team: GYM5_TEAM, title: 'Gym Leader Nami', line: 'Nami: "The reef has sharpened its guard since your last visit!"' },
+    6: { team: GYM6_TEAM, title: 'Gym Leader Bram', line: 'Bram: "Sand shifts, champion. So has my team. Stand firm!"' },
+    7: { team: GYM7_TEAM, title: 'Gym Leader Vesper', line: 'Vesper: "The crystals foresaw this rematch. They would not say who wins."' },
+    8: { team: GYM8_TEAM, title: 'Gym Leader Volta', line: 'Volta: "One storm was not enough for you? Then take the whole sky!"' },
+  };
+  function startGymRematch(n: number) {
+    const g = GYM_REMATCH[n]; if (!g) return;
+    const team = g.team.map(([s, l]) => makeMonster(s, Math.min(88, l + 20)));
+    startBattle('gym', team, `${g.title} · Rematch`,
+      `${g.line} She sent out ${SPECIES[team[0].speciesId].name}!`, `gym${n}r`);
+  }
+  /* Endgame: Champion Arena. Endless streak battles vs random
+     final-form teams that scale with your current streak. */
+  function startArena(streak: number) {
+    const pool = Array.from(new Set(Object.values(FINAL_POOLS).flat()));
+    const lvl = Math.min(92, 55 + streak * 3);
+    const team = [0, 1, 2].map(() => makeMonster(pick(pool), lvl + Math.floor(Math.random() * 4)));
+    startBattle('gym', team, `🏟️ Champion Arena · Streak ${streak}`,
+      `Arena announcer: "Streak ${streak}! The challenger team takes the field!" They sent out ${SPECIES[team[0].speciesId].name}!`, 'arena');
+  }
+  return { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena };
 }
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef } = ctx;
+  const { announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak } = ctx;
+  const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
   const catchChanceForItem = (item: ItemDef) => {
@@ -180,7 +209,19 @@ export function useBattleActions(ctx: Record<string, any>) {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} coins!`);
     }
-    if (b.kind === 'gym' && b.trainerId === 'gym4') {
+    if (b.kind === 'gym' && b.trainerId === 'arena') {
+      const reward = 800 + arenaStreak * 400;
+      setMoney((m) => m + reward);
+      setArenaStreak(arenaStreak + 1);
+      bumpCounters({ arenaWins: 1 });
+      logs.push(`🏟️ Arena streak ${arenaStreak + 1}! You won ${reward} coins!`);
+    } else if (b.kind === 'gym' && b.trainerId && /^gym\dr$/.test(b.trainerId)) {
+      const n = Number(b.trainerId[3]);
+      const reward = 900 * n;
+      setMoney((m) => m + reward);
+      bumpCounters({ rematchWins: 1 });
+      logs.push(`Rematch won! You earned ${reward} coins!`);
+    } else if (b.kind === 'gym' && b.trainerId === 'gym4') {
       setMoney((m) => m + 2400);
       setFlags((f) => ({ ...f, badge4: true }));
       logs.push('You won 2400 coins and the Verdant Badge!');
@@ -217,9 +258,9 @@ export function useBattleActions(ctx: Record<string, any>) {
   function enemyLungeSoon() {
     setTimeout(() => {
       setLunge('enemy');
-      setTimeout(() => { setHitSide('player'); setTimeout(() => setHitSide(null), 420); }, 200);
-      setTimeout(() => setLunge(null), 520);
-    }, 380);
+      setTimeout(() => { setHitSide('player'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
+      setTimeout(() => setLunge(null), spd(520));
+    }, spd(380));
   }
   function playerAttack(moveId: string) {
     if (!battle || !enemy || !activeMon || battle.phase !== 'fight') return;
@@ -236,8 +277,8 @@ export function useBattleActions(ctx: Record<string, any>) {
     let newBoosts = battle.boosts;
     let phase: Battle['phase'] = 'menu';
     let result: Battle['result'];
-    setLunge('player'); setTimeout(() => setLunge(null), 520);
-    setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), 420); }, 200);
+    setLunge('player'); setTimeout(() => setLunge(null), spd(520));
+    setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
     if (Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
       logs.push('But it missed!');
       playFx('enemy', move.type, false, 1, 200, true);
@@ -518,7 +559,11 @@ export function useBattleActions(ctx: Record<string, any>) {
        that is already past its threshold), queued one by one. */
     queueEvolutions(party);
     lastTileRef.current = `${Math.floor(posRef.current.x)},${Math.floor(posRef.current.y)}`;
-    if (b.result === 'lost') {
+    if (b.result === 'lost' && b.trainerId === 'arena') {
+      setArenaStreak(0);
+      setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
+      setDialogue({ name: '🏟️ Champion Arena', text: 'Your streak ends here, champion. The arena medics patched your team up free of charge. Come back and start a new streak any time from your party screen!' });
+    } else if (b.result === 'lost') {
       setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
       setMoney((m) => Math.max(0, m - 100));
       posRef.current = { x: 13, y: 95 };
@@ -543,6 +588,10 @@ export function useBattleActions(ctx: Record<string, any>) {
       setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — three badges down. The lake reflects a real champion now.' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
       setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — two badges down, champion. The basin bows to you!' });
+    } else if (b.kind === 'gym' && b.trainerId === 'arena' && b.result === 'won') {
+      setDialogue({ name: '🏟️ Champion Arena', text: 'Another win! Your streak grows. Heal up, then challenge the next team from your party screen whenever you are ready.' });
+    } else if (b.kind === 'gym' && b.trainerId && /^gym\dr$/.test(b.trainerId) && b.result === 'won') {
+      setDialogue({ name: b.title, text: 'What a rematch! Come back any time, champion. We will be ready.' });
     } else if (b.kind === 'gym' && b.result === 'won') {
       setDialogue({ name: 'Captain Marisol', text: 'Marvelous teamwork! The Sunpetal Badge is yours. Bramblevale is proud of you, champion!' });
     } else if (b.kind === 'trainer' && b.trainerId && b.result === 'won') {

@@ -1,4 +1,7 @@
 import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, Map as MapIcon, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
+import { Heart, Minus } from 'lucide-react';
+import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
+import { LEGENDARY_RATES, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
@@ -1537,6 +1540,443 @@ export function GemStore(ctx: Record<string, any>) {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        )}
+    </>
+  );
+}
+
+export function Panels(ctx: Record<string, any>) {
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft } = ctx;
+  return (
+    <>
+        {panel && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+            <div className="flex min-h-full items-center justify-center">
+              <section className="mmo-panel-solid anim-pop modal-card px-5 py-5" role="dialog"
+                style={panel === 'dex' || panel === 'party' || panel === 'map' || panel === 'bag' || panel === 'shop' ? { width: 'min(94vw, 720px)' } : undefined}
+                aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-2xl font-extrabold">
+                    {panel === 'party' && `Your party (${party.length}/${partyCap})`}
+                    {panel === 'bag' && '🎒 Inventory'}
+                    {panel === 'shop' && '🏪 Vale Shop'}
+                    {panel === 'map' && 'The Open Valley'}
+                    {panel === 'dex' && 'Monster Dex'}
+                    {panel === 'help' && 'How to play'}
+                    {panel === 'settings' && '⚙️ Settings'}
+                  </h2>
+                  {(panel === 'shop' || panel === 'bag') && (
+                    <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffd54d]/70 bg-black/40 px-3 py-1.5 font-black text-[#ffd54d]" aria-label={`Coin balance ${money}`}>
+                      <Coins size={17} /> {money} coins
+                    </span>
+                  )}
+                  <button type="button" aria-label="Close panel" className="menu-btn shrink-0" onClick={() => setPanel(null)}>
+                    <X size={19} />
+                  </button>
+                </div>
+
+                {panel === 'party' && (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-white/70">
+                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Sunpetal Badge' : ''}
+                    </p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {party.map((m, i) => {
+                        const s = speciesOf(m); const st = statsOf(m);
+                        return (
+                          <article key={m.uid} className={`rounded-2xl border bg-white/10 px-4 py-3 ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
+                            <div className="flex items-center gap-3">
+                              <div className="relative shrink-0">
+                                <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-16 w-16" />
+                                {m.shiny && m.hp > 0 && <ShinySparkles />}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="wrap-anywhere font-black">{s.name} <span className="text-white/60">Lv {m.level}</span>
+                                  {m.shiny && <> <ShinyBadge className="ml-1" /></>}
+                                  {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
+                                </p>
+                                <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
+                                <p className="mt-1 text-xs font-black text-white/60">ATK {st.atk} · DEF {st.def} · SPD {st.spd}</p>
+                                <p className="text-xs font-black text-[#7ee2c0]">
+                                  {stageLabel(s)}
+                                  {EVOLUTIONS[s.id]
+                                    ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}`
+                                    : s.legendary ? ' · Does not evolve' : ' · Final form'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="mt-2"><HpBar mon={m} showNumbers dark /></div>
+                            <p className="mt-2 text-sm font-bold">
+                              {movesOf(m).map((mv) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}
+                            </p>
+                            <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
+                            <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
+                              <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {panel === 'bag' && (
+                  <>
+                    <p className="wrap-anywhere mt-1 text-sm font-bold text-white/70">
+                      Trainer profile: <span className="text-white">{trainerName || 'Trainer'}</span>
+                      {' '}· <span style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : '#a5f29b' }}>{autosaveLabel}</span>
+                      {xpBoostLeft > 0 && <span className="text-[#ffd54d]"> · 🪔 XP Incense: next {xpBoostLeft} XP award{xpBoostLeft === 1 ? '' : 's'} doubled</span>}
+                    </p>
+
+                    {/* party picker for the chosen item */}
+                    {pickerItem && ITEMS[pickerItem] && (
+                      <div className="anim-pop mt-3 rounded-2xl border-2 border-[#ffd54d]/80 bg-black/35 px-4 py-3">
+                        <p className="flex flex-wrap items-center gap-2 font-black">
+                          <ItemIcon item={ITEMS[pickerItem]} size={34} />
+                          Use {ITEMS[pickerItem].name} ×{inventory[pickerItem] || 0} on whom?
+                        </p>
+                        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                          {party.map((m, i) => (
+                            <button key={m.uid} type="button" className="btn btn-soft !justify-start"
+                              onClick={() => { if (useItemOutside(pickerItem, i)) setPickerItem(null); }}>
+                              <MonsterSprite species={speciesOf(m)} fainted={m.hp <= 0} shiny={!!m.shiny} className="h-10 w-10 shrink-0" />
+                              <span className="min-w-0 text-left">
+                                <span className="wrap-anywhere block font-black">
+                                  {speciesOf(m).name} · Lv {m.level}{m.shiny ? ' ★' : ''}{m.hp <= 0 ? ' · fainted' : ''}
+                                </span>
+                                <span className="block text-xs font-bold text-white/70">
+                                  HP {Math.max(0, m.hp)}/{maxHp(m)} · XP {m.xp}/{xpNeed(m.level)}
+                                  {EVOLUTIONS[resolveSpeciesId(m.speciesId)]
+                                    ? ` · evolves Lv${EVOLUTIONS[resolveSpeciesId(m.speciesId)].level} → ${SPECIES[EVOLUTIONS[resolveSpeciesId(m.speciesId)].to].name}`
+                                    : ''}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <button type="button" className="btn btn-soft mt-2.5 !min-h-[40px]" onClick={() => setPickerItem(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+
+                    {ITEM_CATEGORIES.map((cat) => {
+                      const owned = ITEM_LIST.filter((i) => i.cat === cat.id && (inventory[i.id] || 0) > 0);
+                      return (
+                        <div key={cat.id} className="mt-4">
+                          <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : '💎'} {cat.label}
+                          </h3>
+                          {owned.length === 0 ? (
+                            <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
+                          ) : (
+                            <div className="mt-2 grid gap-2">
+                              {owned.map((item) => {
+                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts';
+                                return (
+                                  <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5">
+                                    <ItemIcon item={item} size={42} />
+                                    <div className="min-w-[150px] flex-1">
+                                      <p className="wrap-anywhere font-black leading-tight">
+                                        {item.name} <span className="rounded-full bg-black/40 px-2 py-0.5 text-xs text-[#ffd54d]">×{inventory[item.id]}</span>
+                                      </p>
+                                      <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{item.desc}</p>
+                                    </div>
+                                    {usableOutside ? (
+                                      <button type="button" className="btn btn-teal !min-h-[42px] shrink-0"
+                                        aria-label={`Use ${item.name}`}
+                                        onClick={() => item.xpIncense ? useItemOutside(item.id, -1) : setPickerItem(item.id)}>
+                                        Use
+                                      </button>
+                                    ) : (
+                                      <span className="shrink-0 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-white/65">
+                                        {item.cat === 'balls' ? 'Throw in battle' : item.cat === 'tools' ? 'Use by water' : 'Battle only'}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button type="button" className="btn btn-gold" onClick={() => { setShopMsg(''); setPanel('shop'); }}>
+                        <Store size={16} /> Open shop
+                      </button>
+                      <button type="button" className="btn btn-teal" onClick={() => void saveGame()}><Save size={16} /> Save now</button>
+                      <button type="button" className={`btn col-span-2 ${logoutArmed ? 'btn-primary' : 'btn-soft'}`} onClick={() => void logout()}>
+                        <LogOut size={16} /> {logoutArmed ? 'Log out anyway?' : 'Log out / switch trainer'}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'shop' && (
+                  <>
+                    <p className="wrap-anywhere mt-1 text-sm font-bold text-white/70">
+                      Shopkeeper June: “Everything’s fresh! I buy items back at half price.”
+                      {' '}· <span style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : '#a5f29b' }}>{autosaveLabel}</span>
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Shop categories">
+                      {ITEM_CATEGORIES.map((cat) => (
+                        <button key={cat.id} type="button" role="tab" aria-selected={shopTab === cat.id}
+                          className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
+                            shopTab === cat.id
+                              ? 'border-[#ffd54d] bg-[#f5b921] text-[#402c00]'
+                              : 'border-white/30 bg-white/10 text-white hover:brightness-125'}`}
+                          onClick={() => setShopTab(cat.id)}>
+                          {cat.id === 'balls' ? '🎾 ' : cat.id === 'healing' ? '🧪 ' : cat.id === 'battle' ? '⚔️ ' : '💎 '}{cat.label}
+                        </button>
+                      ))}
+                    </div>
+                    {shopMsg && (
+                      <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/40 px-4 py-2.5 text-sm font-black"
+                        style={{ color: shopMsg.startsWith('✓') ? '#a5f29b' : '#ffb199' }} aria-live="polite">
+                        {shopMsg}
+                      </p>
+                    )}
+                    <div className="mt-3 grid gap-2">
+                      {ITEM_LIST.filter((i) => i.cat === shopTab).map((item) => {
+                        const owned = inventory[item.id] || 0;
+                        const qty = Math.max(1, Math.min(99, shopQty[item.id] || 1));
+                        const setQty = (n: number) =>
+                          setShopQty((q) => ({ ...q, [item.id]: Math.max(1, Math.min(99, n)) }));
+                        const cantAfford = money < item.price * qty;
+                        return (
+                          <div key={item.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border bg-white/10 px-3.5 py-3 ${item.guaranteed ? 'border-2 border-[#ffd54d]/80 shadow-[0_0_14px_rgba(255,213,77,.35)]' : 'border-white/20'}`}>
+                            <ItemIcon item={item} size={48} />
+                            <div className="min-w-[160px] flex-1">
+                              <p className="wrap-anywhere font-black leading-tight">
+                                {item.name}
+                                <span className="ml-2 rounded-full bg-black/40 px-2 py-0.5 text-xs font-black text-[#7ec8f7]">Owned ×{owned}</span>
+                              </p>
+                              <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{item.desc}</p>
+                              <p className="mt-0.5 text-[13px] font-black text-[#ffd54d]">
+                                {item.price} coins{item.sellable === false ? ' · no buy-back' : ` · sells for ${sellPriceOf(item)}`}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                              <div className="flex items-center gap-1 rounded-full border border-white/30 bg-black/35 px-1 py-1">
+                                <button type="button" aria-label={`Decrease quantity of ${item.name}`}
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  onClick={() => setQty(qty - 1)}>
+                                  <Minus size={15} />
+                                </button>
+                                <span className="min-w-[2ch] text-center font-black tabular-nums" aria-label={`Quantity ${qty}`}>{qty}</span>
+                                <button type="button" aria-label={`Increase quantity of ${item.name}`}
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  onClick={() => setQty(qty + 1)}>
+                                  <Plus size={15} />
+                                </button>
+                              </div>
+                              {[1, 5, 10].map((n) => (
+                                <button key={n} type="button" aria-label={`Set quantity of ${item.name} to ${n}`}
+                                  className={`rounded-full px-2 py-1 text-[11px] font-black transition active:scale-95 ${qty === n ? 'bg-[#f5b921] text-[#402c00]' : 'bg-white/15 text-white/80 hover:brightness-150'}`}
+                                  onClick={() => setQty(n)}>
+                                  ×{n}
+                                </button>
+                              ))}
+                              <button type="button" className="btn btn-gold !min-h-[42px] !px-3.5"
+                                style={cantAfford ? { opacity: 0.65 } : undefined}
+                                aria-label={`Buy ${qty} ${item.name} for ${item.price * qty} coins`}
+                                onClick={() => buyItem(item.id, qty)}>
+                                Buy · {item.price * qty}
+                              </button>
+                              <button type="button" className="btn btn-soft !min-h-[42px] !px-3.5"
+                                style={owned < qty || item.sellable === false ? { opacity: 0.65 } : undefined}
+                                aria-label={`Sell ${qty} ${item.name} for ${sellPriceOf(item) * qty} coins`}
+                                onClick={() => sellItem(item.id, qty)}>
+                                Sell · {sellPriceOf(item) * qty}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button type="button" className="btn btn-teal" onClick={() => setPanel('bag')}>
+                        <Backpack size={16} /> View inventory
+                      </button>
+                      <button type="button" className="btn btn-soft" onClick={() => setPanel(null)}>Done shopping</button>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'map' && (
+                  <>
+                    <div className="mt-3 overflow-hidden rounded-2xl border-2 border-white/40">
+                      <canvas ref={bigmapRef} width={768} height={512} className="block h-auto w-full" aria-label="World map" />
+                    </div>
+                    <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#1668b8]" />Shops — both towns</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#2e3f8f]" />Summit Gym — far northeast</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#3d7a34]" />Dark green — tall grass encounters</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#4aa8d9]" />Mirror Lake & river — cross by bridge</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#e63b2e]" />You are the red dot</li>
+                      <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — 8 legendary shrines ({SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 discovered)</li>
+                    </ul>
+                    <div className="mt-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
+                      <p className="font-black">Wild spawn rates</p>
+                      <p className="mt-1 text-sm font-bold text-white/85">
+                        Stage weights — Base {SPAWN_WEIGHTS.base} (~50%) · Stage 2 {SPAWN_WEIGHTS.stage2} (~33%) · Final form {SPAWN_WEIGHTS.final} (~17%)
+                        where all three stages are eligible.
+                      </p>
+                      <p className="wrap-anywhere mt-1 text-sm font-bold text-[#7ec8f7]">
+                        Here in {location}: {spawnStagePercents(location).map((e) => `${e.tier === 'base' ? 'Base' : e.tier === 'stage2' ? 'Stage 2' : 'Final form'} ~${e.percent.toFixed(1).replace(/\.0$/, '')}%`).join(' · ')}
+                        {(LEGENDARY_RATES[location] ?? 0) > 0 ? ' · Legendary ~1%' : ''}
+                      </p>
+                      <p className="mt-1 text-sm font-bold text-white/70">
+                        Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
+                      </p>
+                      <p className="mt-1 text-sm font-bold text-[#ffd54d]">
+                        ✨ Plus a 1 in 500 shiny chance on every wild encounter and shrine challenge, rolled independently.
+                      </p>
+                    </div>
+                  </>
+                )}
+
+                {panel === 'dex' && (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-white/70">
+                      Seen {dex.seen.length}/{Object.keys(SPECIES).length} · Caught {dex.caught.length} · Evolved into {dex.evolved.length}
+                      {' '}· <span className="text-[#ffd54d]">✨ Shiny seen {dex.shinySeen.length} · Shiny caught {dex.shinyCaught.length}</span>
+                    </p>
+                    {([
+                      ['', Object.values(SPECIES).filter((s) => !s.legendary)],
+                      [`★ Legendaries (${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught)`,
+                        Object.values(SPECIES).filter((s) => s.legendary)],
+                    ] as [string, Species[]][]).map(([sectionTitle, list]) => (
+                      <div key={sectionTitle || 'main'}>
+                        {sectionTitle && (
+                          <h3 className="font-display mt-5 text-lg font-extrabold text-[#ffd54d]">{sectionTitle}</h3>
+                        )}
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {list.map((s) => {
+                        const seen = dex.seen.includes(s.id);
+                        const caught = dex.caught.includes(s.id);
+                        const evolvedInto = dex.evolved.includes(s.id);
+                        const shinySeen = dex.shinySeen.includes(s.id);
+                        const shinyCaught = dex.shinyCaught.includes(s.id);
+                        const showShiny = shinySeen && dexShinyIds.includes(s.id);
+                        return (
+                          <article key={s.id} className={`rounded-2xl border bg-white/10 px-3 py-3 text-center ${s.legendary || shinyCaught ? 'border-2 border-[#ffd54d]/80 shadow-[0_0_12px_rgba(255,213,77,.35)]' : 'border-white/20'}`}>
+                            <div className="relative flex justify-center">
+                              <MonsterSprite species={s} silhouette={!seen} shiny={showShiny}
+                                scale={Math.min(1.2, s.scale ?? 1)} className="h-20 w-20" />
+                              {showShiny && <ShinySparkles />}
+                              {shinySeen && (
+                                <span aria-label="Shiny seen" title="Shiny seen"
+                                  className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-full border border-white bg-[#f5b921] text-[13px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                              )}
+                            </div>
+                            <p className="wrap-anywhere mt-1 font-black leading-tight">{seen ? s.name : '???'}{caught && s.legendary ? ' ✓' : ''}{shinySeen ? ' ★' : ''}</p>
+                            {shinySeen && (
+                              <button type="button"
+                                className="mt-1.5 rounded-full border border-[#ffd54d]/80 bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#ffd54d] transition hover:brightness-150 active:scale-95"
+                                aria-pressed={showShiny}
+                                onClick={() => setDexShinyIds((ids) => ids.includes(s.id) ? ids.filter((id) => id !== s.id) : [...ids, s.id])}>
+                                {showShiny ? 'View normal' : '✨ View shiny'}
+                              </button>
+                            )}
+                            {seen ? (
+                              <>
+                                <span className="mt-1 flex flex-wrap justify-center gap-1">
+                                  <TypeChip type={s.type} type2={s.type2} />
+                                </span>
+                                <p className="mt-1 text-[11px] font-black text-white/60">{stageLabel(s)}</p>
+                                <p className="text-[11px] font-black text-[#7ee2c0]">
+                                  {EVOLUTIONS[s.id]
+                                    ? `Evolves at Lv${EVOLUTIONS[s.id].level}`
+                                    : s.legendary ? 'Legendary · no evolution' : 'Final form'}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="mt-1 text-[11px] font-black text-white/50">Not seen yet</p>
+                            )}
+                            <p className="mt-1.5 inline-block rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-black"
+                              style={{ color: evolvedInto ? '#ffd54d' : caught ? '#a5f29b' : seen ? '#7ec8f7' : 'rgba(255,255,255,.5)' }}>
+                              {evolvedInto ? 'Evolved' : caught ? 'Caught' : seen ? 'Seen' : 'Unseen'}
+                            </p>
+                            {shinySeen && (
+                              <p className="mt-1"><ShinyBadge />{' '}
+                                <span className="text-[11px] font-black text-[#ffd54d]">{shinyCaught ? 'caught' : 'seen'}</span>
+                              </p>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                {panel === 'settings' && (
+                  <div className="mt-2 grid gap-5">
+                    <section>
+                      <h3 className="font-display text-base font-extrabold">Avatar</h3>
+                      <p className="mt-0.5 text-sm font-semibold text-white/65">Changes how your trainer looks in the world. Saved to your profile.</p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                        {([['boy', '👦 Boy'], ['girl', '👧 Girl']] as const).map(([id, label]) => {
+                          const active = id === 'girl' ? !!flags.avatarGirl : !flags.avatarGirl;
+                          return (
+                            <button key={id} type="button" aria-pressed={active}
+                              onClick={() => setFlags((f) => ({ ...f, avatarGirl: id === 'girl' }))}
+                              className={`rounded-2xl border-2 px-4 py-3 text-left font-black transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15 text-white' : 'border-white/20 bg-white/10 text-white/75 hover:bg-white/15'}`}>
+                              {label}{active && <span className="float-right text-[#ffd54d]">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                    <section>
+                      <h3 className="font-display text-base font-extrabold">Companion pet</h3>
+                      <p className="mt-0.5 text-sm font-semibold text-white/65">The starter that follows you around the world. This only changes your companion, your party stays exactly as it is.</p>
+                      <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                        {STARTERS.map((id) => {
+                          const sp = SPECIES[id];
+                          const active = avatarRef.current.pet === id;
+                          return (
+                            <button key={id} type="button" aria-pressed={active}
+                              onClick={() => setFlags((f) => ({ ...f, petSproutodon: id === 'sproutodon', petShellume: id === 'shellume' }))}
+                              className={`rounded-2xl border-2 px-2 py-3 text-center transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15' : 'border-white/20 bg-white/10 hover:bg-white/15'}`}>
+                              <MonsterSprite species={sp} className="mx-auto h-16 w-16" />
+                              <span className="mt-1 block text-sm font-black text-white">{sp.name}{active && <span className="text-[#ffd54d]"> ✓</span>}</span>
+                              <TypeChip type={sp.type} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  </div>
+                )}
+                {panel === 'help' && (
+                  <ul className="mt-3 grid gap-2 text-[15px] font-semibold text-white/85">
+                    <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
+                    <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
+                    <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Vale Ball.</li>
+                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
+                    <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Vale XP Candy, Level-Up Bonbons, XP Incense, and the Vale Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
+                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast — Captain Marisol Lv16–19. Then Emberfall Gym far southeast in Emberfall Basin — Pyra Lv24–28, with its own heal center.</li>
+                    <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
+                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 75 (~50%), Stage 2 / evolved 50 (~33%), Final form 25 (~17%) — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
+                    <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
+                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
+                    <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
+                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
+                    <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
+                    <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
+                  </ul>
+                )}
+
+                {status && <p className="wrap-anywhere mt-3 text-sm font-black text-[#7ee2c0]" aria-live="polite">{status}</p>}
+              </section>
             </div>
           </div>
         )}

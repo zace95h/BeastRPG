@@ -181,10 +181,13 @@ export function formatCountdown(ms: number): string {
 /* One records-API row in game_saves = one trainer profile. There is no
    password: profiles are saved slots on this shared game link. */
 /* ---------- trainer level system ----------
-   XP needed rises quadratically; rewards scale with foe level, so
-   levelling gets harder but never walls. Cap Lv50. */
-export const TRAINER_LEVEL_CAP = 50;
-export const trainerXpNeed = (level: number) => 60 + 40 * (level - 1) + 4 * (level - 1) * (level - 1);
+   Gym 8 requires trainer Lv50, so the ladder is spread across the
+   whole route (5/11/17/23/30/37/44/50) and the cap sits above it at
+   Lv60 for postgame progression. XP needed rises quadratically but
+   flatter than before; rewards scale with foe level, so levelling
+   gets harder but never walls. */
+export const TRAINER_LEVEL_CAP = 60;
+export const trainerXpNeed = (level: number) => Math.round(50 + 30 * (level - 1) + 1.2 * (level - 1) * (level - 1));
 export function trainerLevelFromXp(totalXp: number): number {
   let level = 1; let rest = Math.max(0, Math.floor(totalXp || 0));
   while (level < TRAINER_LEVEL_CAP && rest >= trainerXpNeed(level)) { rest -= trainerXpNeed(level); level++; }
@@ -202,14 +205,14 @@ export const trainerXpForLevel = (target: number) => {
    previous gym must be beaten (prevFlag null = first gym; 'badge' is
    Marisol's Summit Badge boolean). */
 export const GYM_GATES: Record<string, { route: number; leader: string; badgeName: string; minLevel: number; prevFlag: string | null; prevBadgeName: string }> = {
-  gym4: { route: 1, leader: 'Sylva', badgeName: 'Verdant Badge', minLevel: 3, prevFlag: null, prevBadgeName: '' },
-  gym3: { route: 2, leader: 'Marina', badgeName: 'Mirror Badge', minLevel: 6, prevFlag: 'badge4', prevBadgeName: 'Verdant Badge' },
-  gym8: { route: 3, leader: 'Volta', badgeName: 'Storm Badge', minLevel: 9, prevFlag: 'badge3', prevBadgeName: 'Mirror Badge' },
-  gym: { route: 4, leader: 'Marisol', badgeName: 'Summit Badge', minLevel: 12, prevFlag: 'badge8', prevBadgeName: 'Storm Badge' },
-  gym7: { route: 5, leader: 'Vesper', badgeName: 'Crystal Badge', minLevel: 16, prevFlag: 'badge', prevBadgeName: 'Summit Badge' },
-  gym2: { route: 6, leader: 'Pyra', badgeName: 'Emberfall Badge', minLevel: 20, prevFlag: 'badge7', prevBadgeName: 'Crystal Badge' },
-  gym5: { route: 7, leader: 'Nami', badgeName: 'Coral Badge', minLevel: 24, prevFlag: 'badge2', prevBadgeName: 'Emberfall Badge' },
-  gym6: { route: 8, leader: 'Bram', badgeName: 'Dune Badge', minLevel: 28, prevFlag: 'badge5', prevBadgeName: 'Coral Badge' },
+  gym4: { route: 1, leader: 'Sylva', badgeName: 'Verdant Badge', minLevel: 5, prevFlag: null, prevBadgeName: '' },
+  gym3: { route: 2, leader: 'Marina', badgeName: 'Mirror Badge', minLevel: 11, prevFlag: 'badge4', prevBadgeName: 'Verdant Badge' },
+  gym8: { route: 3, leader: 'Volta', badgeName: 'Storm Badge', minLevel: 17, prevFlag: 'badge3', prevBadgeName: 'Mirror Badge' },
+  gym: { route: 4, leader: 'Marisol', badgeName: 'Summit Badge', minLevel: 23, prevFlag: 'badge8', prevBadgeName: 'Storm Badge' },
+  gym7: { route: 5, leader: 'Vesper', badgeName: 'Crystal Badge', minLevel: 30, prevFlag: 'badge', prevBadgeName: 'Summit Badge' },
+  gym2: { route: 6, leader: 'Pyra', badgeName: 'Emberfall Badge', minLevel: 37, prevFlag: 'badge7', prevBadgeName: 'Crystal Badge' },
+  gym5: { route: 7, leader: 'Nami', badgeName: 'Coral Badge', minLevel: 44, prevFlag: 'badge2', prevBadgeName: 'Emberfall Badge' },
+  gym6: { route: 8, leader: 'Bram', badgeName: 'Dune Badge', minLevel: 50, prevFlag: 'badge5', prevBadgeName: 'Coral Badge' },
 };
 export type ProfileRecord = { id: string; value: SavedGame; created_at?: string; updated_at?: string };
 export const profileDisplayName = (p: ProfileRecord) => p.value.trainerName?.trim() || 'Trainer (existing save)';
@@ -1106,12 +1109,15 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setPickerItem(null); setShopMsg('');
     setFlags(v.flags || {}); setBadge(!!v.badge);
-    /* Trainer XP: old saves seed from badges earned (Lv1 + 4 per badge)
-       so veterans are not locked out of gyms they already reached. */
-    if (typeof v.trainerXp === 'number' && Number.isFinite(v.trainerXp)) setTrainerXp(Math.max(0, Math.floor(v.trainerXp)));
-    else {
+    /* Trainer XP floor from badges earned: a couple of levels short of
+       the next gym gate (5/11/17/23/30/37/44/50), so veterans are never
+       locked out of gyms they already reached, including saves seeded
+       under the old Lv28 ladder. Only ever tops XP up. */
+    {
       const badges = ['badge2','badge3','badge4','badge5','badge6','badge7','badge8'].filter((k) => (v.flags || {})[k]).length + (v.badge ? 1 : 0);
-      setTrainerXp(trainerXpForLevel(1 + badges * 4));
+      const floorLevel = [1, 9, 15, 21, 28, 35, 42, 48, 52][badges];
+      const saved = typeof v.trainerXp === 'number' && Number.isFinite(v.trainerXp) ? Math.max(0, Math.floor(v.trainerXp)) : 0;
+      setTrainerXp(Math.max(saved, trainerXpForLevel(floorLevel)));
     }
     const partyIds = loadedParty.map((m) => m.speciesId);
     const partyShinyIds = loadedParty.filter((m) => m.shiny).map((m) => m.speciesId);

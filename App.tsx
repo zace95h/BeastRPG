@@ -3506,7 +3506,7 @@ export default function App() {
       waterTiles.forEach(([x, y], i) => {
         dummy.position.set(x + 0.5, 0.0, y + 0.5); dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.scale.set(1, 1, 1);
         dummy.updateMatrix(); waterIM.setMatrixAt(i, dummy.matrix);
-        waterIM.setColorAt(i, new THREE.Color(['#3d9fd8', '#3593cf', '#47a9de', '#2f88c4'][(x * 7 + y * 13) % 4]));
+        waterIM.setColorAt(i, new THREE.Color(['#3a9ad4', '#3896d0', '#3e9ed8', '#3692cc'][Math.floor(pseudo3(x, y, 31) * 4)]));
         if (tileAt(x, y - 1) !== 'W' && tileAt(x, y - 1) !== 'B') foamEdges.push([x + 0.5, y + 0.08, 0]);
         if (tileAt(x, y + 1) !== 'W' && tileAt(x, y + 1) !== 'B') foamEdges.push([x + 0.5, y + 0.92, 0]);
         if (tileAt(x - 1, y) !== 'W' && tileAt(x - 1, y) !== 'B') foamEdges.push([x + 0.08, y + 0.5, 1]);
@@ -3523,7 +3523,7 @@ export default function App() {
       scene.add(foamIM);
       /* sparkles on the surface */
       const sparkTiles = waterTiles.filter(([x, y]) => pseudo3(x, y, 21) > 0.72);
-      const sparkIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.09),
+      const sparkIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.07),
         new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.55 }),
         Math.max(1, sparkTiles.length));
       sparkTiles.forEach(([x, y], i) => {
@@ -3540,7 +3540,7 @@ export default function App() {
       bridgeTiles.forEach(([x, y], i) => {
         dummy.position.set(x + 0.5, 0.1, y + 0.5); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
         dummy.updateMatrix(); plankIM.setMatrixAt(i, dummy.matrix);
-        plankIM.setColorAt(i, new THREE.Color(['#a97c50', '#9a6b40', '#b8895a'][(x + y) % 3]));
+        plankIM.setColorAt(i, new THREE.Color(['#a87a4e', '#a37447', '#ad8054'][Math.floor(pseudo3(x, y, 32) * 3)]));
         if (tileAt(x, y - 1) === 'W') railSegs.push([x + 0.5, y + 0.12, 0]);
         if (tileAt(x, y + 1) === 'W') railSegs.push([x + 0.5, y + 0.88, 0]);
         if (tileAt(x - 1, y) === 'W') railSegs.push([x + 0.12, y + 0.5, 1]);
@@ -5577,7 +5577,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d8`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d9`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

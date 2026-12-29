@@ -3328,7 +3328,7 @@ export default function App() {
           tile === 'W' ? '#2e86c9' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
           : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
           : tile === 'n' ? '#eef6fd' : tile === 'c' ? '#cfc3ec' : tile === 'l' ? '#453a40'
-          : tile === 'R' || tile === 'M' ? '#b3a284' : tile === ',' ? '#4e9e3e'
+          : tile === 'R' || tile === 'M' ? '#b3a284' : tile === ',' ? '#5da84a'
           : tile === 'f' || tile === 'F' ? '#79c25c'
           : zone === 'Dunehaven' ? '#ecd29a' : zone === 'Frostpeak Village' ? '#e6f1fa'
           : zone === 'Crystalford' ? '#b9e2c8' : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? '#f0dcab'
@@ -3368,11 +3368,11 @@ export default function App() {
         dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); trunkIM.setMatrixAt(i, dummy.matrix);
         const pine = zone === 'Frostpeak Village' || zone === 'Whisperwood Forest' || pseudo3(x, y, 8) > 0.6;
         dummy.position.set(x + 0.5, (pine ? 1.5 : 1.42) * sc, y + 0.5);
-        dummy.scale.set(sc * (pine ? 0.82 : 1.05), sc * (pine ? 1.55 : 0.92), sc * (pine ? 0.82 : 1.05));
+        dummy.scale.set(sc * (pine ? 0.95 : 1.05), sc * (pine ? 1.28 : 0.92), sc * (pine ? 0.95 : 1.05));
         dummy.updateMatrix(); canopyIM.setMatrixAt(i, dummy.matrix);
         const col = zone === 'Frostpeak Village' ? '#dceef5' : zone === 'Crystalford' ? '#9b6dd6'
           : zone === 'Dunehaven' ? '#3f9e4d' : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f2a7c3'
-          : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#357a3e' : '#46a855';
+          : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#3d8a47' : '#46a855';
         canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
       });
       scene.add(trunkIM); scene.add(canopyIM);
@@ -3578,9 +3578,15 @@ export default function App() {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.34, 6), mat('#d95d1e', 0.8));
         ear.position.set(ex, 0.98, 0.26); comp.add(ear);
       }
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 8),
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 8),
         new THREE.MeshStandardMaterial({ color: '#ffb03a', emissive: '#ff7b1c', emissiveIntensity: 0.55 }));
-      tail.position.set(0, 0.55, -0.48); tail.rotation.x = -0.9; comp.add(tail);
+      tail.position.set(0, 0.62, -0.42); tail.rotation.x = -1.25; comp.add(tail);
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), mat('#ffe3c2', 0.8));
+      muzzle.position.set(0, 0.58, 0.52); muzzle.scale.set(1, 0.8, 1); comp.add(muzzle);
+      for (const ex of [-0.11, 0.11]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat('#26221f', 0.4));
+        eye.position.set(ex, 0.74, 0.53); comp.add(eye);
+      }
       comp.scale.setScalar(1.25); scene.add(comp);
 
       const npcMeshes = NPCS.map((n: any, i: number) => {
@@ -5505,7 +5511,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d5`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d6`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -5850,7 +5856,7 @@ export default function App() {
 {!battle && (() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins);
           if (w === 'Sunny') return null;
           const bg = w === 'Rain' || w === 'Storm'
-            ? 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,220,255,.35) 18px 20px, transparent 20px 36px)'
+            ? 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,220,255,.20) 18px 19px, transparent 20px 36px)'
             : w === 'Snow'
             ? 'radial-gradient(circle, rgba(255,255,255,.85) 1.5px, transparent 2.5px)'
             : 'linear-gradient(180deg, rgba(230,238,245,.38), rgba(230,238,245,.18))';

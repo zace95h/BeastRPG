@@ -686,14 +686,14 @@ export const TRAINERS: Record<string, { team: [string, number][]; reward: number
   brannock: { team: [['aegihorn', 46], ['solmane', 48]], reward: 3600, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
   vega: { team: [['prismastag', 31], ['umbrivane', 32]], reward: 1600, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
 };
-export const GYM_TEAM: [string, number][] = [['prismastag', 34], ['rosalume', 35], ['solmane', 37]];
-export const GYM2_TEAM: [string, number][] = [['erupticlaw', 48], ['solmane', 49], ['infernovix', 51]];
-export const GYM3_TEAM: [string, number][] = [['lagoonaga', 20], ['tsunamihound', 21], ['aegislume', 23]];
-export const GYM8_TEAM: [string, number][] = [['stormhound', 27], ['galvashark', 28], ['voltiram', 30]];
-export const GYM7_TEAM: [string, number][] = [['umbramoth', 41], ['nightkitsune', 42], ['tsukikitsune', 44]];
-export const GYM6_TEAM: [string, number][] = [['granipaw', 62], ['dunewyrm', 63], ['mountainmastiff', 65]];
-export const GYM5_TEAM: [string, number][] = [['reefhound', 55], ['kelpleviathan', 56], ['reeflynx', 58]];
-export const GYM4_TEAM: [string, number][] = [['briarhog', 13], ['queenbloom', 14], ['thornsovereign', 16]];
+export const GYM_TEAM: [string, number][] = [['prismastag', 41], ['rosalume', 42], ['solmane', 44]];
+export const GYM2_TEAM: [string, number][] = [['erupticlaw', 55], ['solmane', 56], ['infernovix', 58]];
+export const GYM3_TEAM: [string, number][] = [['lagoonaga', 27], ['tsunamihound', 28], ['aegislume', 30]];
+export const GYM8_TEAM: [string, number][] = [['stormhound', 34], ['galvashark', 35], ['voltiram', 37]];
+export const GYM7_TEAM: [string, number][] = [['umbramoth', 48], ['nightkitsune', 49], ['tsukikitsune', 51]];
+export const GYM6_TEAM: [string, number][] = [['granipaw', 69], ['dunewyrm', 70], ['mountainmastiff', 72]];
+export const GYM5_TEAM: [string, number][] = [['reefhound', 62], ['kelpleviathan', 63], ['reeflynx', 65]];
+export const GYM4_TEAM: [string, number][] = [['briarhog', 20], ['queenbloom', 21], ['thornsovereign', 23]];
 
 export type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;

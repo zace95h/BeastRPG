@@ -10,7 +10,7 @@ import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIE
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
@@ -3973,134 +3973,9 @@ export default function App() {
   function scheduleSaveSoon() {
     setTimeout(() => { void performSave(); }, 400);
   }
-  function buyItem(itemId: string, qty: number) {
-    const item = ITEMS[itemId];
-    if (!item || qty < 1) return;
-    if (battle) { setShopMsg('Finish the battle first — no shopping mid-fight!'); return; }
-    const total = item.price * qty;
-    if (money < total) {
-      const msg = `Not enough coins — ${qty}× ${item.name} costs ${total}, you have ${money}. Win trainer battles to earn more.`;
-      setShopMsg(msg); setStatus(msg);
-      return;
-    }
-    setMoney((m) => Math.max(0, m - total));
-    changeInventory(itemId, qty);
-    const msg = `✓ Bought ${qty}× ${item.name} for ${total} coins. You now have ${(inventory[itemId] || 0) + qty}.`;
-    setShopMsg(msg); setStatus(msg);
-    scheduleSaveSoon();
-  }
-  function sellItem(itemId: string, qty: number) {
-    const item = ITEMS[itemId];
-    if (!item || qty < 1) return;
-    if (battle) { setShopMsg('Finish the battle first — no selling mid-fight!'); return; }
-    if (item.sellable === false) {
-      const msg = `The shop won't buy back a ${item.name} — it's far too rare.`;
-      setShopMsg(msg); setStatus(msg);
-      return;
-    }
-    const owned = inventory[itemId] || 0;
-    if (owned < qty) {
-      const msg = owned === 0
-        ? `You don't own any ${item.name}s to sell.`
-        : `You only own ${owned}× ${item.name} — lower the quantity to sell.`;
-      setShopMsg(msg); setStatus(msg);
-      return;
-    }
-    const total = sellPriceOf(item) * qty;
-    changeInventory(itemId, -qty);
-    setMoney((m) => m + total);
-    const msg = `✓ Sold ${qty}× ${item.name} for ${total} coins.`;
-    setShopMsg(msg); setStatus(msg);
-    scheduleSaveSoon();
-  }
-  /* Use a healing/boost item outside battle on party[index]
-     (index -1 for target-less items like XP Incense).
-     Returns true when the item was consumed. */
-  function useItemOutside(itemId: string, index: number): boolean {
-    const item = ITEMS[itemId];
-    if (!item) return false;
-    if (battle) { setStatus('Use ITEMS in battle instead.'); return false; }
-    if ((inventory[itemId] || 0) <= 0) {
-      setStatus(`No ${item.name}s left — visit the shop.`);
-      showNotice(`No ${item.name}s left — visit the shop.`);
-      return false;
-    }
-    if (item.xpIncense) {
-      changeInventory(itemId, -1);
-      trackDaily('itemUse');
-      setXpBoostLeft((n) => n + 3);
-      const msg = `🪔 XP Incense lit — the next ${xpBoostLeft + 3} XP awards are doubled!`;
-      setStatus(msg); showNotice(msg);
-      scheduleSaveSoon();
-      return true;
-    }
-    const mon = party[index];
-    if (!mon) return false;
-    const name = speciesOf(mon).name;
-    const fail = (msg: string) => { setStatus(msg); showNotice(msg); return false; };
-    if (item.cat === 'healing') {
-      if (item.revive && mon.hp > 0) return fail(`${name} hasn't fainted — a Revival Herb won't help.`);
-      if (!item.revive && mon.hp <= 0) return fail(`${name} has fainted — use a Revival Herb instead.`);
-      if (!item.revive && mon.hp >= maxHp(mon)) return fail(`${name} is already at full HP.`);
-      const newHp = item.revive ? Math.max(1, Math.floor(maxHp(mon) / 2))
-        : item.fullHeal ? maxHp(mon)
-        : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
-      changeInventory(itemId, -1);
-      trackDaily('itemUse');
-      setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp } : m));
-      const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
-      setStatus(msg); showNotice(msg);
-      scheduleSaveSoon();
-      return true;
-    }
-    if (item.xp || item.levelUp) {
-      if (mon.level >= 100) return fail(`${name} is already level 100.`);
-      const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
-      const awarded = awardXp(mon, amount);
-      trackDaily('levelUp', awarded.mon.level - mon.level);
-      const newParty = party.map((m, i) => i === index ? awarded.mon : m);
-      changeInventory(itemId, -1);
-      setParty(newParty);
-      const msg = awarded.logs.join(' ');
-      setStatus(msg); showNotice(msg);
-      scheduleSaveSoon();
-      if (eligibleEvolutions(newParty).length) {
-        setPanel(null); setPickerItem(null);
-        queueEvolutions(newParty);
-      }
-      return true;
-    }
-    if (item.evoStone) {
-      const fromId = resolveSpeciesId(mon.speciesId);
-      const evo = EVOLUTIONS[fromId];
-      if (!evo) return fail(`${name} has no further form to evolve into.`);
-      if (evoQueue.some((j) => j.uid === mon.uid)) return fail(`${name} is already about to evolve!`);
-      changeInventory(itemId, -1);
-      trackDaily('itemUse');
-      setPickerItem(null);
-      setPanel(null);
-      setEvoQueue((q) => [...q, { uid: mon.uid, fromId, toId: evo.to, level: mon.level, fromStone: true }]);
-      const msg = `💎 The Vale Evolution Stone glows — ${name} is evolving into ${SPECIES[evo.to].name}!`;
-      setStatus(msg); showNotice(msg);
-      scheduleSaveSoon();
-      return true;
-    }
-    return fail(`${item.name} can only be used in battle.`);
-  }
-  function usePotionOutside(index: number) {
-    if (index < 0 || !party[index]) {
-      setStatus(potions <= 0 ? 'No Berry Tonics left.' : 'No hurt monster needs a Berry Tonic right now.');
-      showNotice(potions <= 0 ? 'No Berry Tonics left — visit the shop.' : 'Everyone is at full HP.');
-      return;
-    }
-    useItemOutside('berryTonic', index);
-  }
-  function sendChat() {
-    const text = chatInput.trim();
-    if (!text) return;
-    setChat((c) => [...c.slice(-29), { channel: 'Local', color: '#8be28b', from: trainerName || 'You', text }]);
-    setChatInput('');
-  }
+  const { buyItem, sellItem, useItemOutside, usePotionOutside, sendChat } = useItemsShop({
+    battle, setShopMsg, money, setStatus, setMoney, changeInventory, inventory, scheduleSaveSoon, showNotice, trackDaily, setXpBoostLeft, xpBoostLeft, party, setParty, eligibleEvolutions, setPanel, setPickerItem, queueEvolutions, evoQueue, setEvoQueue, potions, chatInput, setChat, trainerName, setChatInput,
+  });
   /* ---------- virtual joystick ---------- */
   const { start: joyStart, update: joyUpdate, end: joyEnd } = makeJoystickHandlers(joyBaseRef, joyActiveRef, joyRef, setKnob);
   const { start: viewStart, update: viewUpdate, end: viewEnd } = makeJoystickHandlers(viewBaseRef, viewActiveRef, viewRef, setViewKnob);
@@ -4144,7 +4019,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure4`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure5`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

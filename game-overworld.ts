@@ -1,15 +1,15 @@
-import { SPECIES, maxHp } from './game-monsters';
+import { MOVES, SPECIES, TYPE_POWER, ivOf, ivPercent, ivRating, maxHp, movesOf, natureOf, speciesOf, teachMove } from './game-monsters';
 import { BUILDINGS, NPCS, SHRINES, SIGNS, TRAINERS, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, Shrine } from './game-world';
 import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily } = ctx;
+  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
   function healParty() {
     trackDaily('heal');
     bumpCounters({ heals: 1 });
-    setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
+    setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
   }
   function triggerDoor(kind: string) {
@@ -96,6 +96,22 @@ export function useOverworld(ctx: Record<string, any>) {
     }
   }
   function talkToNpc(npc: Npc) {
+    if (npc.id === 'judge_vera') {
+      const lead = party[0];
+      if (!lead) { setDialogue({ name: npc.name, text: 'Bring me a beast to judge first.' }); return; }
+      const iv = ivOf(lead); const s = speciesOf(lead);
+      const best = (['hp', 'atk', 'def', 'spd'] as const).reduce((a, b) => iv[b] > iv[a] ? b : a);
+      setDialogue({ name: npc.name, text: `${s.name}... ${ivRating(lead)} overall, ${ivPercent(lead)}% IVs. HP ${iv.hp} · ATK ${iv.atk} · DEF ${iv.def} · SPD ${iv.spd}. Its finest stat is ${best.toUpperCase()}${iv[best] === 31 ? ' — flawless, it simply cannot be better!' : '.'} Nature: ${natureOf(lead).name}.` });
+      return;
+    }
+    if (npc.id === 'tutor_kai') {
+      const lead = party[0];
+      if (!lead) { setDialogue({ name: npc.name, text: 'Bring me a beast to teach first.' }); return; }
+      const s = speciesOf(lead);
+      const moveId = s.evoMove && !movesOf(lead).includes(s.evoMove) ? s.evoMove : TYPE_POWER[s.type];
+      setDialogue({ name: npc.name, text: `I can teach ${s.name} ${MOVES[moveId].name} (${MOVES[moveId].type}, ${MOVES[moveId].power} power) for 5,000 coins. You have ${money ?? 0}.`, actionId: 'tutor', actionLabel: `Teach ${MOVES[moveId].name} · 5,000 coins` });
+      return;
+    }
     if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) {
       setDialogue({ name: npc.name, text: npc.lines[0], actionId: `trainer:${npc.id}`, actionLabel: `Battle ${npc.name}` });
     } else if (npc.kind === 'trainer') {
@@ -209,6 +225,18 @@ export function useOverworld(ctx: Record<string, any>) {
     else if (dialogue.actionId === 'gym6') startGym6();
     else if (dialogue.actionId === 'gym5') startGym5();
     else if (dialogue.actionId === 'gym4') startGym4();
+    else if (dialogue.actionId === 'tutor') {
+      const lead = party[0];
+      if (!lead) return;
+      if ((money ?? 0) < 5000) { setDialogue({ name: 'Tutor Kai', text: `You need 5,000 coins — you have ${money ?? 0}. Win some trainer battles first.` }); return; }
+      const s = speciesOf(lead);
+      const moveId = s.evoMove && !movesOf(lead).includes(s.evoMove) ? s.evoMove : TYPE_POWER[s.type];
+      const res = teachMove(lead, moveId);
+      if ('error' in res) { setDialogue({ name: 'Tutor Kai', text: res.error }); return; }
+      setMoney((mm: number) => mm - 5000);
+      setParty((p: any[]) => p.map((mm, i) => i === 0 ? res.mon : mm));
+      setDialogue({ name: 'Tutor Kai', text: `${s.name} learned ${MOVES[moveId].name}!${res.forgot ? ` It forgot ${res.forgot}.` : ''} Use it well.` });
+    }
     else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
     else if (dialogue.actionId.startsWith('trainer:')) {
       const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));

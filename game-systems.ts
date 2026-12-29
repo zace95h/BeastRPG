@@ -1,0 +1,294 @@
+import { SPECIES, resolveSpeciesId } from './game-monsters';
+import type { Monster } from './game-monsters';
+import { ALL_ZONES, ZONE_FLAG } from './game-world';
+import type { RarityTier } from './game-world';
+
+/* ---------------- records API ---------------- */
+
+/* Supabase accounts: email/password login, one cloud save per account.
+   Publishable key is public by design; row-level security protects saves. */
+export const SB_URL = 'https://wzlhqlwqmoopzeaiheaf.supabase.co';
+export const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
+export const SB_SESSION_KEY = 'beast-rpg-supabase-session-v1';
+export type SbSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
+export function sbLoadSession(): SbSession | null {
+  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); return v && v.access_token && v.user ? v : null; } catch { return null; }
+}
+export function sbStoreSession(v: SbSession | null) {
+  if (v) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SB_SESSION_KEY);
+}
+export async function sbFetch(path: string, init: RequestInit = {}, token?: string) {
+  const res = await fetch(SB_URL + path, {
+    ...init,
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
+  });
+  const text = await res.text();
+  let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Request failed (${res.status})`);
+  return data;
+}
+export async function sbEnsureSession(): Promise<SbSession | null> {
+  const cur = sbLoadSession(); if (!cur) return null;
+  const exp = cur.expires_at || 0;
+  if (exp > Date.now() / 1000 + 60) return cur;
+  try {
+    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: cur.refresh_token }) });
+    const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    sbStoreSession(next); return next;
+  } catch { sbStoreSession(null); return null; }
+}
+export async function sbAuth(mode: 'login' | 'signup', email: string, password: string): Promise<SbSession | null> {
+  const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+  const data = await sbFetch(path, { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (data && data.access_token && data.user) {
+    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    sbStoreSession(session); return session;
+  }
+  return null; /* email confirmation still on */
+}
+export async function sbSignOut() {
+  const cur = sbLoadSession();
+  if (cur) { try { await sbFetch('/auth/v1/logout', { method: 'POST' }, cur.access_token); } catch { /* ignore */ } }
+  sbStoreSession(null);
+}
+export function localLegacyProfiles(): any[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
+    return (Array.isArray(rows) ? rows : []).map((r: any) => ({ ...r, id: `local:${r.id}` }));
+  } catch { return []; }
+}
+export async function api(action: string, args: Record<string, any>) {
+  const session = await sbEnsureSession();
+  if (!session) throw new Error('Not logged in');
+  if (action === 'records.list') {
+    const rows = await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}&select=user_id,trainer_name,save,created_at,updated_at`, {}, session.access_token);
+    const cloud = (rows || []).filter((r: any) => r.save && Array.isArray(r.save.party) && r.save.party.length)
+      .map((r: any) => ({ id: r.user_id, value: r.save, created_at: r.created_at, updated_at: r.updated_at }));
+    /* Offer pre-account device saves for migration only until a cloud save exists. */
+    return { records: cloud.length ? cloud : localLegacyProfiles() };
+  }
+  if (action === 'records.create' || action === 'records.replace') {
+    const now = new Date().toISOString();
+    const rows = await sbFetch('/rest/v1/game_saves?on_conflict=user_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify({ user_id: session.user.id, trainer_name: args.value.trainerName || null, save: args.value, updated_at: now }),
+    }, session.access_token);
+    const r = Array.isArray(rows) ? rows[0] : rows;
+    return { id: session.user.id, value: (r && r.save) || args.value, created_at: r && r.created_at, updated_at: now };
+  }
+  if (action === 'records.delete') {
+    if (String(args.id).startsWith('local:')) {
+      const realId = String(args.id).slice(6);
+      try {
+        const rows = JSON.parse(localStorage.getItem('monster-rpg-profiles-v1') || '[]');
+        localStorage.setItem('monster-rpg-profiles-v1', JSON.stringify(rows.filter((r: any) => r.id !== realId)));
+      } catch { /* ignore */ }
+      return { deleted: true };
+    }
+    await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}`, { method: 'DELETE' }, session.access_token);
+    return { deleted: true };
+  }
+  throw new Error('Unknown action ' + action);
+}
+
+export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
+export type SavedGame = {
+  party: Monster[]; player: { x: number; y: number }; money: number;
+  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean;
+  /* Full item inventory (absent on old saves — derived from the legacy
+     balls/ultraBalls/potions fields above, which are still written). */
+  inventory?: Record<string, number>; xpBoostLeft?: number;
+  worldVersion?: number; dex?: DexState;
+  /* DEMO gem store (absent on old saves — defaults: 0 gems, nothing owned). */
+  gems?: number;
+  cosmeticsOwned?: string[];
+  cosmeticsEquipped?: Record<string, string>;
+  gemBoosts?: GemBoostState;
+  purchaseHistory?: PurchaseRecord[];
+  monthlyPass?: { until: number; lastClaimDay: string };
+  /* Daily Quests + Achievements (absent on old saves — safe defaults). */
+  dailyQuests?: DailyQuestState;
+  counters?: LifetimeCounters;
+  claimedAchievements?: string[];
+  /* Trainer profile fields (absent on old single-save records). */
+  trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
+};
+/* ---------------- DEMO gem store catalog ----------------
+   Preview only: no real payments exist anywhere in this store. Prices
+   are illustrative GBP (VAT included) and checkout is a mock screen. */
+export type PurchaseRecord = { id: string; date: string; label: string; price: string };
+export type GemBoostState = { xp2xUntil: number; shinyCharmUntil: number; extraSlots: number };
+export const emptyGemBoosts = (): GemBoostState => ({ xp2xUntil: 0, shinyCharmUntil: 0, extraSlots: 0 });
+export type CheckoutOffer = {
+  id: string; label: string; price: string; emoji: string; desc: string;
+  badge?: string; bonus?: string; gems?: number;
+};
+export const GEM_BUNDLES: CheckoutOffer[] = [
+  { id: 'gems80', label: '80 Vale Gems', price: '£0.99', emoji: '💎', gems: 80, desc: 'A small pouch of Vale Gems.' },
+  { id: 'gems450', label: '450 Vale Gems', price: '£4.99', emoji: '💎', gems: 450, badge: 'POPULAR', bonus: '+12% bonus gems', desc: 'Enough for a cosmetic and a boost.' },
+  { id: 'gems1200', label: '1,200 Vale Gems', price: '£9.99', emoji: '💎', gems: 1200, bonus: '+20% bonus gems', desc: 'A sparkling heap of Vale Gems.' },
+  { id: 'gems2800', label: '2,800 Vale Gems', price: '£19.99', emoji: '💎', gems: 2800, badge: 'BEST VALUE', bonus: '+40% bonus gems', desc: 'For serious collectors and stylists.' },
+  { id: 'gems7500', label: '7,500 Vale Gems', price: '£49.99', emoji: '👑', gems: 7500, bonus: '+50% bonus gems', desc: 'The royal vault. Every cosmetic in reach.' },
+];
+export const SPECIAL_OFFERS: CheckoutOffer[] = [
+  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Vale Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
+  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Vale Gems every day for 30 days (1,500 total). Demo: claim from this tab.' },
+  { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Vale Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
+];
+export type CosmeticSlot = 'nameColor' | 'trail' | 'aura' | 'frame';
+export type CosmeticDef = { id: string; name: string; slot: CosmeticSlot; price: number; emoji: string; color: string; desc: string };
+export const COSMETIC_SLOTS: { id: CosmeticSlot; label: string }[] = [
+  { id: 'nameColor', label: 'Trainer name colours' },
+  { id: 'trail', label: 'Sparkle trails' },
+  { id: 'aura', label: 'Battle auras' },
+  { id: 'frame', label: 'Profile frames & badges' },
+];
+export const COSMETICS: CosmeticDef[] = [
+  { id: 'nameGold', name: 'Golden Name', slot: 'nameColor', price: 150, emoji: '✨', color: '#ffd54d', desc: 'Your nameplate and HUD name shine gold.' },
+  { id: 'nameViolet', name: 'Void Violet Name', slot: 'nameColor', price: 200, emoji: '🔮', color: '#c39bff', desc: 'A Nyxalor-purple nameplate.' },
+  { id: 'nameRose', name: 'Sakura Rose Name', slot: 'nameColor', price: 200, emoji: '🌸', color: '#ff9ec4', desc: 'Soft blossom-pink nameplate.' },
+  { id: 'nameMint', name: 'Aurora Mint Name', slot: 'nameColor', price: 250, emoji: '🌌', color: '#7ef2c8', desc: 'Aurora-green nameplate glow.' },
+  { id: 'trailSparkle', name: 'Golden Sparkle Trail', slot: 'trail', price: 300, emoji: '✨', color: '#ffd54d', desc: 'Gold sparkles trail behind you as you walk.' },
+  { id: 'trailPetal', name: 'Petal Trail', slot: 'trail', price: 350, emoji: '🌸', color: '#f29bb4', desc: 'Pink petals swirl in your footsteps.' },
+  { id: 'trailBubble', name: 'Bubble Trail', slot: 'trail', price: 350, emoji: '🫧', color: '#7ec8f7', desc: 'Mirror Lake bubbles bob behind you.' },
+  { id: 'auraEmber', name: 'Ember Battle Aura', slot: 'aura', price: 400, emoji: '🔥', color: '#ff8a3d', desc: 'A fiery aura rings your monster in battle.' },
+  { id: 'auraFrost', name: 'Frost Battle Aura', slot: 'aura', price: 400, emoji: '❄️', color: '#7ec8f7', desc: 'An icy aurora aura in battle.' },
+  { id: 'auraGalaxy', name: 'Galaxy Battle Aura', slot: 'aura', price: 600, emoji: '🌌', color: '#b388eb', desc: 'A violet galaxy aura in battle.' },
+  { id: 'frameGold', name: 'Gold Profile Frame', slot: 'frame', price: 250, emoji: '🏅', color: '#f5b921', desc: 'A gold ring around your HUD portrait.' },
+  { id: 'frameGem', name: 'Vale Gem Frame', slot: 'frame', price: 500, emoji: '💎', color: '#3fd9c9', desc: 'A teal gem ring + gem badge on your portrait.' },
+  { id: 'frameCrown', name: 'Crown Badge Frame', slot: 'frame', price: 700, emoji: '👑', color: '#ffd54d', desc: 'Royal gold frame with a crown badge.' },
+];
+export const cosmeticById = (id?: string) => COSMETICS.find((c) => c.id === id);
+export type GemBoostDef = { id: string; name: string; price: number; emoji: string; desc: string };
+export const GEM_BOOSTS: GemBoostDef[] = [
+  { id: 'xp2x', name: '2× XP — 1 Hour', price: 120, emoji: '⭐', desc: 'Double battle XP for 1 hour (stacks with XP Incense). Buying again extends the timer.' },
+  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'Demo boost: shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
+  { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
+  { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
+];
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600); const m = Math.floor((total % 3600) / 60); const s = total % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+}
+
+/* One records-API row in game_saves = one trainer profile. There is no
+   password: profiles are saved slots on this shared game link. */
+export type ProfileRecord = { id: string; value: SavedGame; created_at?: string; updated_at?: string };
+export const profileDisplayName = (p: ProfileRecord) => p.value.trainerName?.trim() || 'Trainer (existing save)';
+export function validateTrainerName(name: string, profiles: ProfileRecord[], excludeId?: string): string {
+  const trimmed = name.trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(trimmed)) {
+    return 'Use 3–16 characters: letters, numbers, and underscores only.';
+  }
+  const taken = profiles.some((p) => p.id !== excludeId
+    && (p.value.trainerName?.trim() || 'Trainer').toLowerCase() === trimmed.toLowerCase());
+  return taken ? `“${trimmed}” is already taken by another trainer profile. Try a different name.` : '';
+}
+export function formatLastPlayed(p: ProfileRecord): string {
+  const raw = p.value.lastPlayed || p.value.updatedAt || p.updated_at;
+  if (!raw) return 'Last played: unknown';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return 'Last played: unknown';
+  return `Last played ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+}
+export const legendaryCaughtCount = (v: SavedGame) => {
+  const fromDex = (v.dex?.caught || []).filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
+  const inParty = v.party.filter((m) => SPECIES[resolveSpeciesId(m.speciesId)]?.legendary).length;
+  return Math.max(fromDex, inParty);
+};
+export type EvolutionJob = { uid: string; fromId: string; toId: string; level: number; fromStone?: boolean };
+export type Dialogue = { name: string; text: string; actionId?: string; actionLabel?: string };
+export type BattleBoosts = { atk: number; def: number; spd: number; acc: number };
+export const ZERO_BOOSTS: BattleBoosts = { atk: 0, def: 0, spd: 0, acc: 0 };
+export type Battle = {
+  kind: 'wild' | 'trainer' | 'gym' | 'legendary'; trainerId?: string; title: string; rarity?: RarityTier;
+  enemyTeam: Monster[]; enemyIndex: number; playerIndex: number;
+  log: string[]; phase: 'menu' | 'fight' | 'items' | 'party' | 'busy' | 'done';
+  result?: 'won' | 'lost' | 'caught'; pp: Record<string, number>;
+  /* Stat stages from battle charms; reset when the active monster changes. */
+  boosts: BattleBoosts;
+  /* Healing item waiting for a party target pick. */
+  pendingItem?: string;
+};
+export type ChatMsg = { channel: string; color: string; from: string; text: string };
+export const FAKE_CHAT: ChatMsg[] = [
+  { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: 'anyone up for the summit gym later? need one more' },
+  { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: 'mirror lake at sunset is so pretty omg' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: 'just caught a Nimbwool on sunpetal route, it follows me everywhere' },
+  { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: 'healing up in pebblebrook then hitting the cinder hills!!' },
+  { channel: 'Local', color: '#8be28b', from: 'Rexford', text: 'careful in whisperwood, Sable nearly wiped my team' },
+  { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: 'grinding caphopper in the forest if anyone wants to join' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
+];
+
+/* ---------------- Daily Quests + Achievements ----------------
+   Daily set is chosen deterministically from the player's local calendar
+   date, so every player sees the same 3 quests and they rotate daily.
+   Every quest is always completable: the trainer quest also accepts
+   3 wild wins, and wild battles drop coins for the coins quest. */
+export type DailyQuestDef = { id: string; label: string; event: string; target: number; coins?: number; gems?: number; icon: string };
+export type DailyQuestState = { date: string; progress: Record<string, number>; claimed: string[]; zonesVisited: string[] };
+export type LifetimeCounters = {
+  catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
+  shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number; fish: number;
+};
+export const emptyCounters = (): LifetimeCounters => ({
+  catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
+  shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0, fish: 0,
+});
+export function localDateKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export const freshDaily = (date = localDateKey()): DailyQuestState => ({ date, progress: {}, claimed: [], zonesVisited: [] });
+export function sanitizeDaily(v?: Partial<DailyQuestState> | null): DailyQuestState {
+  const today = localDateKey();
+  if (!v || v.date !== today) return freshDaily(today);
+  return {
+    date: today,
+    progress: Object.fromEntries(Object.entries(v.progress || {})
+      .filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0)
+      .map(([k, n]) => [k, Math.floor(n as number)])),
+    claimed: Array.isArray(v.claimed) ? v.claimed.filter((x) => typeof x === 'string') : [],
+    zonesVisited: Array.isArray(v.zonesVisited) ? v.zonesVisited.filter((x) => typeof x === 'string') : [],
+  };
+}
+export const DAILY_CATCH_ZONES = ['Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills'];
+export const DAILY_POOL: DailyQuestDef[] = [
+  { id: 'catch3', label: 'Catch 3 wild monsters', event: 'catch', target: 3, coins: 400, icon: '🔴' },
+  { id: 'wildWin3', label: 'Win 3 wild battles', event: 'wildWin', target: 3, coins: 450, icon: '⚔️' },
+  { id: 'trainerWin', label: 'Win a trainer/gym battle — or 3 wild battles', event: 'trainerWin', target: 3, gems: 8, icon: '🏅' },
+  { id: 'heal1', label: 'Heal at a heal center 1 time', event: 'heal', target: 1, coins: 300, icon: '💖' },
+  { id: 'zones2', label: 'Visit 2 different zones', event: 'zone', target: 2, gems: 5, icon: '🗺️' },
+  { id: 'levelUp5', label: 'Gain 5 levels total (any monsters)', event: 'levelUp', target: 5, gems: 8, icon: '⬆️' },
+  { id: 'catchZone', label: 'Catch a monster in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
+  { id: 'coins500', label: 'Earn 500 coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
+  { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
+  { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
+  { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
+  { id: 'fish2', label: 'Hook 2 monsters while fishing', event: 'fish', target: 2, coins: 450, icon: '🎣' },
+  { id: 'catch5', label: 'Catch 5 wild monsters', event: 'catch', target: 5, gems: 10, icon: '✨' },
+];
+export function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
+  let seed = 2166136261;
+  for (let i = 0; i < dateKey.length; i++) { seed ^= dateKey.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+  const rng = () => {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+    seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
+  };
+  const zone = DAILY_CATCH_ZONES[Math.floor(rng() * DAILY_CATCH_ZONES.length)];
+  const pool = DAILY_POOL.map((d) => (d.id === 'catchZone'
+    ? { ...d, id: `catchZone:${zone}`, label: `Catch a monster in ${zone}`, event: `catchZone:${zone}` }
+    : d));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 3);
+}
+export const rewardLabel = (r: { coins?: number; gems?: number }) =>
+  [r.coins ? `🪙 ${r.coins}` : '', r.gems ? `💎 ${r.gems}` : ''].filter(Boolean).join(' + ');
+export const zonesVisitedCount = (flags: Record<string, boolean>) =>
+  ALL_ZONES.filter((z) => flags[ZONE_FLAG[z]]).length;

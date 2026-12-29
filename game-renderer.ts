@@ -944,7 +944,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
 /* ---------- canvas world hook (2D loop: movement, encounters, drawing, minimap) ---------- */
 export function useCanvasWorld(ctx: Record<string, any>) {
-  const { battle, bigmapRef, camYawRef, canvasRef, clockAccRef, clockMinRef, companionPosRef, cosmeticsEquipped, currentEvo, currentEvoKey, dialogue, faceRef, findInteractable, flags, interact, joyRef, keysRef, lastTileRef, markVisited, minimapBaseRef, minimapRef, nearbyTrainerRef, panel, party, posRef, promptKeyRef, roamerHiddenRef, roamerPresenceRef, setClock, setLocation, setNearbyTrainerId, setPrompt, showToast, shrinePopup, startEncounter, startWild, started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef, setMapMarker } = ctx;
+  const { battle, bigmapRef, camYawRef, canvasRef, clockAccRef, clockMinRef, companionPosRef, cosmeticsEquipped, currentEvo, currentEvoKey, dialogue, faceRef, findInteractable, flags, interact, joyRef, keysRef, lastTileRef, markVisited, minimapBaseRef, minimapRef, nearbyTrainerRef, panel, party, posRef, promptKeyRef, roamerHiddenRef, roamerPresenceRef, setClock, setLocation, setNearbyTrainerId, setPrompt, showToast, showGatePopup, shrinePopup, startEncounter, startWild, started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef, setMapMarker } = ctx;
   useEffect(() => {
     if (!started || battle) return;
     const canvas = canvasRef.current;
@@ -1013,7 +1013,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
           const nowMs = performance.now();
           if (lock && nowMs - ((gateBlocked as any).lastToast || 0) > 2600) {
             (gateBlocked as any).lastToast = nowMs;
-            showToast(`🔒 ${z} is badge-gated — win the ${lock.badgeName} (${lock.gymLabel}) to enter`);
+            showGatePopup(`${z} is badge-gated. Win the ${lock.badgeName} (${lock.gymLabel}) to enter.`);
           }
           return true;
         };

@@ -628,7 +628,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
-  const { lead, knob, toast, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
+  const { lead, knob, toast, gatePopup, setGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
   return (
     <>
         {!battle && (
@@ -844,6 +844,18 @@ export function Hud(ctx: Record<string, any>) {
                 className="mmo-panel absolute bottom-40 left-2 z-20 px-3 py-1.5 text-[12px] font-black text-[#ffd54d] sm:bottom-36">
                 📍 Following marker · tap to clear
               </button>
+            )}
+                        {gatePopup && (
+              <div className="absolute inset-0 z-50 grid place-items-center bg-black/35 px-4" role="dialog" aria-modal="true" aria-label="Badge gate">
+                <div className="mmo-panel-solid anim-pop relative w-full max-w-sm px-5 py-4 text-center">
+                  <button type="button" onClick={() => setGatePopup('')} aria-label="Close"
+                    className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/25 text-lg font-black text-white">×</button>
+                  <div className="text-3xl" aria-hidden="true">🔒</div>
+                  <p className="mt-1 text-[15px] font-bold leading-snug text-white">{gatePopup}</p>
+                  <button type="button" onClick={() => setGatePopup('')}
+                    className="mt-3 rounded-full bg-[#f5b921] px-6 py-2 text-sm font-black text-[#402c00]">Got it</button>
+                </div>
+              </div>
             )}
             {/* location toast */}
             {toast && (

@@ -13,6 +13,7 @@ import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './gam
 import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { useBattleActions, useBattleStarters } from './game-battles';
+import { useOverworld } from './game-overworld';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
 /* ---------------- app ---------------- */
@@ -365,201 +366,9 @@ export default function App() {
   });
 
   /* ---------- overworld interactions ---------- */
-  function healParty() {
-    trackDaily('heal');
-    bumpCounters({ heals: 1 });
-    setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
-    setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
-  }
-  function triggerDoor(kind: string) {
-    if (kind === 'heal') healParty();
-    else if (kind === 'shop') {
-      setDialogue({
-        name: 'Shopkeeper June',
-        text: 'Welcome in! We stock balls of every kind, tonics and revives, battle charms, XP candy, even an evolution stone — and I buy items back at half price. Ultra Balls (800) are what you want for the legendary shrines!',
-        actionId: 'shop', actionLabel: 'Browse the shop',
-      });
-    } else if (kind === 'gym') {
-      if (badge) setDialogue({ name: 'Captain Marisol', text: 'Back to visit, champion? That Sunpetal Badge suits you.' });
-      else setDialogue({
-        name: 'Summit Gym',
-        text: 'Captain Marisol leads a team of three (levels 16–19) here at the far end of the valley. Heal in Pebblebrook first, bring tonics, and mind type matchups. Ready to challenge her?',
-        actionId: 'gym', actionLabel: 'Challenge the Gym Leader',
-      });
-    } else if (kind === 'gym2') {
-      if (flags.badge2) setDialogue({ name: 'Gym Leader Pyra', text: 'Back for more heat, champion? That Emberfall Badge suits you.' });
-      else setDialogue({
-        name: 'Emberfall Gym',
-        text: 'Gym Leader Pyra leads a fire-forged team of three (levels 24–28) here in Emberfall Basin. Heal at the basin heal center east first, bring tonics, and mind type matchups — Splash douses Ember! Ready to challenge her?',
-        actionId: 'gym2', actionLabel: 'Challenge Gym Leader Pyra',
-      });
-    } else if (kind === 'gym3') {
-      if (flags.badge3) setDialogue({ name: 'Gym Leader Marina', text: 'Back to watch the tide, champion? That Mirror Badge suits you.' });
-      else setDialogue({
-        name: 'Mirrorport Gym',
-        text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 30–34) here in Mirrorport. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Ready to challenge her?',
-        actionId: 'gym3', actionLabel: 'Challenge Gym Leader Marina',
-      });
-    } else if (kind === 'gym4') {
-      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you.' });
-      else setDialogue({
-        name: 'Verdant Hollow Gym',
-        text: 'Gym Leader Sylva leads a Leaf team of three (levels 36-40) here in Verdant Hollow. Heal at the town heal center first, bring tonics, and mind type matchups - Ember scorches Leaf, Frost wilts it! Ready to challenge her?',
-        actionId: 'gym4', actionLabel: 'Challenge Gym Leader Sylva',
-      });
-    } else if (kind === 'gym5') {
-      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you.' });
-      else setDialogue({
-        name: 'Coral Bay Town Gym',
-        text: 'Gym Leader Nami leads a Splash and Leaf team of three (levels 42-46) here in Coral Bay Town. Heal at the town heal center first, bring tonics, and mind type matchups - Spark zaps Splash, Ember scorches Leaf! Ready to challenge her?',
-        actionId: 'gym5', actionLabel: 'Challenge Gym Leader Nami',
-      });
-    } else if (kind === 'gym6') {
-      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you.' });
-      else setDialogue({
-        name: 'Dunehaven Gym',
-        text: 'Gym Leader Bram leads a Stone team of three (levels 48-52) here in Dunehaven. Heal at the town heal center first, bring tonics, and mind type matchups - Splash erodes Stone, Leaf cracks it! Ready to challenge her?',
-        actionId: 'gym6', actionLabel: 'Challenge Gym Leader Bram',
-      });
-    } else if (kind === 'gym7') {
-      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you.' });
-      else setDialogue({
-        name: 'Crystalford Gym',
-        text: 'Gym Leader Vesper leads a Shade team of three (levels 54-58) here in Crystalford. Heal at the town heal center first, bring tonics, and mind type matchups - Frost and Spark light up Shade! Ready to challenge her?',
-        actionId: 'gym7', actionLabel: 'Challenge Gym Leader Vesper',
-      });
-    } else if (kind === 'gym8') {
-      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you.' });
-      else setDialogue({
-        name: 'Stormreach Town Gym',
-        text: 'Gym Leader Volta leads a Spark team of three (levels 60-64) here in Stormreach Town. Heal at the town heal center first, bring tonics, and mind type matchups - Stone grounds Spark, Leaf shrugs it off! Ready to challenge her?',
-        actionId: 'gym8', actionLabel: 'Challenge Gym Leader Volta',
-      });
-    } else if (kind === 'house') {
-      setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
-    } else {
-      setDialogue({ name: 'Professor Wren\'s Lab', text: 'Through the window you see Professor Wren watering a very smug-looking plant while a Caphopper naps on her desk. Best not to disturb her.' });
-    }
-  }
-  function talkToNpc(npc: Npc) {
-    if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) {
-      setDialogue({ name: npc.name, text: npc.lines[0], actionId: `trainer:${npc.id}`, actionLabel: `Battle ${npc.name}` });
-    } else if (npc.kind === 'trainer') {
-      setDialogue({ name: npc.name, text: TRAINERS[npc.id].winLine });
-    } else {
-      setDialogue({ name: npc.name, text: npc.lines[0] });
-    }
-  }
-  type Interactable = { key: string; label: string; run: () => void };
-  function nearWater(): boolean {
-    const p = posRef.current;
-    for (let ty = Math.floor(p.y) - 2; ty <= Math.floor(p.y) + 2; ty++)
-      for (let tx = Math.floor(p.x) - 2; tx <= Math.floor(p.x) + 2; tx++)
-        if (tileAt(tx, ty) === 'W' && Math.hypot(p.x - (tx + 0.5), p.y - (ty + 0.5)) <= 2.2) return true;
-    return false;
-  }
-  function goFishing() {
-    if (!(inventory.valeRod > 0)) {
-      setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Vale Fishing Rod for 500 coins — Fisher Aldo swears by it!' });
-      return;
-    }
-    const useBait = inventory.sweetBait > 0;
-    if (useBait) changeInventory('sweetBait', -1);
-    setDialogue({ name: '🎣 Fishing', text: useBait ? 'You bait the hook with Sweet Bait and cast... plip. Something is circling!' : 'You cast your line... plip. The bobber drifts on the ripples.' });
-    const zone = zoneAt(posRef.current.x, posRef.current.y);
-    setTimeout(() => {
-      setDialogue(null);
-      const biteChance = useBait ? 1 : weatherAtMinute(clockMinRef.current) === 'Rain' ? 0.95 : 0.78;
-      if (Math.random() > biteChance) { showNotice('🎣 Not even a nibble... cast again!'); return; }
-      trackDaily('fish'); bumpCounters({ fish: 1 });
-      const rareMult = useBait ? 2 : 1;
-      const roll = Math.random();
-      if (zone === 'Mirror Lake' && roll < 0.01 * rareMult && !flags.legend_caught_pelagorath) {
-        startEncounter('pelagorath', 50, 'legendary', zone); return;
-      }
-      const pools: Record<string, { common: string[]; rare: string[]; min: number; max: number }> = {
-        'Mirror Lake': { common: ['shellume', 'lagoonix', 'chillipen'], rare: ['tidellume', 'lagoonaga'], min: 10, max: 16 },
-        'Sunpetal Route': { common: ['lagoonix', 'shellume'], rare: ['tidellume'], min: 7, max: 12 },
-        'Pebblebrook Village': { common: ['lagoonix', 'shellume', 'chillipen'], rare: ['lagoonaga'], min: 12, max: 18 },
-      };
-      const pool = pools[zone] || pools['Sunpetal Route'];
-      const isRare = Math.random() < 0.18 * rareMult;
-      const speciesId = pick(isRare ? pool.rare : pool.common);
-      const level = randLevel([pool.min, pool.max]) + (isRare ? 4 : 0);
-      startEncounter(speciesId, level, isRare ? 'stage2' : 'base', zone);
-    }, 1300);
-  }
-  function findInteractable(): Interactable | null {
-    const p = posRef.current;
-    let best: (Interactable & { d: number }) | null = null;
-    const consider = (d: number, max: number, it: Interactable) => {
-      if (d <= max && (!best || d < best.d)) best = { ...it, d };
-    };
-    for (const npc of NPCS) {
-      /* Unbeaten trainers use the Battle button only, no Talk prompt on top of it. */
-      if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) continue;
-      consider(Math.hypot(p.x - npc.x, p.y - npc.y), 1.7, {
-        key: `npc:${npc.id}`, label: `Talk to ${npc.name}`, run: () => talkToNpc(npc),
-      });
-    }
-    for (const b of BUILDINGS) {
-      const d = doorFront(b);
-      consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
-        key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' || b.kind === 'gym3' || b.kind === 'gym4' || b.kind === 'gym5' || b.kind === 'gym6' || b.kind === 'gym7' || b.kind === 'gym8' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
-        run: () => triggerDoor(b.kind),
-      });
-    }
-    for (const shrine of SHRINES) {
-      const dormant = !!flags[`legend_caught_${shrine.speciesId}`];
-      const discovered = !!flags[`shrine_discovered_${shrine.speciesId}`];
-      consider(Math.hypot(p.x - shrine.x, p.y - shrine.y), 2.1, {
-        key: `shrine:${shrine.speciesId}`,
-        label: dormant ? `Dormant shrine of ${SPECIES[shrine.speciesId].name}`
-          : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Examine ancient shrine',
-        run: () => openShrine(shrine),
-      });
-    }
-    if (nearWater()) {
-      consider(0.4, 1, { key: 'fish', label: inventory.valeRod > 0 ? '🎣 Fish here' : '🎣 Fish (need a rod)', run: goFishing });
-    }
-    for (const [k, text] of Object.entries(SIGNS)) {
-      const [sx, sy] = k.split(',').map(Number);
-      consider(Math.hypot(p.x - (sx + 0.5), p.y - (sy + 0.5)), 1.5, {
-        key: `sign:${k}`, label: 'Read sign',
-        run: () => setDialogue({ name: 'Signpost', text }),
-      });
-    }
-    return best;
-  }
-  function openShrine(shrine: Shrine) {
-    setFlags((f) => (f[`shrine_discovered_${shrine.speciesId}`] ? f : { ...f, [`shrine_discovered_${shrine.speciesId}`]: true }));
-    setShrinePopup(shrine.speciesId);
-  }
-  function interact() {
-    if (!started || battle || panel || currentEvo || storeOpen) return;
-    if (shrinePopup) { setShrinePopup(null); return; }
-    if (dialogue) { setDialogue(null); return; }
-    const it = findInteractable();
-    if (it) it.run();
-    else showNotice('Nothing here but a pleasant breeze.');
-  }
-  function dialogueAction() {
-    if (!dialogue?.actionId) return;
-    if (dialogue.actionId === 'gym') startGym();
-    else if (dialogue.actionId === 'gym2') startGym2();
-    else if (dialogue.actionId === 'gym3') startGym3();
-    else if (dialogue.actionId === 'gym8') startGym8();
-    else if (dialogue.actionId === 'gym7') startGym7();
-    else if (dialogue.actionId === 'gym6') startGym6();
-    else if (dialogue.actionId === 'gym5') startGym5();
-    else if (dialogue.actionId === 'gym4') startGym4();
-    else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
-    else if (dialogue.actionId.startsWith('trainer:')) {
-      const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
-      if (npc) startTrainer(npc);
-    }
-  }
+  const { findInteractable, interact, dialogueAction } = useOverworld({
+    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, started, storeOpen, trackDaily,
+  });
 
 
   useEffect(() => {
@@ -2950,7 +2759,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure10`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure11`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

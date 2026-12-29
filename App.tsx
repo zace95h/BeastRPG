@@ -3437,18 +3437,18 @@ export default function App() {
               const ox = tCol * qw + pseudo(x, y, 31) * (qw - win);
               const oy = tRow * qh + pseudo(x, y, 47) * (qh - win);
               ctx.save();
-              ctx.globalAlpha = tile === '=' ? 0.55 : 0.92;
+              ctx.globalAlpha = 0.95;
               ctx.drawImage(tImg, ox, oy, win, win * 0.74, X, Y, TILE + 1, th + 1);
               ctx.restore();
             }
           }
           if (tile === '=' && !outside) {
             /* raised stone-slab path: top face, bevelled slab joints, dirt border */
-            ctx.fillStyle = '#c9a86a'; ctx.fillRect(X, Y, TILE + 1, th + 1);
+            ctx.fillStyle = 'rgba(160,128,74,.18)'; ctx.fillRect(X, Y, TILE + 1, th + 1);
             const slab = ctx.createLinearGradient(X, Y, X + TILE, Y + th);
             slab.addColorStop(0, '#f4e3b8'); slab.addColorStop(0.55, '#ecd9ac'); slab.addColorStop(1, '#dcc084');
-            ctx.fillStyle = slab; ctx.fillRect(X + 3, Y + 3, TILE - 5, th - 5);
-            ctx.strokeStyle = 'rgba(160,128,74,.55)'; ctx.lineWidth = 1.8;
+            ctx.fillStyle = 'rgba(244,227,184,.14)'; ctx.fillRect(X + 3, Y + 3, TILE - 5, th - 5);
+            ctx.strokeStyle = 'rgba(120,90,50,.28)'; ctx.lineWidth = 1.8;
             ctx.strokeRect(X + 3, Y + 3, TILE - 6, th - 6);
             ctx.beginPath(); ctx.moveTo(X + TILE / 2, Y + 3); ctx.lineTo(X + TILE / 2, Y + th - 3); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(X + 3, Y + th / 2); ctx.lineTo(X + TILE - 3, Y + th / 2); ctx.stroke();
@@ -5762,7 +5762,7 @@ export default function App() {
 
             {/* location toast */}
             {toast && (
-              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[16%] z-30 px-3 text-center" aria-live="polite">
+              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[25%] z-30 px-3 text-center" aria-live="polite">
                 <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
                   {toast}
                 </p>

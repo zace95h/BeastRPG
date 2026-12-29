@@ -317,9 +317,9 @@ export function BattleScene(ctx: Record<string, any>) {
             <style>{`
               @media (orientation: landscape) and (max-height: 540px) {
                 .hud-card { transform: scale(.7); transform-origin: top left; }
-                .minimap-wrap { transform: scale(.66); transform-origin: top right; }
-                .joy-left, .joy-right { width: 92px !important; height: 92px !important; bottom: 70px !important; }
-                .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
+                .minimap-wrap { transform: scale(.85); transform-origin: top right; }
+                .joy-left, .joy-right { width: 108px !important; height: 108px !important; bottom: 44px !important; }
+                .joy-left { left: 44px !important; } .joy-right { right: 44px !important; }
                 .hotbar-row { bottom: 6px !important; transform: translateX(-50%) scale(.82); transform-origin: bottom center; }
                 .menu-row { top: 50% !important; bottom: auto !important; right: 8px !important; flex-direction: column !important; gap: 6px !important; transform: translateY(-50%) scale(.82); transform-origin: center right; }
               }
@@ -1004,7 +1004,7 @@ export function Hud(ctx: Record<string, any>) {
                 ref={joyBaseRef}
                 role="application"
                 aria-label="Virtual joystick. Drag to move."
-                className="joy-left absolute bottom-[124px] left-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                className="joy-left absolute bottom-[104px] left-10 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={joyStart}
                 onPointerMove={(e) => { if (joyActiveRef.current) joyUpdate(e); }}
                 onPointerUp={joyEnd}
@@ -1022,7 +1022,7 @@ export function Hud(ctx: Record<string, any>) {
                 ref={viewBaseRef}
                 role="application"
                 aria-label="View joystick. Drag to look around. Double tap to reset view."
-                className="joy-right absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                className="joy-right absolute bottom-[104px] right-10 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={viewStart}
                 onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
                 onPointerUp={viewEnd}

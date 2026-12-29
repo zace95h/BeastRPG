@@ -551,7 +551,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature6b`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature7`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -609,9 +609,9 @@ export default function App() {
           }
           @media (orientation: landscape) and (max-height: 540px) {
             .hud-card { transform: scale(.68) !important; transform-origin: top left !important; }
-            .minimap-wrap { transform: scale(.62) !important; transform-origin: top right !important; }
-            .joy-left, .joy-right { width: 96px !important; height: 96px !important; bottom: 14px !important; top: auto !important; }
-            .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
+            .minimap-wrap { transform: scale(.85) !important; transform-origin: top right !important; }
+            .joy-left, .joy-right { width: 108px !important; height: 108px !important; bottom: 44px !important; top: auto !important; }
+            .joy-left { left: 44px !important; } .joy-right { right: 44px !important; }
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
             .enemy-card { transform: scale(.8); transform-origin: top left; }
             .battle-log { top: 6px !important; left: 50% !important; width: min(430px, 46vw) !important; transform: translateX(-50%) scale(.85) !important; transform-origin: top center; }

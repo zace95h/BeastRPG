@@ -196,15 +196,15 @@ export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: numb
   'Summit Gym Grounds': { pool: ['crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'frosthare', 'duskmoth2', 'snowcub', 'shadepup', 'frostfox', 'duskbat', 'iciclemole', 'umbralisk', 'crystalbat', 'boulderpup', 'frostmoth', 'stonebird', 'aurorakit'], min: 28, max: 32 },
   'Emberfall Basin': { pool: ['magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'embermole', 'puddleimp', 'cinderpup', 'shadepup', 'embernewt', 'dunepup', 'cindercat', 'umbralisk', 'magmoth', 'emberfin', 'emberbat', 'voidkit'], min: 41, max: 45 },
 };
-/* ---- wild spawn weighting: Base 75 : Stage 2 50 : Final form 25 ----
+/* ---- wild spawn weighting: Base 60% : Stage 2 30% : Final form 9% : Legendary 1% ----
    One weighted roll per grass encounter, partitioned by stage so the
    probabilities always sum to 100%. Where all three stages are eligible
-   that normalizes to ~50% base / ~33.3% stage 2 / ~16.7% final form.
+   with the 1% legendary slice that is exactly 60 / 30 / 9 / 1.
    Base forms spawn everywhere, stage 2 forms from Sunpetal Route onward,
    and starter final forms from the mid areas (Whisperwood / Mirror Lake)
    onward, always habitat-matched. Where a stage is not eligible its
    weight is dropped and the remaining weights renormalize proportionally
-   (e.g. base + stage 2 only = 75:50 = 60% / 40%; town is base only).
+   (e.g. base + stage 2 only = 60:30 = 66.7% / 33.3%; town is base only).
    Legendaries are unchanged: their existing 1% slice in Mirror Lake and
    the Cinder Hills is carved out of the same single roll, and the stage
    weights split the remaining 99%. */
@@ -240,14 +240,14 @@ export const FINAL_POOLS: Record<string, string[]> = {
   'Summit Gym Grounds': ['infernovix', 'sylvatitan'],
   'Emberfall Basin': ['infernovix'],
 };
-export const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 75, stage2: 50, final: 25 };
+export const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 60, stage2: 30, final: 9 };
 /* Legendary encounters are unchanged from before this weighting. */
 export const LEGENDARY_RATES: Record<string, number> = {
   'Mirror Lake': 0.01,
   'Cinder Hills': 0.01,
   'Emberfall Basin': 0.01,
 };
-/* Eligible stages for an area with their 75/50/25 weights; ineligible
+/* Eligible stages for an area with their 60/30/9 weights; ineligible
    stages are omitted so the rest renormalize proportionally. */
 export function eligibleSpawnWeights(zone: string): { tier: 'base' | 'stage2' | 'final'; weight: number }[] {
   const entries: { tier: 'base' | 'stage2' | 'final'; weight: number }[] = [
@@ -310,7 +310,7 @@ export const randLevel = ([lo, hi]: [number, number]) => lo + Math.floor(Math.ra
 /* Wild monsters visibly roaming the tall grass (depth-sorted sprites).
    Walking into one starts a battle with it. Evolved/final roamers are
    present on most visits (rolled on entering the world, in line with
-   the 75/50/25 spawn weighting), sparkle, and always show a name/level
+   the 60/30/9 spawn weighting), sparkle, and always show a name/level
    plate so an evolved spawn can be spotted. */
 export type Roamer = { speciesId: string; x: number; y: number; r: number; phase: number; level: number; tier: RarityTier; shiny?: boolean };
 export const WILD_ROAMERS: Roamer[] = [

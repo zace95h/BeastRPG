@@ -306,7 +306,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
     { label: 'Catch a wild monster', progress: `${Math.min(partyLength, 2)}/2 in party`, done: partyLength > 1 },
     {
       label: 'Spot an evolved form',
-      progress: seenFinal ? 'Final form spotted!' : seenStage2 ? 'Stage 2 spotted · final forms join from Whisperwood / Mirror Lake on' : 'Spawns roll Base 75 : Stage 2 50 : Final 25 where eligible',
+      progress: seenFinal ? 'Final form spotted!' : seenStage2 ? 'Stage 2 spotted · final forms join from Whisperwood / Mirror Lake on' : 'Spawns roll Base 60% : Stage 2 30% : Final 9% : Legendary 1% where eligible',
       done: seenStage2 || seenFinal,
     },
     { label: 'Reach Mirror Lake', progress: flags.visited_lake ? 'Done' : 'North via Whisperwood', done: !!flags.visited_lake },

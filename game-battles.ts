@@ -77,17 +77,12 @@ export function useBattleStarters(ctx: Record<string, any>) {
     const nowMin = clockMinRef.current;
     const weather = weatherAtMinute(nowMin);
     const specialPool = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
-    if (specialPool && Math.random() < 0.35) {
-      const speciesId = pick(specialPool);
-      startEncounter(speciesId, randLevel([table.min + 1, table.max + 2]), 'base', zone);
-      return;
-    }
     const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
     const entries = eligibleSpawnWeights(zone);
     const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
     /* A single roll partitioned across the whole encounter: the unchanged
        legendary slice first, then the remaining slice split by the
-       75/50/25 stage weights of whichever stages are eligible here
+       60/30/9 stage weights of whichever stages are eligible here
        (renormalized), so all probabilities sum to 100%. The stage is
        rolled first, then a species is picked from that stage's pool. */
     const roll = Math.random();
@@ -113,6 +108,10 @@ export function useBattleStarters(ctx: Record<string, any>) {
         (EVO_LEVEL_OF[speciesId] ?? 16) + Math.floor(Math.random() * 3),
       );
       startEncounter(speciesId, level, 'stage2', zone);
+    } else if (specialPool && Math.random() < 0.35) {
+      /* night/weather visitors take 35% of base encounters, so the
+         60/30/9/1 stage split stays exact */
+      startEncounter(pick(specialPool), randLevel([table.min + 1, table.max + 2]), 'base', zone);
     } else {
       startEncounter(pick(table.pool), randLevel([table.min, table.max]), 'base', zone);
     }

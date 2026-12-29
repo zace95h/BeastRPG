@@ -1034,7 +1034,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         });
         npcMeshes.forEach((m: any, i: number) => { swingPerson(m, now / 1100 + i * 1.7, 0.06); m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
         waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
-        camYawRef.current += viewRef.current.x * dt * 2.4;
+        camYawRef.current -= viewRef.current.x * dt * 2.4; /* inverted: drag right turns view left */
         camHeightRef.current = 9.5; /* fixed vertical angle: right stick turns horizontally only */
         const yaw = camYawRef.current; const camH = camHeightRef.current;
         const camDist = 17.5 - camH * 0.42;

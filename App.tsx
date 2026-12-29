@@ -50,6 +50,10 @@ import buildings1Url from './buildings1_cutout.png';
 import buildings2Url from './buildings2_cutout.png';
 import buildings3Url from './buildings3_cutout.png';
 import buildings4Url from './buildings4_cutout.png';
+import props1Url from './props1_cutout.png';
+import props2Url from './props2_cutout.png';
+import props3Url from './props3_cutout.png';
+import props4Url from './props4_cutout.png';
 
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
@@ -78,6 +82,8 @@ const TERRAIN_URLS = [terrain1Url, terrain2Url, terrain3Url];
 const TERRAIN_IMGS: (HTMLImageElement | null)[] = TERRAIN_URLS.map(() => null);
 const BUILDING_URLS = [buildings1Url, buildings2Url, buildings3Url, buildings4Url];
 const BUILDING_IMGS: (HTMLImageElement | null)[] = BUILDING_URLS.map(() => null);
+const PROP_URLS = [props1Url, props2Url, props3Url, props4Url];
+const PROP_IMGS: (HTMLImageElement | null)[] = PROP_URLS.map(() => null);
 /* tile char -> [sheet, col, row] */
 const TILE_TEXTURE: Record<string, [number, number, number]> = {
   '.': [0, 0, 0], 'f': [0, 1, 0], ',': [0, 0, 1], 'F': [0, 1, 1],
@@ -92,6 +98,10 @@ function preloadSprites(onReady?: () => void) {
   BUILDING_URLS.forEach((url, i) => {
     if (BUILDING_IMGS[i]) return;
     const img = new Image(); img.src = url; BUILDING_IMGS[i] = img;
+  });
+  PROP_URLS.forEach((url, i) => {
+    if (PROP_IMGS[i]) return;
+    const img = new Image(); img.src = url; PROP_IMGS[i] = img;
   });
   SHEETS.forEach((url, i) => {
     if (!url) return;
@@ -3817,7 +3827,31 @@ export default function App() {
         ctx.restore();
         drawSparkles();
       };
+
+      const drawProp = (sheet: number, col: number, row: number, cx: number, baseY: number, w: number) => {
+        const img = PROP_IMGS[sheet];
+        if (!img || !img.complete || !img.naturalWidth) return false;
+        ctx.drawImage(img, col * img.naturalWidth / 2, row * img.naturalHeight / 2,
+          img.naturalWidth / 2, img.naturalHeight / 2, cx - w / 2, baseY - w, w, w);
+        return true;
+      };
       const drawTree = (x: number, y: number) => {
+
+        {
+          const zone = zoneAt(x, y); const v = pseudo(x, y, 8);
+          const pick: [number, number, number] =
+            zone === 'Frostpeak Village' || zone === 'Summit Gym Grounds' ? [0, 1, 1]
+            : zone === 'Crystalford' ? [1, 0, 0]
+            : zone === 'Dunehaven' ? [1, 1, 0]
+            : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? [0, 0, 1]
+            : zone === 'Sunpetal Town' ? (v > 0.5 ? [1, 0, 1] : [0, 0, 0])
+            : zone === 'Cinder Hills' || zone === 'Emberfall Basin' ? [1, 1, 1]
+            : zone === 'Whisperwood Forest' || zone === 'Verdant Hollow' ? (v > 0.45 ? [0, 1, 0] : [0, 0, 0])
+            : v > 0.6 ? [0, 1, 0] : [0, 0, 0];
+          const tw = TILE * (1.75 + pseudo(x, y, 3) * 0.45);
+          shadow(x + 0.5, y + 0.94, tw * 0.3);
+          if (drawProp(pick[0], pick[1], pick[2], sx(x + 0.5), sy(y + 0.98), tw)) return;
+        }
         const wx = x + 0.5; const wy = y + 0.92;
         const X = sx(wx); const Y = sy(wy);
         const s = (TILE / 56) * (0.92 + pseudo(x, y, 3) * 0.3);
@@ -4142,6 +4176,7 @@ export default function App() {
               draw: () => {
                 const X = sx(x + 0.5); const Y = sy(y + 0.9); const s = (TILE / 56) * (0.9 + pseudo(x, y, 4) * 0.35);
                 shadow(x + 0.5, y + 0.92, 22 * s);
+                if (drawProp(3, zoneAt(x, y) === 'Crystalford' ? 1 : 0, 0, sx(x + 0.5), sy(y + 0.98), TILE * 1.5)) return;
                 ctx.fillStyle = '#8d949c';
                 ctx.beginPath();
                 ctx.moveTo(X - 24 * s, Y); ctx.lineTo(X - 16 * s, Y - 24 * s); ctx.lineTo(X - 2 * s, Y - 34 * s);
@@ -4191,6 +4226,7 @@ export default function App() {
               draw: () => {
                 const X = sx(x); const Y = sy(y + 0.8); const s = TILE / 56;
                 shadow(x + 0.5, y + 0.82, 24 * s);
+                if (drawProp(2, 0, 1, sx(x + 0.5), sy(y + 0.9), TILE * 1.12)) return;
                 ctx.fillStyle = '#a97c50';
                 ctx.fillRect(X, Y - 26 * s, TILE, 6 * s);
                 ctx.fillRect(X, Y - 14 * s, TILE, 6 * s);
@@ -4209,6 +4245,7 @@ export default function App() {
               draw: () => {
                 const X = sx(x + 0.5); const Y = sy(y + 0.85); const s = TILE / 56;
                 shadow(x + 0.5, y + 0.87, 14 * s);
+                if (drawProp(2, 1, 0, sx(x + 0.5), sy(y + 0.95), TILE * 1.05)) return;
                 ctx.fillStyle = '#8a6238'; ctx.fillRect(X - 3 * s, Y - 30 * s, 6 * s, 30 * s);
                 ctx.fillStyle = '#c99a5e';
                 ctx.beginPath(); ctx.roundRect(X - 19 * s, Y - 52 * s, 38 * s, 24 * s, 4 * s); ctx.fill();
@@ -4231,6 +4268,7 @@ export default function App() {
           draw: () => {
             const X = sx(lx + 0.5); const Y = sy(ly + 0.9); const s = TILE / 56;
             shadow(lx + 0.5, ly + 0.92, 11 * s);
+            if (drawProp(2, 0, 0, sx(lx + 0.5), sy(ly + 0.95), TILE * 1.35)) return;
             ctx.strokeStyle = '#2c3a44'; ctx.lineWidth = 4.5 * s; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - 52 * s); ctx.stroke();
             ctx.fillStyle = '#2c3a44';
@@ -4254,6 +4292,7 @@ export default function App() {
         objs.push({
           depth: fy + 0.75,
           draw: () => {
+            if (drawProp(3, 0, 1, sx(fx + 0.5), sy(fy + 0.85), TILE * 1.45)) return;
             const X = sx(fx + 0.5); const Y = sy(fy + 0.72); const s = TILE / 56;
             ctx.fillStyle = '#6f4e28';
             ctx.beginPath(); ctx.ellipse(X, Y, 30 * s, 11 * s, 0, 0, 7); ctx.fill();
@@ -4283,6 +4322,7 @@ export default function App() {
         draw: () => {
           const X = sx(FOUNTAIN.x); const Y = sy(FOUNTAIN.y + 0.3); const s = TILE / 56;
           shadow(FOUNTAIN.x, FOUNTAIN.y + 0.42, 34 * s);
+          if (drawProp(2, 1, 1, sx(FOUNTAIN.x), sy(FOUNTAIN.y + 0.55), TILE * 2.6)) return;
           ctx.fillStyle = '#cfd8dc';
           ctx.beginPath(); ctx.ellipse(X, Y, 34 * s, 13 * s, 0, 0, 7); ctx.fill();
           ctx.fillStyle = '#90a4ae';
@@ -5064,7 +5104,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · buildings3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · props1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

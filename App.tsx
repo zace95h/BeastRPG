@@ -3280,7 +3280,7 @@ export default function App() {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#87ceeb');
       scene.fog = new THREE.Fog('#a8dcf7', 26, 58);
-      const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 220);
+      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 220);
       const hemi = new THREE.HemisphereLight('#cfeaff', '#5d8a4a', 0.95); scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff2cc', 1.9);
       sun.castShadow = true;
@@ -3294,7 +3294,7 @@ export default function App() {
 
       /* ground: one instanced box per tile, coloured by tile + biome */
       const tileColor = (tile: string, x: number, y: number) => {
-        const zone = zoneAt(x, y); const v = pseudo3(x, y, 4) * 0.08 - 0.04;
+        const zone = zoneAt(x, y); const v = pseudo3(x, y, 4) * 0.035 - 0.017;
         const base =
           tile === 'W' ? '#2e86c9' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
           : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
@@ -3304,7 +3304,7 @@ export default function App() {
           : zone === 'Dunehaven' ? '#ecd29a' : zone === 'Frostpeak Village' ? '#e6f1fa'
           : zone === 'Crystalford' ? '#b9e2c8' : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? '#f0dcab'
           : zone === 'Cinder Hills' || zone === 'Emberfall Basin' ? '#a8b06a'
-          : (x + y) % 2 === 0 ? '#7cc45a' : '#74ba52';
+          : (x + y) % 2 === 0 ? '#7cc45a' : '#79c056';
         return new THREE.Color(base).offsetHSL(0, 0, v);
       };
       const ground = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
@@ -3364,18 +3364,31 @@ export default function App() {
       /* buildings: 3D walls, pyramid roofs, doors, glowing windows */
       for (const b of BUILDINGS) {
         const g = new THREE.Group();
-        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.1, b.h * 0.92), mat(b.wall));
-        walls.position.y = 1.05; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(b.w, b.h) * 0.78, 1.7, 4), mat(b.roof, 0.8));
-        roof.position.y = 2.95; roof.rotation.y = Math.PI / 4;
-        roof.scale.set(b.w / Math.max(b.w, b.h), 1, b.h / Math.max(b.w, b.h));
-        roof.castShadow = true; g.add(roof);
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), mat(b.wall));
+        walls.position.y = 1.25; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
+        /* gable roof: triangular prism, ridge running east-west */
+        const rw = b.w * 0.56; const rd = b.h * 0.56; const rh = 1.45;
+        const verts = new Float32Array([
+          -rw,0,rd,  rw,0,rd,  rw,rh,0,   -rw,0,rd,  rw,rh,0,  -rw,rh,0,
+          rw,0,-rd, -rw,0,-rd, -rw,rh,0,  rw,0,-rd, -rw,rh,0,  rw,rh,0,
+          -rw,0,-rd, -rw,0,rd, -rw,rh,0,
+          rw,0,rd,   rw,0,-rd,  rw,rh,0,
+        ]);
+        const roofGeo = new THREE.BufferGeometry();
+        roofGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+        roofGeo.computeVertexNormals();
+        const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.8, side: THREE.DoubleSide, flatShading: true }));
+        roof.position.y = 2.5; roof.castShadow = true; g.add(roof);
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(b.w * 1.14, 0.14, 0.22), mat(b.roof, 0.7));
+        ridge.position.y = 2.5 + rh; g.add(ridge);
+        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.9, 0.42), mat('#9a6b5a'));
+        chimney.position.set(b.w * 0.3, 2.5 + rh * 0.72, 0); chimney.castShadow = true; g.add(chimney);
         const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.1), mat('#7a4a26'));
-        door.position.set(0, 0.7, b.h * 0.46 + 0.03); g.add(door);
+        door.position.set(0, 0.75, b.h * 0.46 + 0.03); g.add(door);
         const winMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffca55', emissiveIntensity: 0.7 });
         for (const wx of [-b.w * 0.28, b.w * 0.28]) {
           const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.08), winMat);
-          win.position.set(wx, 1.35, b.h * 0.46 + 0.03); g.add(win);
+          win.position.set(wx, 1.6, b.h * 0.46 + 0.03); g.add(win);
         }
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
         scene.add(g);
@@ -3402,7 +3415,7 @@ export default function App() {
         brim.position.set(0, 1.36, 0.34); g.add(brim);
         return g;
       };
-      const player = makePerson('#e4572e', '#1668b8'); scene.add(player);
+      const player = makePerson('#e4572e', '#1668b8'); player.scale.setScalar(1.3); scene.add(player);
 
       /* companion monster */
       const comp = new THREE.Group();
@@ -3417,7 +3430,7 @@ export default function App() {
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 8),
         new THREE.MeshStandardMaterial({ color: '#ffb03a', emissive: '#ff7b1c', emissiveIntensity: 0.55 }));
       tail.position.set(0, 0.55, -0.48); tail.rotation.x = -0.9; comp.add(tail);
-      scene.add(comp);
+      comp.scale.setScalar(1.25); scene.add(comp);
 
       const npcMeshes = NPCS.map((n: any, i: number) => {
         const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], '#3a3238');
@@ -3435,7 +3448,7 @@ export default function App() {
       };
       resize();
       const ro = new ResizeObserver(resize); ro.observe(glCanvas);
-      const camPos = new THREE.Vector3(posRef.current.x, 13, posRef.current.y + 10.5);
+      const camPos = new THREE.Vector3(posRef.current.x, 9.5, posRef.current.y + 13.5);
       let last = performance.now(); let shown = false;
       const daySky = new THREE.Color('#87ceeb'); const nightSky = new THREE.Color('#16233f'); const duskSky = new THREE.Color('#f2a56b');
       const frame3d = (now: number) => {
@@ -3455,10 +3468,10 @@ export default function App() {
           m.rotation.y = Math.atan2(w.faceX, w.faceY);
         });
         npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; });
-        const target = new THREE.Vector3(p.x, 12.5, p.y + 10);
+        const target = new THREE.Vector3(p.x, 9.5, p.y + 13.5);
         camPos.lerp(target, Math.min(1, dt * 4.5));
         camera.position.copy(camPos);
-        camera.lookAt(p.x, 0.7, p.y - 1.6);
+        camera.lookAt(p.x, 0.9, p.y - 2.8);
         const mins = clockMinRef.current; const hour = mins / 60;
         const dayF = Math.max(0, Math.min(1, Math.sin(((hour - 6) / 12) * Math.PI)));
         const duskF = Math.max(0, 1 - Math.abs(hour - 18.5) / 1.6) + Math.max(0, 1 - Math.abs(hour - 6.5) / 1.6);
@@ -5328,7 +5341,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

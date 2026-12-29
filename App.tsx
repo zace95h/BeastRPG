@@ -10,7 +10,7 @@ import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIE
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
@@ -4268,96 +4268,11 @@ export default function App() {
     }
   }, [battle, dialogue, panel, currentEvo, shrinePopup, storeOpen]);
 
-  const trainersBeaten = Object.keys(TRAINERS).filter((id) => flags[`trainer_${id}`]).length;
-  const seenStage2 = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) === 2);
-  const seenFinal = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) >= 3 && !SPECIES[id].legendary);
-  const objectives = [
-    { label: 'Catch a wild monster', progress: `${Math.min(party.length, 2)}/2 in party`, done: party.length > 1 },
-    {
-      label: 'Spot an evolved form',
-      progress: seenFinal ? 'Final form spotted!' : seenStage2 ? 'Stage 2 spotted · final forms join from Whisperwood / Mirror Lake on' : 'Spawns roll Base 75 : Stage 2 50 : Final 25 where eligible',
-      done: seenStage2 || seenFinal,
-    },
-    { label: 'Reach Mirror Lake', progress: flags.visited_lake ? 'Done' : 'North via Whisperwood', done: !!flags.visited_lake },
-    { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
-    { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
-    { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
-    { label: 'Win the Emberfall Badge', progress: flags.badge2 ? 'Two badges!' : 'Emberfall Basin, far southeast · Pyra Lv24-28', done: !!flags.badge2 },
-    { label: 'Win the Mirror Badge', progress: flags.badge3 ? 'Three badges!' : 'Mirrorport, west shore of Mirror Lake · Marina Lv30-34', done: !!flags.badge3 },
-    { label: 'Win the Storm Badge', progress: flags.badge8 ? '8 badges!' : 'Stormreach Town - Volta Lv60-64', done: !!flags.badge8 },
-    { label: 'Win the Crystal Badge', progress: flags.badge7 ? '7 badges!' : 'Crystalford - Vesper Lv54-58', done: !!flags.badge7 },
-    { label: 'Win the Dune Badge', progress: flags.badge6 ? '6 badges!' : 'Dunehaven - Bram Lv48-52', done: !!flags.badge6 },
-    { label: 'Win the Coral Badge', progress: flags.badge5 ? '5 badges!' : 'Coral Bay Town - Nami Lv42-46', done: !!flags.badge5 },
-    { label: 'Win the Verdant Badge', progress: flags.badge4 ? '4 badges!' : 'Verdant Hollow - Sylva Lv36-40', done: !!flags.badge4 },
-    {
-      label: 'Legendary shrines discovered',
-      progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
-      done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
-    },
-    {
-      label: 'Find a shiny monster (1/500)',
-      progress: dex.shinyCaught.length
-        ? `${dex.shinyCaught.length} shiny species caught ✨`
-        : dex.shinySeen.length
-          ? 'Shiny spotted — now catch one!'
-          : 'Alternate colors + sparkles · any wild encounter or shrine',
-      done: dex.shinyCaught.length > 0,
-    },
-    {
-      label: 'Catch legendaries',
-      progress: `${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught · shrines Lv45-55, bring Ultra Balls`,
-      done: Object.values(SPECIES).filter((s) => s.legendary).every((s) => dex.caught.includes(s.id)),
-    },
-  ];
+  const { trainersBeaten, objectives } = buildObjectives(party.length, flags, dex, badge);
 
   /* ---------- Daily Quests + Achievements (derived for render) ---------- */
-  const todayKey = localDateKey();
-  const todaysDailyDefs = dailyQuestsForDate(todayKey);
-  const effectiveDaily = dailyQuests.date === todayKey ? dailyQuests : freshDaily(todayKey);
-  const shrinesDiscovered = SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length;
-  const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
-  const achievements = [
-    { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild monster', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
-    { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
-    { id: 'dex25', name: 'Dex Ranger', desc: 'Catch 25 species (Dex)', icon: '📚', current: dex.caught.length, target: 25, coins: 0, gems: 15 },
-    { id: 'dex40', name: 'Dex Master', desc: 'Catch 40 species (Dex)', icon: '👑', current: dex.caught.length, target: 40, coins: 0, gems: 40 },
-    { id: 'catches25', name: 'Seasoned Catcher', desc: 'Catch 25 monsters total', icon: '🎯', current: counters.catches, target: 25, coins: 800, gems: 0 },
-    { id: 'party6', name: 'Full Party', desc: 'Have 6 monsters in your party', icon: '🎒', current: party.length, target: 6, coins: 500, gems: 0 },
-    { id: 'firstEvo', name: 'First Evolution', desc: 'Evolve a monster', icon: '🦋', current: Math.max(counters.evolutions, dex.evolved.length), target: 1, coins: 400, gems: 0 },
-    { id: 'evo5', name: 'Evolution Expert', desc: 'Evolve 5 monsters', icon: '🌟', current: counters.evolutions, target: 5, coins: 0, gems: 15 },
-    { id: 'trainer1', name: 'Trainer Tamer', desc: 'Beat 1 route trainer', icon: '⚔️', current: trainersBeaten, target: 1, coins: 400, gems: 0 },
-    { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
-    { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 8 route trainers', icon: '🏅', current: trainersBeaten, target: 8, coins: 0, gems: 20 },
-    { id: 'badge', name: 'Sunpetal Champion', desc: 'Win the Sunpetal Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
-    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
-    { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
-    { id: 'badge3', name: 'Mirrorport Champion', desc: 'Win the Mirror Badge', icon: '🌊', current: flags.badge3 ? 1 : 0, target: 1, coins: 0, gems: 55 },
-    { id: 'badge8', name: 'Storm Champion', desc: 'Win the Storm Badge', icon: '🏅', current: flags.badge8 ? 1 : 0, target: 1, coins: 0, gems: 150 },
-    { id: 'badge7', name: 'Crystal Champion', desc: 'Win the Crystal Badge', icon: '🏅', current: flags.badge7 ? 1 : 0, target: 1, coins: 0, gems: 120 },
-    { id: 'badge6', name: 'Dune Champion', desc: 'Win the Dune Badge', icon: '🏅', current: flags.badge6 ? 1 : 0, target: 1, coins: 0, gems: 100 },
-    { id: 'badge5', name: 'Coral Champion', desc: 'Win the Coral Badge', icon: '🏅', current: flags.badge5 ? 1 : 0, target: 1, coins: 0, gems: 85 },
-    { id: 'badge4', name: 'Verdant Champion', desc: 'Win the Verdant Badge', icon: '🏅', current: flags.badge4 ? 1 : 0, target: 1, coins: 0, gems: 70 },
-    { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
-    { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
-    { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
-    { id: 'legendary5', name: 'Legend Keeper', desc: 'Catch 5 legendary monsters', icon: '🌌', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 5, coins: 0, gems: 50 },
-    { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny monster', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
-    { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny monster', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
-    { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any monster', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
-    { id: 'level40', name: 'Vale Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
-    { id: 'coins10000', name: 'Coin Tycoon', desc: 'Earn 10,000 coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
-    { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
-    { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
-    { id: 'fish25', name: 'Master Angler', desc: 'Hook 25 monsters while fishing', icon: '🐟', current: counters.fish || 0, target: 25, coins: 0, gems: 20 },
-    { id: 'heals10', name: 'Regular Patient', desc: 'Heal at a center 10 times', icon: '💖', current: counters.heals, target: 10, coins: 400, gems: 0 },
-  ].map((a) => ({ ...a, complete: a.current >= a.target, claimed: claimedAchievements.includes(a.id) }));
-  const bonusReady = todaysDailyDefs.every((d) => effectiveDaily.claimed.includes(d.id))
-    && !effectiveDaily.claimed.includes('bonusChest');
-  const claimableCount = todaysDailyDefs.filter((d) =>
-    (effectiveDaily.progress[d.id] || 0) >= d.target && !effectiveDaily.claimed.includes(d.id)).length
-    + (bonusReady ? 1 : 0)
-    + achievements.filter((a) => a.complete && !a.claimed).length;
-  const claimableAchievementIds = achievements.filter((a) => a.complete && !a.claimed).map((a) => a.id).join(',');
+  const { todayKey, todaysDailyDefs, effectiveDaily, achievements, bonusReady, claimableCount, claimableAchievementIds } =
+    buildQuestDerived({ dailyQuests, flags, dex, counters, partyLength: party.length, trainersBeaten, badge, playerLevel, claimedAchievements });
   /* Toast only achievements newly crossed during play: the first
      claimable set after login is recorded silently (badge shows count). */
   useEffect(() => {
@@ -4381,7 +4296,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure3`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

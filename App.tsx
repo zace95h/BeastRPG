@@ -6154,7 +6154,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · models1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6511,6 +6511,14 @@ export default function App() {
         {battle && enemy && activeMon && (
           <div className="battle-scene anim-pop absolute inset-0 overflow-hidden" style={shakeKey ? { animation: `${shakeKey % 2 ? 'bv-shake' : 'bv-shake2'} .45s ease` } : undefined}>
             <style>{`
+              @media (orientation: landscape) and (max-height: 540px) {
+                .hud-card { transform: scale(.7); transform-origin: top left; }
+                .minimap-wrap { transform: scale(.66); transform-origin: top right; }
+                .joy-left, .joy-right { width: 92px !important; height: 92px !important; bottom: 70px !important; }
+                .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
+                .hotbar-row { bottom: 6px !important; transform: translateX(-50%) scale(.82); transform-origin: bottom center; }
+                .menu-row { top: 50% !important; bottom: auto !important; right: 8px !important; flex-direction: column !important; gap: 6px !important; transform: translateY(-50%) scale(.82); transform-origin: center right; }
+              }
               @keyframes bv-shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
               @keyframes bv-shake2 { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
               @keyframes bv-burst { 0%{transform:translate(-50%,-50%) scale(.25);opacity:.95} 100%{transform:translate(-50%,-50%) scale(1.5);opacity:0} }
@@ -6817,7 +6825,7 @@ export default function App() {
         {!battle && (
           <>
             {/* player portrait panel */}
-            <div className="mmo-panel absolute left-2 top-2 z-20 flex items-center gap-2.5 px-2.5 py-2 sm:left-3 sm:top-3">
+            <div className="hud-card mmo-panel absolute left-2 top-2 z-20 flex items-center gap-2.5 px-2.5 py-2 sm:left-3 sm:top-3">
               <div className="relative shrink-0">
                 <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
                   style={equippedFrame ? { borderColor: equippedFrame.color, borderWidth: 3, boxShadow: `0 0 12px ${equippedFrame.color}` } : undefined}>
@@ -6888,7 +6896,7 @@ export default function App() {
             </div>
 
             {/* minimap */}
-            <div className="absolute right-2 top-2 z-20 flex flex-col items-center sm:right-3 sm:top-3">
+            <div className="minimap-wrap absolute right-2 top-2 z-20 flex flex-col items-center sm:right-3 sm:top-3">
               <div className="relative overflow-hidden rounded-full border-[3px] border-white/80 shadow-[0_6px_18px_rgba(8,30,45,.4)]">
                 <canvas ref={minimapRef} width={288} height={192} className="block h-[88px] w-[132px] sm:h-[104px] sm:w-[156px]" aria-label="Minimap of the whole open world" />
                 <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/45 px-1 text-[10px] font-black text-white">N</span>
@@ -7160,7 +7168,7 @@ export default function App() {
                 ref={joyBaseRef}
                 role="application"
                 aria-label="Virtual joystick. Drag to move."
-                className="absolute bottom-[124px] left-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                className="joy-left absolute bottom-[124px] left-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={joyStart}
                 onPointerMove={(e) => { if (joyActiveRef.current) joyUpdate(e); }}
                 onPointerUp={joyEnd}
@@ -7178,7 +7186,7 @@ export default function App() {
                 ref={viewBaseRef}
                 role="application"
                 aria-label="View joystick. Drag to look around. Double tap to reset view."
-                className="absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                className="joy-right absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={viewStart}
                 onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
                 onPointerUp={viewEnd}
@@ -7192,7 +7200,7 @@ export default function App() {
             )}
 
             {/* hotbar */}
-            <nav className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1.5 sm:gap-2" aria-label="Hotbar">
+            <nav className="hotbar-row absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1.5 sm:gap-2" aria-label="Hotbar">
               <button type="button" className="hotbar-btn" aria-label="Open inventory" title="Inventory (B)" onClick={() => setPanel('bag')}>
                 <span className="hotbar-key">B</span><Backpack size={24} />
               </button>
@@ -7210,22 +7218,10 @@ export default function App() {
                 <span className="hotbar-key">K</span><BookOpen size={24} />
                 <span className="hotbar-count">{dex.caught.length}</span>
               </button>
-              <button type="button" className="hotbar-btn" aria-label="Balls" title="Balls — throw in battle"
-                onClick={() => showNotice(`Balls: ${ITEM_LIST.filter((i) => i.cat === 'balls' && (inventory[i.id] || 0) > 0).map((i) => `${i.name} ×${inventory[i.id]}`).join(' · ') || 'none — visit the shop!'} Throw one from ITEMS in a wild battle.`)}>
-                <CircleDot size={24} className="text-[#ff8a75]" />
-                <span className="hotbar-count">{ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)}</span>
-              </button>
-              <button type="button" className="hotbar-btn" aria-label="Use Berry Tonic on lead monster" title="Berry Tonic — heal lead"
-                onClick={() => usePotionOutside(party.findIndex((m) => m.hp > 0 && m.hp < maxHp(m)) >= 0
-                  ? party.findIndex((m) => m.hp > 0 && m.hp < maxHp(m))
-                  : party.findIndex((m) => m.hp > 0))}>
-                <FlaskConical size={24} className="text-[#7ee2c0]" />
-                <span className="hotbar-count">{potions}</span>
-              </button>
             </nav>
 
             {/* menu buttons */}
-            <div className="absolute right-2 top-[10.8rem] z-20 flex flex-col gap-2 sm:bottom-3 sm:right-3 sm:top-auto sm:flex-row">
+            <div className="menu-row absolute right-2 top-[10.8rem] z-20 flex flex-col gap-2 sm:bottom-3 sm:right-3 sm:top-auto sm:flex-row">
               <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
                 <Save size={20} />
               </button>
@@ -7589,7 +7585,7 @@ export default function App() {
 
         {/* spend-gems confirmation */}
         {pendingSpend && (
-          <div className="modal-overlay z-[60]" role="presentation" onClick={() => setPendingSpend(null)}>
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setPendingSpend(null)}>
             <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
               aria-label={`Confirm demo gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl" aria-hidden="true">💎</p>
@@ -7610,7 +7606,7 @@ export default function App() {
 
         {/* insufficient gems prompt */}
         {insufficient && (
-          <div className="modal-overlay z-[60]" role="presentation" onClick={() => setInsufficient(null)}>
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setInsufficient(null)}>
             <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
               aria-label="Not enough Vale Gems" onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl" aria-hidden="true">💎</p>
@@ -7632,7 +7628,7 @@ export default function App() {
 
         {/* mock checkout sheet */}
         {checkout && (
-          <div className="modal-overlay z-[70]" role="presentation"
+          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation"
             onClick={() => { if (checkout.stage !== 'processing') setCheckout(null); }}>
             <div className="anim-pop modal-card relative overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 px-5 py-4 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
               role="dialog" aria-label={`Demo checkout for ${checkout.offer.label}`}

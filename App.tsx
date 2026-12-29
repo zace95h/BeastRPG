@@ -6187,7 +6187,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes5`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes6`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6865,8 +6865,10 @@ export default function App() {
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
             .enemy-card { transform: scale(.8); transform-origin: top left; }
             .battle-log { top: 6px !important; left: 50% !important; width: min(430px, 46vw) !important; transform: translateX(-50%) scale(.85) !important; transform-origin: top center; }
-            .enemy-mon { top: 24% !important; left: 7% !important; transform: scale(.6); transform-origin: top left; }
-            .player-mon { bottom: 20% !important; right: 5% !important; transform: scale(.56); transform-origin: bottom right; }
+            .enemy-mon { top: 26% !important; left: 9% !important; }
+            .enemy-mon .anim-bob { width: 150px !important; height: 150px !important; }
+            .player-mon { bottom: 22% !important; right: 7% !important; }
+            .player-mon .anim-bob { width: 176px !important; height: 176px !important; }
             .player-card { bottom: 8px !important; right: 8px !important; transform: scale(.8); transform-origin: bottom right; }
             .battle-cmds { bottom: 8px !important; left: 34% !important; transform: translateX(-50%) scale(.82) !important; transform-origin: bottom center; }
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }

@@ -647,7 +647,7 @@ const BUILDINGS: Building[] = [
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
   { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 28, y: 36, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff2f6', kind: 'house' },
+  { x: 28, y: 36, w: 5, h: 5, label: 'GYM 4', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gym4' },
   { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
@@ -657,22 +657,22 @@ const BUILDINGS: Building[] = [
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
   { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
-  { x: 134, y: 98, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff2f6', kind: 'house' },
+  { x: 134, y: 98, w: 5, h: 5, label: 'GYM 5', roof: '#d95f43', wall: '#fff4ee', kind: 'gym5' },
   { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
   { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 98, y: 118, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff2f6', kind: 'house' },
+  { x: 98, y: 118, w: 5, h: 5, label: 'GYM 6', roof: '#b97a24', wall: '#fff8ee', kind: 'gym6' },
   { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
   { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
-  { x: 164, y: 68, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff2f6', kind: 'house' },
+  { x: 164, y: 68, w: 5, h: 5, label: 'GYM 7', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gym7' },
   { x: 126, y: 14, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
   { x: 149, y: 14, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 126, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff8ee', kind: 'house' },
   { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
-  { x: 138, y: 30, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff2f6', kind: 'house' },
+  { x: 138, y: 30, w: 5, h: 5, label: 'GYM 8', roof: '#274b9e', wall: '#eef0ff', kind: 'gym8' },
 ];
 const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
 const SIGNS: Record<string, string> = {
@@ -1200,6 +1200,11 @@ const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLi
 const GYM_TEAM: [string, number][] = [['prismastag', 16], ['rosalume', 17], ['solmane', 19]];
 const GYM2_TEAM: [string, number][] = [['erupticlaw', 24], ['solmane', 26], ['infernovix', 28]];
 const GYM3_TEAM: [string, number][] = [['lagoonaga', 30], ['tsunamihound', 32], ['aegislume', 34]];
+const GYM8_TEAM: [string, number][] = [['stormhound', 60], ['galvashark', 62], ['voltiram', 64]];
+const GYM7_TEAM: [string, number][] = [['umbramoth', 54], ['nightkitsune', 56], ['tsukikitsune', 58]];
+const GYM6_TEAM: [string, number][] = [['granipaw', 48], ['dunewyrm', 50], ['mountainmastiff', 52]];
+const GYM5_TEAM: [string, number][] = [['reefhound', 42], ['kelpleviathan', 44], ['reeflynx', 46]];
+const GYM4_TEAM: [string, number][] = [['briarhog', 36], ['queenbloom', 38], ['thornsovereign', 40]];
 
 type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;
@@ -2755,6 +2760,26 @@ export default function App() {
     startBattle('gym', GYM3_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marina',
       `Marina: "The lake decides who passes. Ride the tide, or get swept away!" She sent out ${SPECIES[GYM3_TEAM[0][0]].name}!`, 'gym3');
   }
+  function startGym4() {
+    startBattle('gym', GYM4_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Sylva',
+      `Sylva: "The hollow grows champions slowly, then all at once. Show me your roots!" She sent out ${SPECIES[GYM4_TEAM[0][0]].name}!`, 'gym4');
+  }
+  function startGym5() {
+    startBattle('gym', GYM5_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Nami',
+      `Nami: "The reef protects its own. Break through, if the tide lets you!" She sent out ${SPECIES[GYM5_TEAM[0][0]].name}!`, 'gym5');
+  }
+  function startGym6() {
+    startBattle('gym', GYM6_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Bram',
+      `Bram: "Sand buries the impatient. Stand firm, or be buried!" She sent out ${SPECIES[GYM6_TEAM[0][0]].name}!`, 'gym6');
+  }
+  function startGym7() {
+    startBattle('gym', GYM7_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Vesper',
+      `Vesper: "The crystals show a hundred futures. In most, you lose. Prove this one different!" She sent out ${SPECIES[GYM7_TEAM[0][0]].name}!`, 'gym7');
+  }
+  function startGym8() {
+    startBattle('gym', GYM8_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Volta',
+      `Volta: "Eight badges. One storm left. Come and take it from me!" She sent out ${SPECIES[GYM8_TEAM[0][0]].name}!`, 'gym8');
+  }
   function startGym() {
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
@@ -2781,7 +2806,27 @@ export default function App() {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} coins!`);
     }
-    if (b.kind === 'gym' && b.trainerId === 'gym3') {
+    if (b.kind === 'gym' && b.trainerId === 'gym4') {
+      setMoney((m) => m + 2400);
+      setFlags((f) => ({ ...f, badge4: true }));
+      logs.push('You won 2400 coins and the Verdant Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym5') {
+      setMoney((m) => m + 3000);
+      setFlags((f) => ({ ...f, badge5: true }));
+      logs.push('You won 3000 coins and the Coral Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym6') {
+      setMoney((m) => m + 3600);
+      setFlags((f) => ({ ...f, badge6: true }));
+      logs.push('You won 3600 coins and the Dune Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym7') {
+      setMoney((m) => m + 4300);
+      setFlags((f) => ({ ...f, badge7: true }));
+      logs.push('You won 4300 coins and the Crystal Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym8') {
+      setMoney((m) => m + 5000);
+      setFlags((f) => ({ ...f, badge8: true }));
+      logs.push('You won 5000 coins and the Storm Badge!');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
       setMoney((m) => m + 1800);
       setFlags((f) => ({ ...f, badge3: true }));
       logs.push('You won 1800 coins and the Mirror Badge!');
@@ -3110,6 +3155,16 @@ export default function App() {
       setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });
     } else if (b.kind === 'legendary' && b.result === 'caught') {
       showNotice('Legendary caught! Its shrine has gone dormant.');
+    } else if (b.kind === 'gym' && b.trainerId === 'gym4' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Sylva', text: 'You weathered every thorn! The Verdant Badge is yours - four badges down, halfway to legend.' });
+    } else if (b.kind === 'gym' && b.trainerId === 'gym5' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Nami', text: 'You slipped past the whole reef! The Coral Badge is yours - five badges down.' });
+    } else if (b.kind === 'gym' && b.trainerId === 'gym6' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Bram', text: 'Unmoved, unburied! The Dune Badge is yours - six badges down.' });
+    } else if (b.kind === 'gym' && b.trainerId === 'gym7' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Vesper', text: 'You chose the one future where you win! The Crystal Badge is yours - seven badges down.' });
+    } else if (b.kind === 'gym' && b.trainerId === 'gym8' && b.result === 'won') {
+      setDialogue({ name: 'Gym Leader Volta', text: 'The storm breaks! The Storm Badge is yours - all eight badges, champion of the whole valley!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym3' && b.result === 'won') {
       setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — three badges down. The lake reflects a real champion now.' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
@@ -3158,6 +3213,41 @@ export default function App() {
         name: 'Mirrorport Gym',
         text: 'Gym Leader Marina leads a tide-forged Splash team of three (levels 30–34) here in Mirrorport. Heal at the heal center northwest first, bring tonics, and mind type matchups — Leaf drinks Splash, Spark zaps it! Ready to challenge her?',
         actionId: 'gym3', actionLabel: 'Challenge Gym Leader Marina',
+      });
+    } else if (kind === 'gym4') {
+      if (flags.badge4) setDialogue({ name: 'Gym Leader Sylva', text: 'Back to visit, champion? That Verdant Badge suits you.' });
+      else setDialogue({
+        name: 'Verdant Hollow Gym',
+        text: 'Gym Leader Sylva leads a Leaf team of three (levels 36-40) here in Verdant Hollow. Heal at the town heal center first, bring tonics, and mind type matchups - Ember scorches Leaf, Frost wilts it! Ready to challenge her?',
+        actionId: 'gym4', actionLabel: 'Challenge Gym Leader Sylva',
+      });
+    } else if (kind === 'gym5') {
+      if (flags.badge5) setDialogue({ name: 'Gym Leader Nami', text: 'Back to visit, champion? That Coral Badge suits you.' });
+      else setDialogue({
+        name: 'Coral Bay Town Gym',
+        text: 'Gym Leader Nami leads a Splash and Leaf team of three (levels 42-46) here in Coral Bay Town. Heal at the town heal center first, bring tonics, and mind type matchups - Spark zaps Splash, Ember scorches Leaf! Ready to challenge her?',
+        actionId: 'gym5', actionLabel: 'Challenge Gym Leader Nami',
+      });
+    } else if (kind === 'gym6') {
+      if (flags.badge6) setDialogue({ name: 'Gym Leader Bram', text: 'Back to visit, champion? That Dune Badge suits you.' });
+      else setDialogue({
+        name: 'Dunehaven Gym',
+        text: 'Gym Leader Bram leads a Stone team of three (levels 48-52) here in Dunehaven. Heal at the town heal center first, bring tonics, and mind type matchups - Splash erodes Stone, Leaf cracks it! Ready to challenge her?',
+        actionId: 'gym6', actionLabel: 'Challenge Gym Leader Bram',
+      });
+    } else if (kind === 'gym7') {
+      if (flags.badge7) setDialogue({ name: 'Gym Leader Vesper', text: 'Back to visit, champion? That Crystal Badge suits you.' });
+      else setDialogue({
+        name: 'Crystalford Gym',
+        text: 'Gym Leader Vesper leads a Shade team of three (levels 54-58) here in Crystalford. Heal at the town heal center first, bring tonics, and mind type matchups - Frost and Spark light up Shade! Ready to challenge her?',
+        actionId: 'gym7', actionLabel: 'Challenge Gym Leader Vesper',
+      });
+    } else if (kind === 'gym8') {
+      if (flags.badge8) setDialogue({ name: 'Gym Leader Volta', text: 'Back to visit, champion? That Storm Badge suits you.' });
+      else setDialogue({
+        name: 'Stormreach Town Gym',
+        text: 'Gym Leader Volta leads a Spark team of three (levels 60-64) here in Stormreach Town. Heal at the town heal center first, bring tonics, and mind type matchups - Stone grounds Spark, Leaf shrugs it off! Ready to challenge her?',
+        actionId: 'gym8', actionLabel: 'Challenge Gym Leader Volta',
       });
     } else if (kind === 'house') {
       setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
@@ -3230,7 +3320,7 @@ export default function App() {
       const d = doorFront(b);
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' || b.kind === 'gym3' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' || b.kind === 'gym3' || b.kind === 'gym4' || b.kind === 'gym5' || b.kind === 'gym6' || b.kind === 'gym7' || b.kind === 'gym8' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
         run: () => triggerDoor(b.kind),
       });
     }
@@ -3273,6 +3363,11 @@ export default function App() {
     if (dialogue.actionId === 'gym') startGym();
     else if (dialogue.actionId === 'gym2') startGym2();
     else if (dialogue.actionId === 'gym3') startGym3();
+    else if (dialogue.actionId === 'gym8') startGym8();
+    else if (dialogue.actionId === 'gym7') startGym7();
+    else if (dialogue.actionId === 'gym6') startGym6();
+    else if (dialogue.actionId === 'gym5') startGym5();
+    else if (dialogue.actionId === 'gym4') startGym4();
     else if (dialogue.actionId === 'shop') { setDialogue(null); setShopMsg(''); setPanel('shop'); }
     else if (dialogue.actionId.startsWith('trainer:')) {
       const npc = NPCS.find((n) => n.id === dialogue.actionId!.slice(8));
@@ -4397,6 +4492,11 @@ export default function App() {
             : b.kind === 'gym' ? [3, 0, 1]
             : b.kind === 'gym2' ? [3, 1, 0]
             : b.kind === 'gym3' ? [2, 0, 1]
+            : b.kind === 'gym8' ? [3, 1, 1]
+            : b.kind === 'gym7' ? [1, 1, 0]
+            : b.kind === 'gym6' ? [1, 0, 1]
+            : b.kind === 'gym5' ? [2, 1, 1]
+            : b.kind === 'gym4' ? [3, 0, 0]
             : b.kind === 'shop' ? (zone === 'Mirrorport' || zone === 'Coral Bay Town' ? [2, 0, 1] : [0, 1, 0])
             : zone === 'Frostpeak Village' ? [1, 0, 0]
             : zone === 'Crystalford' ? [1, 1, 0]
@@ -5512,6 +5612,11 @@ export default function App() {
     { label: 'Win the Sunpetal Badge', progress: badge ? 'Champion!' : 'Summit Gym, far northeast', done: badge },
     { label: 'Win the Emberfall Badge', progress: flags.badge2 ? 'Two badges!' : 'Emberfall Basin, far southeast · Pyra Lv24-28', done: !!flags.badge2 },
     { label: 'Win the Mirror Badge', progress: flags.badge3 ? 'Three badges!' : 'Mirrorport, west shore of Mirror Lake · Marina Lv30-34', done: !!flags.badge3 },
+    { label: 'Win the Storm Badge', progress: flags.badge8 ? '8 badges!' : 'Stormreach Town - Volta Lv60-64', done: !!flags.badge8 },
+    { label: 'Win the Crystal Badge', progress: flags.badge7 ? '7 badges!' : 'Crystalford - Vesper Lv54-58', done: !!flags.badge7 },
+    { label: 'Win the Dune Badge', progress: flags.badge6 ? '6 badges!' : 'Dunehaven - Bram Lv48-52', done: !!flags.badge6 },
+    { label: 'Win the Coral Badge', progress: flags.badge5 ? '5 badges!' : 'Coral Bay Town - Nami Lv42-46', done: !!flags.badge5 },
+    { label: 'Win the Verdant Badge', progress: flags.badge4 ? '4 badges!' : 'Verdant Hollow - Sylva Lv36-40', done: !!flags.badge4 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -5555,6 +5660,11 @@ export default function App() {
     { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
     { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
     { id: 'badge3', name: 'Mirrorport Champion', desc: 'Win the Mirror Badge', icon: '🌊', current: flags.badge3 ? 1 : 0, target: 1, coins: 0, gems: 55 },
+    { id: 'badge8', name: 'Storm Champion', desc: 'Win the Storm Badge', icon: '🏅', current: flags.badge8 ? 1 : 0, target: 1, coins: 0, gems: 150 },
+    { id: 'badge7', name: 'Crystal Champion', desc: 'Win the Crystal Badge', icon: '🏅', current: flags.badge7 ? 1 : 0, target: 1, coins: 0, gems: 120 },
+    { id: 'badge6', name: 'Dune Champion', desc: 'Win the Dune Badge', icon: '🏅', current: flags.badge6 ? 1 : 0, target: 1, coins: 0, gems: 100 },
+    { id: 'badge5', name: 'Coral Champion', desc: 'Win the Coral Badge', icon: '🏅', current: flags.badge5 ? 1 : 0, target: 1, coins: 0, gems: 85 },
+    { id: 'badge4', name: 'Verdant Champion', desc: 'Win the Verdant Badge', icon: '🏅', current: flags.badge4 ? 1 : 0, target: 1, coins: 0, gems: 70 },
     { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
     { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
     { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
@@ -5599,7 +5709,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · gym3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · gym8`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

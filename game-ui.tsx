@@ -1,7 +1,8 @@
+import { Backpack, CircleDot, PawPrint, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
-import { MOVES, TYPE_COLORS, damageCalc, maxHp, movesOf, shinyFilter, speciesOf } from './game-monsters';
+import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed } from './game-monsters';
 import type { ItemDef, Monster, Species } from './game-monsters';
 import { ZERO_BOOSTS } from './game-systems';
 import type { BattleBoosts } from './game-systems';
@@ -295,4 +296,318 @@ export function makeJoystickHandlers(
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
   }
   return { start, update, end };
+}
+
+/* ---------- battle scene ---------- */
+export function BattleScene(ctx: Record<string, any>) {
+  const { activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost } = ctx;
+  return (
+    <>
+        {battle && enemy && activeMon && (
+          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden" style={shakeKey ? { animation: `${shakeKey % 2 ? 'bv-shake' : 'bv-shake2'} .45s ease` } : undefined}>
+            <style>{`
+              @media (orientation: landscape) and (max-height: 540px) {
+                .hud-card { transform: scale(.7); transform-origin: top left; }
+                .minimap-wrap { transform: scale(.66); transform-origin: top right; }
+                .joy-left, .joy-right { width: 92px !important; height: 92px !important; bottom: 70px !important; }
+                .joy-left { left: 14px !important; } .joy-right { right: 14px !important; }
+                .hotbar-row { bottom: 6px !important; transform: translateX(-50%) scale(.82); transform-origin: bottom center; }
+                .menu-row { top: 50% !important; bottom: auto !important; right: 8px !important; flex-direction: column !important; gap: 6px !important; transform: translateY(-50%) scale(.82); transform-origin: center right; }
+              }
+              @keyframes bv-shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
+              @keyframes bv-shake2 { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(6px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(4px,2px)} }
+              @keyframes bv-burst { 0%{transform:translate(-50%,-50%) scale(.25);opacity:.95} 100%{transform:translate(-50%,-50%) scale(1.5);opacity:0} }
+              @keyframes bv-rise { 0%{transform:translate(-50%,0) scale(.6);opacity:0} 25%{opacity:1} 100%{transform:translate(-50%,-90px) scale(1.25);opacity:0} }
+              @keyframes bv-flash { 0%{opacity:.75} 100%{opacity:0} }
+              @keyframes bv-enter-l { 0%{transform:translateX(-46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
+              @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
+              @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
+            `}</style>
+            <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%]" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
+              <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
+              <ellipse cx="1080" cy="96" rx="100" ry="26" fill="rgba(255,255,255,.8)" />
+              <path d="M0 320 L0 230 Q200 140 420 215 Q620 285 820 200 Q1020 120 1200 215 L1200 320Z" fill="#5da34a" opacity="0.75" />
+              <path d="M0 320 L0 268 Q260 195 520 255 Q780 312 1200 250 L1200 320Z" fill="#47873a" opacity="0.9" />
+              {Array.from({ length: 14 }).map((_, i) => {
+                const x = 30 + i * 86; const y = 238 + (i % 3) * 22; const h = 62 + (i % 4) * 14;
+                return (
+                  <g key={i}>
+                    <rect x={x - 4} y={y} width="8" height="26" fill="#7a5230" />
+                    <path d={`M${x - 30} ${y + 6} L${x} ${y - h} L${x + 30} ${y + 6}Z`} fill={i % 2 ? '#2c6e35' : '#358544'} />
+                    <path d={`M${x - 21} ${y - h * 0.42} L${x} ${y - h - 26} L${x + 21} ${y - h * 0.42}Z`} fill="#419c50" />
+                  </g>
+                );
+              })}
+            </svg>
+            <div className="battle-ground absolute inset-x-0 bottom-0 h-[54%]" />
+            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+              {[-500, -250, 0, 250, 500, 750, 1000, 1250, 1500].map((x) => (
+                <line key={x} x1="500" y1="0" x2={x} y2="400" stroke="rgba(255,255,255,.14)" strokeWidth="3" />
+              ))}
+              {[36, 84, 148, 232, 340].map((y) => (
+                <path key={y} d={`M0 ${y} Q500 ${y - 26} 1000 ${y}`} fill="none" stroke="rgba(20,80,35,.18)" strokeWidth="4" />
+              ))}
+            </svg>
+
+            {/* enemy */}
+            <div className={`enemy-card mmo-panel absolute left-2 top-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-4 sm:top-4 ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(enemy).name}</span>
+                <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
+                <span className="text-xs font-black text-white/75">Lv {enemy.level}</span>
+              </div>
+              <div className="mt-1.5"><HpBar mon={enemy} showNumbers dark boss={!!speciesOf(enemy).legendary} /></div>
+              {enemy.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+              {(battle.rarity === 'stage2' || battle.rarity === 'final' || battle.rarity === 'legendary') && (
+                <p className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-black"
+                  style={{
+                    background: battle.rarity === 'stage2' ? 'rgba(63,167,232,.35)' : 'rgba(245,185,33,.35)',
+                    color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d',
+                  }}>
+                  {battle.rarity === 'final' ? '★ FINAL FORM'
+                    : battle.rarity === 'legendary' ? '★ LEGENDARY' : '★ EVOLVED FORM'}
+                </p>
+              )}
+              {battle.enemyTeam.length > 1 && (
+                <div className="mt-1.5 flex gap-1" aria-label="Enemy team">
+                  {battle.enemyTeam.map((m, i) => (
+                    <span key={m.uid} className="h-2.5 w-2.5 rounded-full border border-white/70"
+                      style={{ background: m.hp <= 0 ? '#5f7482' : i === battle.enemyIndex ? '#e63b2e' : '#f5b921' }} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div key={enemy.uid} className={`enemy-mon absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+              style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+              <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
+                <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+              )}
+              <MonsterSprite species={speciesOf(enemy)} fainted={enemy.hp <= 0} shiny={!!enemy.shiny}
+                scale={(speciesOf(enemy).scale ?? 1) * (speciesOf(enemy).legendary ? 1.18 : 1)}
+                className="anim-bob relative h-40 w-40 sm:h-64 sm:w-64" />
+              {enemy.shiny && enemy.hp > 0 && (
+                <ShinySparkles burst={battle.phase === 'done' && battle.result === 'caught'} />
+              )}
+              {battleFx?.side === 'enemy' && (battleFx.miss ? (
+                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
+              ) : (
+                <>
+                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
+                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
+                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
+                  </div>
+                </>
+              ))}
+              {dmgPop?.side === 'enemy' && (
+                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
+                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : dmgPop.eff > 1 ? '#ff8a5c' : '#fff' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
+                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
+                  {dmgPop.eff < 1 && <p className="text-xs font-black text-white/80 drop-shadow">not very effective</p>}
+                </div>
+              )}
+            </div>
+
+            {/* player monster */}
+            <div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+              style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+              <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              {/* DEMO cosmetic: equipped battle aura */}
+              {equippedAura && activeMon.hp > 0 && (
+                <div aria-hidden="true" className="animate-pulse pointer-events-none absolute left-1/2 top-1/2 h-[118%] w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ background: `radial-gradient(circle, ${equippedAura.color}cc 0%, ${equippedAura.color}55 45%, transparent 72%)` }} />
+              )}
+              <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
+                className="anim-bob relative h-48 w-48 sm:h-80 sm:w-80" />
+              {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
+              {battleFx?.side === 'player' && (battleFx.miss ? (
+                <div key={battleFx.key} className="pointer-events-none absolute left-1/2 top-6 z-30 font-display text-2xl font-black text-white/90 drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ animation: 'bv-miss .75s ease forwards' }}>MISS!</div>
+              ) : (
+                <>
+                  <div key={battleFx.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-36 w-36 rounded-full"
+                    style={{ background: `radial-gradient(circle, #ffffffcc 0%, ${TYPE_COLORS[battleFx.type] || '#ffd54d'}aa 42%, transparent 70%)`, animation: 'bv-burst .55s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-full bg-white" style={{ animation: 'bv-flash .35s ease-out forwards' }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30 text-4xl" style={{ animation: 'bv-rise .7s ease-out forwards' }}>
+                    {{ Ember: '🔥', Splash: '💧', Spark: '⚡', Leaf: '🍃', Frost: '❄️', Shade: '🌑', Gale: '💨', Stone: '🪨', Celestial: '✨', Void: '🌀', Time: '⏳', Aurora: '🌈' }[battleFx.type] || '💥'}
+                  </div>
+                </>
+              ))}
+              {dmgPop?.side === 'player' && (
+                <div key={dmgPop.key} className="anim-toast pointer-events-none absolute -top-8 left-1/2 z-30 -translate-x-1/2 text-center">
+                  <p className="font-display font-black drop-shadow-[0_2px_0_rgba(0,0,0,.7)]" style={{ fontSize: dmgPop.crit ? 40 : 30, color: dmgPop.crit ? '#ffd54d' : '#ff6a4d' }}>-{dmgPop.dmg}{dmgPop.crit ? ' CRIT!' : ''}</p>
+                  {dmgPop.eff > 1 && <p className="text-xs font-black text-[#ffb199] drop-shadow">SUPER EFFECTIVE!</p>}
+                </div>
+              )}
+            </div>
+            <div className="player-card mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
+                <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
+                <span className="text-xs font-black text-white/75">Lv {activeMon.level}</span>
+              </div>
+              <div className="mt-1.5"><HpBar mon={activeMon} showNumbers dark /></div>
+              {activeMon.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+              {(battle.boosts.atk > 0 || battle.boosts.def > 0 || battle.boosts.spd > 0 || battle.boosts.acc > 0) && (
+                <p className="mt-1.5 flex flex-wrap gap-1">
+                  {battle.boosts.atk > 0 && <span className="rounded-full bg-[#c92a1d]/70 px-2 py-0.5 text-[11px] font-black">⚔️ ATK ▲{battle.boosts.atk}</span>}
+                  {battle.boosts.def > 0 && <span className="rounded-full bg-[#1668b8]/70 px-2 py-0.5 text-[11px] font-black">🛡️ DEF ▲{battle.boosts.def}</span>}
+                  {battle.boosts.spd > 0 && <span className="rounded-full bg-[#2e8b7a]/70 px-2 py-0.5 text-[11px] font-black">💨 SPD ▲{battle.boosts.spd}</span>}
+                  {battle.boosts.acc > 0 && <span className="rounded-full bg-[#8a6a1d]/80 px-2 py-0.5 text-[11px] font-black">🎯 ACC ▲{battle.boosts.acc}</span>}
+                </p>
+              )}
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className="text-[10px] font-black text-white/70">XP</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
+                  <div className="hp-fill h-full bg-[#3fa7e8]" style={{ width: `${Math.min(100, (activeMon.xp / xpNeed(activeMon.level)) * 100)}%` }} />
+                </div>
+              </div>
+            </div>
+
+            {/* battle log */}
+            <div className="battle-log mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
+              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
+              {battle.log.map((line, i) => (
+                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
+                  style={line.includes('critical') ? { color: '#ffd54d' }
+                    : line.includes('super effective') ? { color: '#ffb199' }
+                    : line.includes('fainted') ? { color: '#a5f29b' }
+                    : i === 0 && enemy.shiny
+                    ? { color: '#ffd54d' }
+                    : i === 0 && battle.rarity && battle.rarity !== 'base'
+                      ? { color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d' }
+                      : undefined}>
+                  {line}
+                </p>
+              ))}
+            </div>
+
+            {/* commands */}
+            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-6 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)]' : 'w-[min(430px,96vw)]'}`}>
+              {battle.phase === 'busy' && (
+                <div className="mmo-panel flex items-center justify-center gap-3 px-4 py-4">
+                  <span className="anim-shake inline-block"><CircleDot size={36} className="text-[#ff6a4d]" /></span>
+                  <span className="font-display text-lg font-bold">Wiggle... wiggle...</span>
+                </div>
+              )}
+              {battle.phase === 'menu' && (
+                <div className="grid grid-cols-3 gap-2">
+                  <span />
+                  <button type="button" className="cmd-btn cmd-fight !min-h-[64px] text-xl" onClick={() => setBattle({ ...battle, phase: 'fight' })}>
+                    <Swords size={22} /> FIGHT
+                  </button>
+                  <span />
+                  <button type="button" className="cmd-btn cmd-party" onClick={() => setBattle({ ...battle, phase: 'party' })}>
+                    <PawPrint size={20} /> PARTY
+                  </button>
+                  <button type="button" className="cmd-btn cmd-items" onClick={() => setBattle({ ...battle, phase: 'items' })}>
+                    <Backpack size={20} /> ITEMS
+                  </button>
+                  <button type="button" className="cmd-btn cmd-run" onClick={runAway}>RUN</button>
+                </div>
+              )}
+              {battle.phase === 'fight' && (
+                <div className="grid grid-cols-2 gap-2">
+                  {movesOf(activeMon).map((moveId) => {
+                    const mv = MOVES[moveId];
+                    const ppLeft = battle.pp[`${activeMon.uid}:${moveId}`] ?? ppMax(moveId);
+                    return (
+                      <button key={moveId} type="button" className="move-btn" disabled={ppLeft <= 0}
+                        style={{ background: `linear-gradient(180deg, ${TYPE_COLORS[mv.type]}, ${TYPE_COLORS[mv.type]}bb)` }}
+                        onClick={() => playerAttack(moveId)}>
+                        <span className="min-w-0">
+                          <span className="wrap-anywhere block leading-tight">{mv.name}</span>
+                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}{(() => { const e = effectiveness(mv.type, speciesOf(enemy).type) * (speciesOf(enemy).type2 ? effectiveness(mv.type, speciesOf(enemy).type2!) : 1); return e > 1 ? ' · 🔥 Super effective!' : e < 1 ? ' · weak vs foe' : ''; })()}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-black">PP {ppLeft}/{ppMax(moveId)}</span>
+                      </button>
+                    );
+                  })}
+                  <button type="button" className="cmd-btn cmd-run col-span-2 !min-h-[44px]" onClick={() => setBattle({ ...battle, phase: 'menu' })}>Back</button>
+                </div>
+              )}
+              {battle.phase === 'items' && (
+                <div className="mmo-panel max-h-[52dvh] overflow-y-auto p-2.5">
+                  {([
+                    ['🎾 Balls', ITEM_LIST.filter((i) => i.cat === 'balls')],
+                    ['🧪 Healing — pick a target next', ITEM_LIST.filter((i) => i.cat === 'healing')],
+                    ['⚔️ Battle boosts', ITEM_LIST.filter((i) => i.cat === 'battle')],
+                  ] as [string, ItemDef[]][]).map(([groupLabel, items]) => (
+                    <div key={groupLabel} className="mb-2.5 last:mb-0">
+                      <p className="mb-1.5 text-[11px] font-black tracking-[0.16em] text-[#ffd54d]">{groupLabel.toUpperCase()}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {items.map((item) => {
+                          const count = inventory[item.id] || 0;
+                          const sub = item.cat === 'balls'
+                            ? battle.kind === 'wild' || battle.kind === 'legendary'
+                              ? item.guaranteed ? 'Never fails to catch 👑'
+                                : `Catch chance ${Math.round(catchChanceForItem(item) * 100)}%${item.typeBoost ? ` · vs ${item.typeBoost}` : ''}`
+                              : 'Wild monsters only'
+                            : item.revive ? 'Revive fainted · half HP'
+                            : item.fullHeal ? 'Full HP + cure status'
+                            : item.heal ? `Restore ${item.heal} HP${item.cure ? ' + cure' : ''}`
+                            : item.boostStat ? `${item.boostStat === 'atk' ? 'Attack' : item.boostStat === 'def' ? 'Defense' : item.boostStat === 'spd' ? 'Speed/evasion' : 'Accuracy'} ▲ stage ${battle.boosts[item.boostStat]}/3`
+                            : item.ppRestore ? 'Restore all move PP'
+                            : item.escape ? 'Guaranteed escape (wild)'
+                            : item.desc;
+                          return (
+                            <button key={item.id} type="button" className="move-btn !min-h-[52px]"
+                              style={{
+                                background: `linear-gradient(180deg, ${item.color}, ${item.color}bb)`,
+                                opacity: count > 0 ? 1 : 0.55,
+                              }}
+                              aria-label={`${item.name}, ${count} owned. ${sub}`}
+                              onClick={() => item.cat === 'balls' ? throwBall(item.id)
+                                : item.cat === 'healing' ? chooseBattleHealing(item.id)
+                                : useBattleBoost(item.id)}>
+                              <ItemIcon item={item} size={34} />
+                              <span className="min-w-0 flex-1">
+                                <span className="wrap-anywhere block leading-tight">{item.name} ×{count}</span>
+                                <span className="block text-[11px] font-black text-white/85">{sub}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <button type="button" className="cmd-btn cmd-run w-full !min-h-[44px]" onClick={() => setBattle({ ...battle, phase: 'menu' })}>Back</button>
+                </div>
+              )}
+              {battle.phase === 'party' && (
+                <div className="mmo-panel grid max-h-[52dvh] gap-2 overflow-y-auto p-2 sm:grid-cols-2">
+                  {battle.pendingItem && ITEMS[battle.pendingItem] && (
+                    <p className="flex items-center gap-2 px-1 pt-1 font-black sm:col-span-2">
+                      <ItemIcon item={ITEMS[battle.pendingItem]} size={30} />
+                      Use {ITEMS[battle.pendingItem].name} ×{inventory[battle.pendingItem] || 0} on whom?
+                    </p>
+                  )}
+                  {party.map((m, i) => (
+                    <button key={m.uid} type="button" className="btn btn-soft !justify-start"
+                      onClick={() => battle.pendingItem ? applyBattleItemTo(i) : switchMonster(i)}>
+                      <MonsterSprite species={speciesOf(m)} fainted={m.hp <= 0} shiny={!!m.shiny} className="h-10 w-10 shrink-0" />
+                      <span className="min-w-0 text-left">
+                        <span className="wrap-anywhere block font-black">{speciesOf(m).name} · Lv {m.level}{m.shiny ? ' ★' : ''}{m.hp <= 0 ? ' · fainted' : ''}{i === battle.playerIndex ? ' · out now' : ''}</span>
+                        <span className="block text-xs font-bold text-white/70">HP {Math.max(0, m.hp)}/{maxHp(m)}</span>
+                      </span>
+                    </button>
+                  ))}
+                  <button type="button" className="btn sm:col-span-2"
+                    onClick={() => setBattle({ ...battle, phase: battle.pendingItem ? 'items' : 'menu', pendingItem: undefined })}>
+                    Back
+                  </button>
+                </div>
+              )}
+              {battle.phase === 'done' && (
+                <button type="button" className="cmd-btn cmd-fight w-full text-lg" onClick={finishBattle}>
+                  {battle.result === 'lost' ? 'Return to the heal center' : 'Continue'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+    </>
+  );
 }

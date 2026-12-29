@@ -12,7 +12,7 @@ import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERB
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
 import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
-import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, resolveEnemyTurn } from './game-ui';
+import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
 /* ---------------- app ---------------- */
 
@@ -4254,55 +4254,8 @@ export default function App() {
     setChatInput('');
   }
   /* ---------- virtual joystick ---------- */
-  const JOY_MAX = 36; // knob travel radius in px
-  function joyUpdate(e: React.PointerEvent) {
-    const base = joyBaseRef.current;
-    if (!base) return;
-    const r = base.getBoundingClientRect();
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy);
-    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
-    joyRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
-    setKnob({ x: dx, y: dy });
-  }
-  function joyStart(e: React.PointerEvent) {
-    e.preventDefault();
-    joyActiveRef.current = true;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
-    joyUpdate(e);
-  }
-  function joyEnd(e: React.PointerEvent) {
-    if (!joyActiveRef.current) return;
-    joyActiveRef.current = false;
-    joyRef.current = { x: 0, y: 0 };
-    setKnob({ x: 0, y: 0 });
-    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-  }
-  function viewUpdate(e: React.PointerEvent) {
-    const base = viewBaseRef.current;
-    if (!base) return;
-    const r = base.getBoundingClientRect();
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy);
-    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
-    viewRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
-    setViewKnob({ x: dx, y: dy });
-  }
-  function viewStart(e: React.PointerEvent) {
-    e.preventDefault();
-    viewActiveRef.current = true;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
-    viewUpdate(e);
-  }
-  function viewEnd(e: React.PointerEvent) {
-    if (!viewActiveRef.current) return;
-    viewActiveRef.current = false;
-    viewRef.current = { x: 0, y: 0 };
-    setViewKnob({ x: 0, y: 0 });
-    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-  }
+  const { start: joyStart, update: joyUpdate, end: joyEnd } = makeJoystickHandlers(joyBaseRef, joyActiveRef, joyRef, setKnob);
+  const { start: viewStart, update: viewUpdate, end: viewEnd } = makeJoystickHandlers(viewBaseRef, viewActiveRef, viewRef, setViewKnob);
   /* release the stick whenever movement gets disabled */
   useEffect(() => {
     if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
@@ -4428,7 +4381,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes6`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

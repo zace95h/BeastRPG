@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
 import { MOVES, TYPE_COLORS, damageCalc, maxHp, movesOf, shinyFilter, speciesOf } from './game-monsters';
 import type { ItemDef, Monster, Species } from './game-monsters';
@@ -259,4 +260,39 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
   }
   return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+}
+
+/* ---------- virtual joystick handlers (shared by move + view sticks) ---------- */
+export const JOY_MAX = 36; // knob travel radius in px
+export function makeJoystickHandlers(
+  baseRef: { current: HTMLElement | null },
+  activeRef: { current: boolean },
+  valueRef: { current: { x: number; y: number } },
+  setKnob: (v: { x: number; y: number }) => void,
+) {
+  function update(e: React.PointerEvent) {
+    const base = baseRef.current;
+    if (!base) return;
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
+    valueRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
+    setKnob({ x: dx, y: dy });
+  }
+  function start(e: React.PointerEvent) {
+    e.preventDefault();
+    activeRef.current = true;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    update(e);
+  }
+  function end(e: React.PointerEvent) {
+    if (!activeRef.current) return;
+    activeRef.current = false;
+    valueRef.current = { x: 0, y: 0 };
+    setKnob({ x: 0, y: 0 });
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+  }
+  return { start, update, end };
 }

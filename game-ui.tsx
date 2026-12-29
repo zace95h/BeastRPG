@@ -279,6 +279,7 @@ export function makeJoystickHandlers(
   activeRef: { current: boolean },
   valueRef: { current: { x: number; y: number } },
   setKnob: (v: { x: number; y: number }) => void,
+  horizontalOnly = false,
 ) {
   function update(e: React.PointerEvent) {
     const base = baseRef.current;
@@ -286,8 +287,8 @@ export function makeJoystickHandlers(
     const r = base.getBoundingClientRect();
     let dx = e.clientX - (r.left + r.width / 2);
     let dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy);
-    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
+    if (horizontalOnly) { dy = 0; dx = Math.max(-JOY_MAX, Math.min(JOY_MAX, dx)); }
+    else { const d = Math.hypot(dx, dy); if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; } }
     valueRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
     setKnob({ x: dx, y: dy });
   }
@@ -1016,12 +1017,12 @@ export function Hud(ctx: Record<string, any>) {
               </div>
             )}
 
-            {/* view joystick (bottom-right): drag to orbit camera, double-tap to reset */}
+            {/* view joystick (bottom-right): horizontal only, fixed vertical angle, double-tap to reset */}
             {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
               <div
                 ref={viewBaseRef}
                 role="application"
-                aria-label="View joystick. Drag to look around. Double tap to reset view."
+                aria-label="View joystick. Drag left or right to turn the camera. Double tap to reset view."
                 className="joy-right absolute bottom-[104px] right-10 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
                 onPointerDown={viewStart}
                 onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}

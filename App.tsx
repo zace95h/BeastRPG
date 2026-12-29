@@ -510,7 +510,7 @@ export default function App() {
   });
   /* ---------- virtual joystick ---------- */
   const { start: joyStart, update: joyUpdate, end: joyEnd } = makeJoystickHandlers(joyBaseRef, joyActiveRef, joyRef, setKnob);
-  const { start: viewStart, update: viewUpdate, end: viewEnd } = makeJoystickHandlers(viewBaseRef, viewActiveRef, viewRef, setViewKnob);
+  const { start: viewStart, update: viewUpdate, end: viewEnd } = makeJoystickHandlers(viewBaseRef, viewActiveRef, viewRef, setViewKnob, true);
   /* release the stick whenever movement gets disabled */
   useEffect(() => {
     if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
@@ -551,7 +551,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature10`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature11`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

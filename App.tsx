@@ -10,7 +10,7 @@ import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIE
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
@@ -349,179 +349,9 @@ export default function App() {
   const { markDex, eligibleEvolutions, queueEvolutions, currentEvo, currentEvoKey, cancelEvolution, finishEvolutionStep } = useDexEvolution({
     setDex, evoCancelledRef, setEvoQueue, evoAppliedRef, setParty, party, bumpCounters, evoQueue, evoTimersRef, evoPhase, changeInventory, setEvoShowNew, setEvoFlashWhite, setEvoPhase,
   });
-  /* Load every trainer profile: one game_saves record per profile. */
-  async function loadProfiles() {
-    setLoadingSave(true);
-    setProfilesError('');
-    try {
-      const session = await sbEnsureSession();
-      setSbUser(session ? session.user : null);
-      if (!session) { setProfiles([]); return; }
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 9000));
-      const data: any = await Promise.race([
-        api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
-      ]);
-      const records = ((data && data.records) || [])
-        .filter((r: any) => r && r.value && Array.isArray(r.value.party) && r.value.party.length > 0) as ProfileRecord[];
-      const stamp = (p: ProfileRecord) => String(p.value.lastPlayed || p.value.updatedAt || p.updated_at || '');
-      records.sort((a, b) => stamp(b).localeCompare(stamp(a)));
-      setProfiles(records);
-    } catch {
-      setProfilesError('Could not reach saved trainer profiles. Check your connection and retry, or play offline as a guest (progress will not be saved).');
-    } finally {
-      setLoadingSave(false);
-    }
-  }
-  async function handleAuth(mode: 'login' | 'signup') {
-    const email = authEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
-    if (authPassword.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
-    setAuthBusy(true); setStatus('');
-    try {
-      const session = await sbAuth(mode, email, authPassword);
-      if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
-      setSbUser(session.user); setAuthPassword('');
-      await loadProfiles();
-    } catch (e: any) {
-      setStatus(e && e.message ? String(e.message) : 'Could not log in. Check your email and password.');
-    } finally { setAuthBusy(false); }
-  }
-  async function handleSignOutAccount() {
-    await sbSignOut(); setSbUser(null); setProfiles([]); setAuthFlow('login'); setStatus('');
-  }
-  useEffect(() => {
-    preloadSprites();
-    void loadProfiles();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  /* fake chat rotation + autoscroll */
-  useEffect(() => {
-    if (!started) return;
-    let i = 4;
-    const t = setInterval(() => {
-      setChat((c) => [...c.slice(-29), FAKE_CHAT[i % FAKE_CHAT.length]]);
-      i += 1;
-    }, 22000);
-    return () => clearInterval(t);
-  }, [started]);
-  useEffect(() => {
-    const el = chatScrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [chat, chatOpen]);
-
-  /* ---------- setup / save ---------- */
-  function markVisited(zone: string) {
-    const key = ZONE_FLAG[zone];
-    if (key) setFlags((f) => (f[key] ? f : { ...f, [key]: true }));
-  }
-  function enterWorld(pos: { x: number; y: number }) {
-    /* big-map migration: old saves use 96x64 coordinates, double them once */
-    try {
-      if (!localStorage.getItem('bv_bigmap_v1')) {
-        if (pos.x < 96 && pos.y < 64) pos = { x: pos.x * 2, y: pos.y * 2 };
-        localStorage.setItem('bv_bigmap_v1', '1');
-      }
-    } catch { /* ignore */ }
-    const valid = pos.x > 2 && pos.x < MAP_W - 2 && pos.y > 2 && pos.y < MAP_H - 2 && !collides(pos.x, pos.y);
-    posRef.current = valid ? { ...pos } : { ...SPAWN };
-    faceRef.current = { x: 0, y: 1 };
-    zoneRef.current = zoneAt(posRef.current.x, posRef.current.y);
-    /* Rare evolved/final roamers are re-rolled each time the world is entered. */
-    roamerPresenceRef.current = rollRoamerPresence();
-    roamerHiddenRef.current.clear();
-    markVisited(zoneRef.current);
-    trackDailyZone(zoneRef.current);
-    setLocation(zoneRef.current);
-    lastTileRef.current = '';
-    setBattle(null); setPanel(null); setShrinePopup(null); setLogoutArmed(false); setStatus('');
-    startedRef.current = true;
-    setStarted(true);
-    showToast(zoneRef.current);
-  }
-  function playGuest() {
-    setGuestMode(true); guestRef.current = true;
-    setPendingTrainerName('');
-    setAuthFlow('starter');
-  }
-  function confirmCreateName() {
-    const error = validateTrainerName(newTrainerName, profiles);
-    if (error) { setStatus(error); return; }
-    setStatus('');
-    setGuestMode(false); guestRef.current = false;
-    setPendingTrainerName(newTrainerName.trim());
-    setAuthFlow('starter');
-  }
-  async function chooseStarter(speciesId: string) {
-    if (creatingProfile) return;
-    const guest = guestMode || !pendingTrainerName;
-    const name = guest ? 'Guest' : pendingTrainerName;
-    const nowIso = new Date().toISOString();
-    const initialParty = [makeMonster(speciesId, 5)];
-    const initialDex: DexState = { seen: [speciesId], caught: [speciesId], evolved: [], shinySeen: [], shinyCaught: [] };
-    setParty(initialParty);
-    setMoney(300); setInventory(starterInventory()); setXpBoostLeft(0); setPickerItem(null); setShopMsg('');
-    setGems(0); setCosmeticsOwned([]); setCosmeticsEquipped({}); setGemBoosts(emptyGemBoosts());
-    setPurchaseHistory([]); setMonthlyPass({ until: 0, lastClaimDay: '' });
-    updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
-    setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
-    setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
-    setFlags({}); setBadge(false); setShrinePopup(null);
-    setDex(initialDex);
-    setDexShinyIds([]);
-    setEvoQueue([]); evoCancelledRef.current.clear();
-    setTrainerName(name);
-    setProfileCreatedAt(nowIso);
-    setGuestMode(guest); guestRef.current = guest;
-    setSavedRecord(null); savedRecordRef.current = null;
-    lastSavedJsonRef.current = '';
-    lastSavedPosRef.current = { ...SPAWN };
-    setAutosaveStatus('idle'); setLastSavedTime('');
-    if (!guest) {
-      /* Create this trainer's own profile record right away; autosave
-         then keeps updating that same record id. */
-      const value: SavedGame = {
-        party: initialParty, player: { ...SPAWN }, money: 300, balls: 8, ultraBalls: 1,
-        potions: 3, inventory: starterInventory(), xpBoostLeft: 0,
-        gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
-        purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
-        dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [],
-        flags: {}, badge: false, worldVersion: 2, dex: initialDex,
-        trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
-      };
-      pendingSaveRef.current = {
-        key: `profile-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        json: coreJson(value),
-      };
-      setCreatingProfile(true);
-      try {
-        const rec = await api('records.create', {
-          collection: 'game_saves', value, idempotency_key: pendingSaveRef.current.key,
-        });
-        pendingSaveRef.current = null;
-        setSavedRecord({ id: rec.id, value: rec.value });
-        savedRecordRef.current = { id: rec.id, value: rec.value };
-        lastSavedJsonRef.current = coreJson(value);
-        setProfiles((ps) => [{ id: rec.id, value: rec.value, created_at: rec.created_at, updated_at: rec.updated_at }, ...ps]);
-        setAutosaveStatus('saved');
-        setLastSavedTime(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
-      } catch {
-        /* Enter anyway: autosave retries the create (same idempotency
-           key while the value is unchanged). */
-        setAutosaveStatus('error');
-      } finally {
-        setCreatingProfile(false);
-      }
-    }
-    setPendingTrainerName('');
-    setAuthFlow('login');
-    enterWorld(SPAWN);
-    setDialogue({
-      name: 'Professor Wren',
-      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Route east, Whisperwood Forest and Mirror Lake north, Pebblebrook Village across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
-    });
-  }
-  /* Save-value snapshot + change detection (timestamps excluded). */
+  const { loadProfiles, handleAuth, handleSignOutAccount, markVisited, enterWorld, playGuest, confirmCreateName, chooseStarter } = useAuthSetup({
+    setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
+  });
   function buildSaveValue(): SavedGame {
     const s = saveStateRef.current;
     const nowIso = new Date().toISOString();
@@ -3900,7 +3730,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure6`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure7`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

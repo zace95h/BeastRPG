@@ -92,8 +92,10 @@ export function useBattleStarters(ctx: Record<string, any>) {
        rolled first, then a species is picked from that stage's pool. */
     const roll = Math.random();
     if (roll < legendaryRate) {
-      startEncounter(zone === 'Cinder Hills' ? 'solarix' : 'pelagorath',
-        30 + Math.floor(Math.random() * 5), 'legendary', zone);
+      const legend = zone === 'Mirror Lake'
+        ? { id: 'pelagorath', lo: 30 }
+        : zone === 'Emberfall Basin' ? { id: 'solarix', lo: 46 } : { id: 'solarix', lo: 44 };
+      startEncounter(legend.id, legend.lo + Math.floor(Math.random() * 5), 'legendary', zone);
       return;
     }
     let weightPick = ((roll - legendaryRate) / (1 - legendaryRate)) * totalWeight;
@@ -106,10 +108,10 @@ export function useBattleStarters(ctx: Record<string, any>) {
       startEncounter(pick(FINAL_POOLS[zone]), randLevel(FINAL_LEVELS[zone]), 'final', zone);
     } else if (tier === 'stage2') {
       const speciesId = pick(STAGE2_POOLS[zone]);
-      const level = Math.min(30, Math.max(
+      const level = Math.max(
         randLevel(STAGE2_LEVELS[zone]),
         (EVO_LEVEL_OF[speciesId] ?? 16) + Math.floor(Math.random() * 3),
-      ));
+      );
       startEncounter(speciesId, level, 'stage2', zone);
     } else {
       startEncounter(pick(table.pool), randLevel([table.min, table.max]), 'base', zone);

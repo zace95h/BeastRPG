@@ -1877,6 +1877,7 @@ export default function App() {
   const [questOpen, setQuestOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const glRef = useRef<HTMLCanvasElement | null>(null);
   const minimapRef = useRef<HTMLCanvasElement | null>(null);
   const bigmapRef = useRef<HTMLCanvasElement | null>(null);
   const minimapBaseRef = useRef<HTMLCanvasElement | null>(null);
@@ -3259,6 +3260,229 @@ export default function App() {
       if (npc) startTrainer(npc);
     }
   }
+
+
+  /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
+  useEffect(() => {
+    if (!started || battle) return;
+    const glCanvas = glRef.current;
+    if (!glCanvas) return;
+    let raf = 0; let disposed = false; let renderer: any = null;
+    const threeUrl = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    (async () => {
+      let THREE: any;
+      try { THREE = await import(/* @vite-ignore */ threeUrl); } catch { return; }
+      if (disposed) return;
+      renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#87ceeb');
+      scene.fog = new THREE.Fog('#a8dcf7', 26, 58);
+      const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 220);
+      const hemi = new THREE.HemisphereLight('#cfeaff', '#5d8a4a', 0.95); scene.add(hemi);
+      const sun = new THREE.DirectionalLight('#fff2cc', 1.9);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1536, 1536);
+      sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
+      sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+      sun.shadow.camera.far = 80; sun.shadow.bias = -0.0006;
+      scene.add(sun); scene.add(sun.target);
+      const mat = (c: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
+      const pseudo3 = (x: number, y: number, n: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+
+      /* ground: one instanced box per tile, coloured by tile + biome */
+      const tileColor = (tile: string, x: number, y: number) => {
+        const zone = zoneAt(x, y); const v = pseudo3(x, y, 4) * 0.08 - 0.04;
+        const base =
+          tile === 'W' ? '#2e86c9' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
+          : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
+          : tile === 'n' ? '#eef6fd' : tile === 'c' ? '#cfc3ec' : tile === 'l' ? '#453a40'
+          : tile === 'R' || tile === 'M' ? '#b3a284' : tile === ',' ? '#4e9e3e'
+          : tile === 'f' || tile === 'F' ? '#79c25c'
+          : zone === 'Dunehaven' ? '#ecd29a' : zone === 'Frostpeak Village' ? '#e6f1fa'
+          : zone === 'Crystalford' ? '#b9e2c8' : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? '#f0dcab'
+          : zone === 'Cinder Hills' || zone === 'Emberfall Basin' ? '#a8b06a'
+          : (x + y) % 2 === 0 ? '#7cc45a' : '#74ba52';
+        return new THREE.Color(base).offsetHSL(0, 0, v);
+      };
+      const ground = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
+        new THREE.MeshStandardMaterial({ roughness: 1 }), MAP_W * MAP_H);
+      ground.receiveShadow = true;
+      const dummy = new THREE.Object3D(); let gi = 0;
+      const trees: [number, number][] = []; const rocks: [number, number, boolean][] = []; const grassTufts: [number, number][] = [];
+      for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+        const tile = tileAt(x, y);
+        dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        ground.setMatrixAt(gi, dummy.matrix); ground.setColorAt(gi, tileColor(tile, x, y)); gi++;
+        if (tile === 'T') trees.push([x, y]);
+        else if (tile === 'R' || tile === 'M') rocks.push([x, y, tile === 'M']);
+        else if (tile === ',') grassTufts.push([x, y]);
+      }
+      scene.add(ground);
+
+      /* trees: instanced trunks + canopies, biome coloured */
+      const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 0.9, 6), mat('#7a5230'), trees.length);
+      const canopyIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 1),
+        new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), trees.length);
+      trunkIM.castShadow = true; canopyIM.castShadow = true;
+      trees.forEach(([x, y], i) => {
+        const zone = zoneAt(x, y); const sc = 0.9 + pseudo3(x, y, 3) * 0.55;
+        dummy.position.set(x + 0.5, 0.45 * sc, y + 0.5); dummy.rotation.set(0, pseudo3(x, y, 6) * 3, 0);
+        dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); trunkIM.setMatrixAt(i, dummy.matrix);
+        const pine = zone === 'Frostpeak Village' || zone === 'Whisperwood Forest' || pseudo3(x, y, 8) > 0.6;
+        dummy.position.set(x + 0.5, (pine ? 1.55 : 1.35) * sc, y + 0.5);
+        dummy.scale.set(sc, sc * (pine ? 1.7 : 1.05), sc); dummy.updateMatrix(); canopyIM.setMatrixAt(i, dummy.matrix);
+        const col = zone === 'Frostpeak Village' ? '#dceef5' : zone === 'Crystalford' ? '#9b6dd6'
+          : zone === 'Dunehaven' ? '#3f9e4d' : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f2a7c3'
+          : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#2c6e35' : '#3d9950';
+        canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
+      });
+      scene.add(trunkIM); scene.add(canopyIM);
+
+      const rockIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0),
+        new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), Math.max(1, rocks.length));
+      rockIM.castShadow = true;
+      rocks.forEach(([x, y, big], i) => {
+        const sc = big ? 1.7 : 0.85 + pseudo3(x, y, 2) * 0.4;
+        dummy.position.set(x + 0.5, 0.32 * sc, y + 0.5); dummy.rotation.set(0, pseudo3(x, y, 7) * 3, 0);
+        dummy.scale.set(sc, sc * 0.85, sc); dummy.updateMatrix(); rockIM.setMatrixAt(i, dummy.matrix);
+        rockIM.setColorAt(i, new THREE.Color(zoneAt(x, y) === 'Crystalford' ? '#a678e0' : '#8d9299'));
+      });
+      scene.add(rockIM);
+
+      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 0.55, 6), mat('#3f9e4d'), Math.max(1, grassTufts.length));
+      grassTufts.forEach(([x, y], i) => {
+        dummy.position.set(x + 0.5, 0.24, y + 0.5); dummy.rotation.set(0, pseudo3(x, y, 1) * 3, 0);
+        const sc = 0.8 + pseudo3(x, y, 2) * 0.5; dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+        tuftIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(tuftIM);
+
+      /* buildings: 3D walls, pyramid roofs, doors, glowing windows */
+      for (const b of BUILDINGS) {
+        const g = new THREE.Group();
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.1, b.h * 0.92), mat(b.wall));
+        walls.position.y = 1.05; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(b.w, b.h) * 0.78, 1.7, 4), mat(b.roof, 0.8));
+        roof.position.y = 2.95; roof.rotation.y = Math.PI / 4;
+        roof.scale.set(b.w / Math.max(b.w, b.h), 1, b.h / Math.max(b.w, b.h));
+        roof.castShadow = true; g.add(roof);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.1), mat('#7a4a26'));
+        door.position.set(0, 0.7, b.h * 0.46 + 0.03); g.add(door);
+        const winMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffca55', emissiveIntensity: 0.7 });
+        for (const wx of [-b.w * 0.28, b.w * 0.28]) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.08), winMat);
+          win.position.set(wx, 1.35, b.h * 0.46 + 0.03); g.add(win);
+        }
+        g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
+        scene.add(g);
+      }
+
+      /* lamps */
+      for (const [lx, ly] of LAMPS) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.7, 6), mat('#2c3a44', 0.6));
+        pole.position.set(lx + 0.5, 0.85, ly + 0.5); pole.castShadow = true; scene.add(pole);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10),
+          new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffc94d', emissiveIntensity: 1.4 }));
+        bulb.position.set(lx + 0.5, 1.8, ly + 0.5); scene.add(bulb);
+      }
+
+      const makePerson = (body: string, cap: string) => {
+        const g = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.42, 4, 10), mat(body, 0.75));
+        torso.position.y = 0.62; torso.castShadow = true; g.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), mat('#f2c79b', 0.7));
+        head.position.y = 1.28; head.castShadow = true; g.add(head);
+        const hat = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap, 0.7));
+        hat.position.y = 1.34; g.add(hat);
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.3), mat(cap, 0.7));
+        brim.position.set(0, 1.36, 0.34); g.add(brim);
+        return g;
+      };
+      const player = makePerson('#e4572e', '#1668b8'); scene.add(player);
+
+      /* companion monster */
+      const comp = new THREE.Group();
+      const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), mat('#f2762e', 0.8));
+      cBody.scale.set(1, 0.9, 1.15); cBody.position.y = 0.38; cBody.castShadow = true; comp.add(cBody);
+      const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), mat('#f78c3c', 0.8));
+      cHead.position.set(0, 0.66, 0.3); cHead.castShadow = true; comp.add(cHead);
+      for (const ex of [-0.15, 0.15]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.34, 6), mat('#d95d1e', 0.8));
+        ear.position.set(ex, 0.98, 0.26); comp.add(ear);
+      }
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 8),
+        new THREE.MeshStandardMaterial({ color: '#ffb03a', emissive: '#ff7b1c', emissiveIntensity: 0.55 }));
+      tail.position.set(0, 0.55, -0.48); tail.rotation.x = -0.9; comp.add(tail);
+      scene.add(comp);
+
+      const npcMeshes = NPCS.map((n: any, i: number) => {
+        const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], '#3a3238');
+        m.position.set(n.x, 0, n.y); scene.add(m); return m;
+      });
+      const wanderMeshes = wanderersRef.current.map((w: any, i: number) => {
+        const m = makePerson(['#2f7a3d', '#b5651d', '#5b7fb8'][i % 3], '#6f4e28');
+        scene.add(m); return m;
+      });
+
+      const resize = () => {
+        const r = glCanvas.getBoundingClientRect();
+        renderer.setSize(Math.max(300, r.width), Math.max(300, r.height), false);
+        camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+      };
+      resize();
+      const ro = new ResizeObserver(resize); ro.observe(glCanvas);
+      const camPos = new THREE.Vector3(posRef.current.x, 13, posRef.current.y + 10.5);
+      let last = performance.now(); let shown = false;
+      const daySky = new THREE.Color('#87ceeb'); const nightSky = new THREE.Color('#16233f'); const duskSky = new THREE.Color('#f2a56b');
+      const frame3d = (now: number) => {
+        if (disposed) return;
+        raf = requestAnimationFrame(frame3d);
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const p = posRef.current; const f = faceRef.current;
+        const bob = Math.abs(Math.sin(now / 130)) * 0.05;
+        player.position.set(p.x, bob, p.y);
+        player.rotation.y = Math.atan2(f.x, f.y);
+        const cp = companionPosRef.current;
+        comp.position.set(cp.x, Math.abs(Math.sin(now / 110 + 1)) * 0.09, cp.y);
+        comp.rotation.y = Math.atan2(f.x, f.y);
+        wanderersRef.current.forEach((w: any, i: number) => {
+          const m = wanderMeshes[i]; if (!m) return;
+          m.position.set(w.x, w.moving ? Math.abs(Math.sin(now / 140 + i)) * 0.04 : 0, w.y);
+          m.rotation.y = Math.atan2(w.faceX, w.faceY);
+        });
+        npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; });
+        const target = new THREE.Vector3(p.x, 12.5, p.y + 10);
+        camPos.lerp(target, Math.min(1, dt * 4.5));
+        camera.position.copy(camPos);
+        camera.lookAt(p.x, 0.7, p.y - 1.6);
+        const mins = clockMinRef.current; const hour = mins / 60;
+        const dayF = Math.max(0, Math.min(1, Math.sin(((hour - 6) / 12) * Math.PI)));
+        const duskF = Math.max(0, 1 - Math.abs(hour - 18.5) / 1.6) + Math.max(0, 1 - Math.abs(hour - 6.5) / 1.6);
+        const sky = nightSky.clone().lerp(daySky, dayF).lerp(duskSky, Math.min(0.55, duskF * 0.55));
+        scene.background = sky; (scene.fog as any).color.copy(sky);
+        sun.intensity = 0.25 + dayF * 1.75; hemi.intensity = 0.35 + dayF * 0.65;
+        sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
+        renderer.render(scene, camera);
+        if (!shown) {
+          shown = true; glCanvas.style.opacity = '1';
+          if (canvasRef.current) canvasRef.current.style.opacity = '0';
+        }
+      };
+      raf = requestAnimationFrame(frame3d);
+      (glCanvas as any).__cleanup3d = () => { ro.disconnect(); };
+    })();
+    return () => {
+      disposed = true; cancelAnimationFrame(raf);
+      if ((glCanvas as any).__cleanup3d) (glCanvas as any).__cleanup3d();
+      if (renderer) renderer.dispose();
+      glCanvas.style.opacity = '0';
+      if (canvasRef.current) canvasRef.current.style.opacity = '1';
+    };
+  }, [started, battle]);
 
   /* keyboard */
   useEffect(() => {
@@ -5104,7 +5328,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · props1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -5431,6 +5655,7 @@ export default function App() {
           <>
             <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full"
               aria-label="Bramblevale overworld. Move with WASD or arrow keys, press E to interact." />
+            <canvas ref={glRef} className="pointer-events-none absolute inset-0 z-[5] block h-full w-full opacity-0 transition-opacity duration-500" aria-hidden="true" />
             {/* day-clock lighting tint + sun glow */}
             <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
               style={{

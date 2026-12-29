@@ -51,7 +51,7 @@ export default function App() {
   const [money, setMoney] = useState(300);
   const [inventory, setInventory] = useState<Inventory>(() => starterInventory());
   const [xpBoostLeft, setXpBoostLeft] = useState(0);
-  /* DEMO gem store state (saved in the profile, default 0 / empty). */
+  /* Gem store state (saved in the profile, default 0 / empty). */
   const [gems, setGems] = useState(0);
   const [cosmeticsOwned, setCosmeticsOwned] = useState<string[]>([]);
   const [cosmeticsEquipped, setCosmeticsEquipped] = useState<Record<string, string>>({});
@@ -166,10 +166,9 @@ export default function App() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   /* right stick: camera orbit. yaw 0 = camera south of player (classic view) */
   const viewRef = useRef({ x: 0, y: 0 });
-  const viewBaseRef = useRef<HTMLDivElement | null>(null);
+  const viewLastRef = useRef({ x: 0, y: 0 });
   const viewActiveRef = useRef(false);
-  const [viewKnob, setViewKnob] = useState({ x: 0, y: 0 });
-  const camYawRef = useRef(0);
+    const camYawRef = useRef(0);
   const camHeightRef = useRef(9.5);
   const trainerCooldownRef = useRef(0);
   const clockMinRef = useRef(10 * 60 + 24);
@@ -495,9 +494,9 @@ export default function App() {
     battle, bigmapRef, camYawRef, canvasRef, clockAccRef, clockMinRef, companionPosRef, cosmeticsEquipped, currentEvo, currentEvoKey, dialogue, faceRef, findInteractable, flags, interact, joyRef, keysRef, lastTileRef, markVisited, minimapBaseRef, minimapRef, nearbyTrainerRef, panel, party, posRef, promptKeyRef, roamerHiddenRef, roamerPresenceRef, setClock, setLocation, setNearbyTrainerId, setPrompt, showToast, showGatePopup, shrinePopup, startEncounter, startWild, started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef, setMapMarker,
   });
 
-  /* ---------- DEMO gem store logic (no real payments) ---------- */
+  /* ---------- Gem store logic ---------- */
   const { openStore, startStripeCheckout, payDemo, requestSpend, confirmSpend, toggleEquip, claimMonthlyPass, restorePurchases } = useGemStore({
-    storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass,
+    storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned,
   });
   /* ---------- items / shop ---------- */
   /* Autosave promptly after a buy/sell/use (the debounced effect also
@@ -510,7 +509,10 @@ export default function App() {
   });
   /* ---------- virtual joystick ---------- */
   const { start: joyStart, update: joyUpdate, end: joyEnd } = makeJoystickHandlers(joyBaseRef, joyActiveRef, joyRef, setKnob);
-  const { start: viewStart, update: viewUpdate, end: viewEnd } = makeJoystickHandlers(viewBaseRef, viewActiveRef, viewRef, setViewKnob, true);
+  /* drag anywhere on the right half of the screen to look around */
+  const viewStart = (e: React.PointerEvent) => { viewActiveRef.current = true; viewLastRef.current = { x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ } };
+  const viewUpdate = (e: React.PointerEvent) => { if (!viewActiveRef.current) return; viewRef.current.x += e.clientX - viewLastRef.current.x; viewRef.current.y += e.clientY - viewLastRef.current.y; viewLastRef.current = { x: e.clientX, y: e.clientY }; };
+  const viewEnd = () => { viewActiveRef.current = false; };
   /* release the stick whenever movement gets disabled */
   useEffect(() => {
     if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
@@ -519,7 +521,7 @@ export default function App() {
       setKnob({ x: 0, y: 0 });
       viewRef.current = { x: 0, y: 0 };
       viewActiveRef.current = false;
-      setViewKnob({ x: 0, y: 0 });
+      
     }
   }, [battle, dialogue, panel, currentEvo, shrinePopup, storeOpen]);
 
@@ -551,7 +553,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature17`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature25`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -630,12 +632,12 @@ export default function App() {
           <p className="max-w-xs text-sm font-bold text-white/70">BeastRPG is landscape only. Turn your phone sideways, or tap here and we will rotate it for you.</p>
         </div>
         {/* ---------- HUD ---------- */}
-        <Hud {...{ lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto: trainerProg.into, trainerXpNeedNext: trainerProg.need, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker }} />
+        <Hud {...{ lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto: trainerProg.into, trainerXpNeedNext: trainerProg.need, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker }} />
 
         {/* ---------- evolution ---------- */}
         <EvolutionOverlay {...{ cancelEvolution, currentEvo, evoFlashWhite, evoPhase, evoQueue, evoShowNew, finishEvolutionStep, party }} />
 
-        {/* ---------- DEMO gem store (preview — no real money) ---------- */}
+        {/* ---------- Gem store  ---------- */}
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}

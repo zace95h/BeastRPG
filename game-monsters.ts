@@ -530,7 +530,7 @@ export type Monster = { uid: string; speciesId: string; level: number; xp: numbe
    (after the species/stage/legendary roll) for every wild encounter,
    shrine challenge, and visible grass roamer. Same stats and catch rate. */
 export const SHINY_RATE = 1 / 500;
-/* DEMO gem-store Shiny Charm: while active (timestamp set from the
+/* Gem-store Shiny Charm: while active (timestamp set from the
    profile's saved boost state) shiny odds improve to 1/100. */
 let shinyCharmUntilMs = 0;
 export function setShinyCharmUntilMs(v: number) { shinyCharmUntilMs = v; }

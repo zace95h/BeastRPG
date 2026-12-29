@@ -329,7 +329,7 @@ export function useBattleActions(ctx: Record<string, any>) {
           logs.push('🪔 XP Incense doubled the XP!');
         }
         const gemXpBoost = gemBoosts.xp2xUntil > Date.now();
-        if (gemXpBoost) logs.push('⭐ 2× XP boost (demo store) doubled the XP!');
+        if (gemXpBoost) logs.push('⭐ 2× XP boost doubled the XP!');
         const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
         trackDaily('levelUp', awarded.mon.level - newParty[newActive].level);
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);

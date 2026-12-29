@@ -50,7 +50,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       try { THREE = await import(/* @vite-ignore */ threeUrl); } catch { return; }
       if (disposed) return;
       renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
       renderer.shadowMap.enabled = true;
@@ -106,7 +106,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         material.onBeforeCompile = (sh: any) => {
           sh.uniforms.uTime = shaderTime;
           sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-            '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float wPhase = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 2.3;\n float wAmt = smoothstep(-0.4, 1.2, position.y) * ' + strength.toFixed(3) + ';\n transformed.x += sin(uTime * 1.7 + wPhase) * wAmt;\n transformed.z += cos(uTime * 1.3 + wPhase * 1.3) * wAmt * 0.7;\n#endif');
+            '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float wPhase = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 2.3;\n float wAmt = smoothstep(-0.4, 1.2, position.y) * ' + strength.toFixed(3) + ';\n float gust = 0.65 + 0.55 * sin(uTime * 0.45 + instanceMatrix[3][0] * 0.14 + instanceMatrix[3][2] * 0.09);\n transformed.x += (sin(uTime * 1.7 + wPhase) + 0.45 * sin(uTime * 3.9 + wPhase * 2.7)) * wAmt * gust;\n transformed.z += cos(uTime * 1.3 + wPhase * 1.3) * wAmt * 0.7 * gust;\n transformed.y -= abs(sin(uTime * 1.7 + wPhase)) * wAmt * 0.22 * gust;\n#endif');
         };
         return material;
       };
@@ -158,18 +158,41 @@ export function use3DRenderer(ctx: Record<string, any>) {
           : (x + y) % 2 === 0 ? '#7ac158' : '#78bd56';
         return new THREE.Color(base).offsetHSL(hv, pseudo3(x, y, 15) * 0.06 - 0.03, v);
       };
-      const ground = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
-        new THREE.MeshStandardMaterial({ roughness: 1, map: groundTex, bumpMap: groundTex, bumpScale: 0.064 }), MAP_W * MAP_H);
-      ground.receiveShadow = true;
-      const dummy = new THREE.Object3D(); let gi = 0;
+      /* realistic flooring: one instanced 3D tile mesh per surface type,
+         each with its own detailed procedural texture + bump */
+      const floorTex = (kind: string) => makeTex((c, w, h) => {
+        c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h);
+        const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+        if (kind === 'grass') { for (let i = 0; i < 9000; i++) { const gx = rnd(0, w), gy = rnd(0, h); c.strokeStyle = Math.random() > 0.5 ? 'rgba(20,60,15,.28)' : 'rgba(255,255,230,.20)'; c.lineWidth = rnd(1, 2.4); c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + rnd(-4, 4), gy - rnd(6, 14), gx + rnd(-7, 7), gy - rnd(12, 24)); c.stroke(); } for (let i = 0; i < 240; i++) { c.fillStyle = 'rgba(90,65,35,.16)'; c.beginPath(); c.ellipse(rnd(0, w), rnd(0, h), rnd(6, 26), rnd(4, 14), rnd(0, 3), 0, 7); c.fill(); } }
+        else if (kind === 'dirt') { for (let i = 0; i < 2600; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(70,45,20,.20)' : 'rgba(255,240,210,.18)'; c.beginPath(); c.ellipse(rnd(0, w), rnd(0, h), rnd(2, 9), rnd(1.5, 6), rnd(0, 3), 0, 7); c.fill(); } for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(120,115,105,.5)'; c.beginPath(); c.ellipse(rnd(0, w), rnd(0, h), rnd(5, 15), rnd(4, 10), rnd(0, 3), 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(rnd(0, w), rnd(0, h), rnd(2, 6), rnd(1.5, 4), 0, 0, 7); c.fill(); } }
+        else if (kind === 'stone') { const s = w / 4; for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) { const g = 225 + Math.floor(rnd(-28, 18)); c.fillStyle = 'rgb(' + g + ',' + g + ',' + (g - 6) + ')'; c.fillRect(xx * s + 5, yy * s + 5, s - 10, s - 10); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 4; c.strokeRect(xx * s + 8, yy * s + 8, s - 16, s - 16); c.strokeStyle = 'rgba(40,35,30,.55)'; c.lineWidth = 7; c.strokeRect(xx * s + 3, yy * s + 3, s - 6, s - 6); } for (let i = 0; i < 3200; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(50,45,40,.14)' : 'rgba(255,255,255,.16)'; c.fillRect(rnd(0, w), rnd(0, h), 2.4, 2.4); } for (let i = 0; i < 46; i++) { c.strokeStyle = 'rgba(45,40,35,.4)'; c.lineWidth = 1.6; let px = rnd(0, w), py = rnd(0, h); c.beginPath(); c.moveTo(px, py); for (let k = 0; k < 6; k++) { px += rnd(-34, 34); py += rnd(-34, 34); c.lineTo(px, py); } c.stroke(); } }
+        else if (kind === 'sand') { for (let y = 0; y < h; y += 7) { c.strokeStyle = 'rgba(160,120,60,' + (0.10 + 0.10 * Math.abs(Math.sin(y * 0.05))) + ')'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x * 0.02 + y * 0.11) * 7); c.stroke(); } for (let i = 0; i < 5200; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(150,110,55,.18)' : 'rgba(255,255,240,.22)'; c.fillRect(rnd(0, w), rnd(0, h), 2, 2); } }
+        else if (kind === 'snow') { for (let i = 0; i < 130; i++) { const gx = rnd(0, w), gy = rnd(0, h), r = rnd(40, 150); const gr = c.createRadialGradient(gx, gy, 4, gx, gy, r); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(170,200,230,.16)'); c.fillStyle = gr; c.beginPath(); c.ellipse(gx, gy, r, r * 0.45, rnd(0, 3), 0, 7); c.fill(); } for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(rnd(0, w), rnd(0, h), 2.2, 2.2); } }
+        else if (kind === 'rock') { for (let y = 0; y < h; y += rnd(26, 60)) { c.fillStyle = 'rgba(60,50,40,' + rnd(0.08, 0.24) + ')'; c.fillRect(0, y, w, rnd(5, 16)); } for (let i = 0; i < 3800; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(45,38,30,.18)' : 'rgba(255,250,235,.15)'; c.fillRect(rnd(0, w), rnd(0, h), rnd(2, 6), rnd(2, 5)); } for (let i = 0; i < 70; i++) { c.strokeStyle = 'rgba(35,30,25,.5)'; c.lineWidth = rnd(1.4, 3); let px = rnd(0, w), py = rnd(0, h); c.beginPath(); c.moveTo(px, py); for (let k = 0; k < 7; k++) { px += rnd(-46, 46); py += rnd(-20, 46); c.lineTo(px, py); } c.stroke(); } }
+        else if (kind === 'wood') { const s = h / 5; for (let yy = 0; yy < 5; yy++) { c.fillStyle = 'rgba(120,75,35,' + rnd(0.10, 0.24) + ')'; c.fillRect(0, yy * s, w, s); c.fillStyle = 'rgba(40,22,8,.65)'; c.fillRect(0, yy * s - 3, w, 6); for (let i = 0; i < 60; i++) { c.strokeStyle = 'rgba(80,48,20,' + rnd(0.12, 0.3) + ')'; c.lineWidth = rnd(1, 2.6); const gy = yy * s + rnd(6, s - 6); c.beginPath(); c.moveTo(0, gy); c.bezierCurveTo(w * 0.3, gy + rnd(-5, 5), w * 0.7, gy + rnd(-5, 5), w, gy); c.stroke(); } } }
+        else if (kind === 'crystal') { for (let i = 0; i < 240; i++) { const gx = rnd(0, w), gy = rnd(0, h), r = rnd(18, 74); c.fillStyle = 'rgba(' + Math.floor(rnd(150, 255)) + ',' + Math.floor(rnd(140, 230)) + ',255,' + rnd(0.10, 0.30) + ')'; c.beginPath(); c.moveTo(gx, gy - r); c.lineTo(gx + r * 0.6, gy); c.lineTo(gx, gy + r); c.lineTo(gx - r * 0.6, gy); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke(); } }
+        else if (kind === 'lava') { c.fillStyle = '#3a3438'; c.fillRect(0, 0, w, h); for (let i = 0; i < 130; i++) { c.strokeStyle = 'rgba(255,' + Math.floor(rnd(70, 160)) + ',20,' + rnd(0.5, 0.95) + ')'; c.lineWidth = rnd(2, 7); let px = rnd(0, w), py = rnd(0, h); c.beginPath(); c.moveTo(px, py); for (let k = 0; k < 8; k++) { px += rnd(-70, 70); py += rnd(-70, 70); c.lineTo(px, py); } c.stroke(); } for (let i = 0; i < 1600; i++) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(rnd(0, w), rnd(0, h), rnd(2, 7), rnd(2, 7)); } }
+        else { for (let i = 0; i < 4200; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'; c.fillRect(rnd(0, w), rnd(0, h), 2, 4); } }
+      });
+      const floorKind = (tile: string, x: number, y: number) => {
+        const zone = zoneAt(x, y);
+        if (tile === 'W') return 'water'; if (tile === '=') return 'dirt'; if (tile === 'P') return 'stone';
+        if (tile === 'B') return 'wood'; if (tile === 's' || tile === 'd') return 'sand';
+        if (tile === 'n') return 'snow'; if (tile === 'c') return 'crystal'; if (tile === 'l') return 'lava';
+        if (tile === 'R' || tile === 'M') return 'rock';
+        if (zone === 'Dunehaven' || zone === 'Coral Bay Town' || zone === 'Mirrorport') return 'sand';
+        if (zone === 'Frostpeak Village') return 'snow';
+        if (zone === 'Cinder Hills' || zone === 'Emberfall Basin') return 'dirt';
+        return 'grass';
+      };
+      const floorTiles: Record<string, [number, number, string][]> = {};
+      const dummy = new THREE.Object3D();
       const trees: [number, number][] = []; const rocks: [number, number, boolean][] = []; const grassTufts: [number, number][] = [];
       const scatter: [number, number, string][] = []; const pathTiles: [number, number][] = [];
       const fences: [number, number][] = []; const signs: [number, number][] = []; const flowerTiles: [number, number][] = []; const waterTiles: [number, number][] = []; const bridgeTiles: [number, number][] = [];
       for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
         const tile = tileAt(x, y);
-        dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
-        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        ground.setMatrixAt(gi, dummy.matrix); ground.setColorAt(gi, tileColor(tile, x, y)); gi++;
+        const fk = floorKind(tile, x, y); (floorTiles[fk] = floorTiles[fk] || []).push([x, y, tile]);
         if (tile === 'T') trees.push([x, y]);
         else if (tile === 'R' || tile === 'M') rocks.push([x, y, tile === 'M']);
         else if (tile === ',') grassTufts.push([x, y]);
@@ -181,7 +204,18 @@ export function use3DRenderer(ctx: Record<string, any>) {
         else if (tile === 'W') waterTiles.push([x, y]);
         else if (tile === 'B') bridgeTiles.push([x, y]);
       }
-      scene.add(ground);
+      Object.entries(floorTiles).forEach(([kind, list]) => {
+        const tex = kind === 'water' ? groundTex : floorTex(kind);
+        const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
+          new THREE.MeshStandardMaterial({ roughness: kind === 'snow' ? 0.55 : kind === 'crystal' ? 0.3 : 0.96, metalness: kind === 'crystal' ? 0.15 : 0, map: tex, bumpMap: tex, bumpScale: kind === 'stone' ? 0.11 : 0.075, emissive: kind === 'lava' ? '#571f00' : '#000000', emissiveMap: kind === 'lava' ? tex : undefined }), list.length);
+        mesh.receiveShadow = true;
+        list.forEach(([x, y, tile], i) => {
+          dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
+          dummy.rotation.set(0, (Math.floor(pseudo3(x, y, 71) * 4) * Math.PI) / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, kind === 'lava' ? new THREE.Color('#ffffff') : tileColor(tile, x, y));
+        });
+        scene.add(mesh);
+      });
 
       /* trees: instanced trunks + canopies, biome coloured */
       const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.15, 0.9, 9), new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.95, map: woodTex, bumpMap: woodTex, bumpScale: 0.096 }), trees.length);
@@ -279,6 +313,12 @@ export function use3DRenderer(ctx: Record<string, any>) {
       pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
       const pollen = new THREE.Points(pollenGeo, new THREE.PointsMaterial({ color: '#fff3b0', size: 0.09, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
       pollen.frustumCulled = false; scene.add(pollen);
+      /* leaves occasionally falling from nearby trees, fluttering as they drop */
+      const leafCount = 90;
+      const leafIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.11), new THREE.MeshStandardMaterial({ color: '#5da84a', roughness: 0.9, side: THREE.DoubleSide }), leafCount);
+      leafIM.frustumCulled = false; scene.add(leafIM);
+      const leafState = Array.from({ length: leafCount }, () => ({ x: 0, y: -10, z: 0, vy: 0, phase: Math.random() * 100, active: false, rest: 0 }));
+      const leafDummy = new THREE.Object3D(); const leafColor = new THREE.Color();
 
       const rockIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0),
         new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, map: grainTex, bumpMap: grainTex, bumpScale: 0.112 }), Math.max(1, rocks.length));
@@ -291,7 +331,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       scene.add(rockIM);
 
-      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.6, 7), windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), 0.09), Math.max(1, grassTufts.length * 7));
+      const tuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.6, 7), windify(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), 0.15), Math.max(1, grassTufts.length * 7));
       grassTufts.forEach(([x, y], i) => {
         for (let j = 0; j < 7; j++) {
           dummy.position.set(x + 0.14 + pseudo3(x, y, j + 1) * 0.72, 0.26, y + 0.22 + pseudo3(y, x, j + 1) * 0.56);
@@ -764,7 +804,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
         if (g.userData.pony) g.userData.pony.rotation.z = Math.sin(phase - 0.7) * amount * 0.35;
       };
       let shownGirl = avatarRef.current.girl;
-      let player = makePerson('#e4572e', shownGirl ? '#c9577b' : '#1668b8', 0, shownGirl);
+      let shownChar = stateRef.current.cosmeticsEquipped?.character;
+      const charOutfit = () => { const c = cosmeticById(stateRef.current.cosmeticsEquipped?.character); return c?.body ? [c.body, c.accent || c.color] : ['#e4572e', shownGirl ? '#c9577b' : '#1668b8']; };
+      let player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl);
       player.scale.setScalar(1.16); scene.add(player);
 
       /* companion monster: one builder per starter */
@@ -1004,10 +1046,11 @@ export function use3DRenderer(ctx: Record<string, any>) {
         raf = requestAnimationFrame(frame3d);
         const dt = Math.min(0.05, (now - last) / 1000); last = now; shaderTime.value = now / 1000;
         const p = posRef.current; const f = faceRef.current;
-        if (avatarRef.current.girl !== shownGirl) {
+        if (avatarRef.current.girl !== shownGirl || stateRef.current.cosmeticsEquipped?.character !== shownChar) {
           shownGirl = avatarRef.current.girl;
+          shownChar = stateRef.current.cosmeticsEquipped?.character;
           scene.remove(player);
-          player = makePerson('#e4572e', shownGirl ? '#c9577b' : '#1668b8', 0, shownGirl);
+          player = makePerson(charOutfit()[0], charOutfit()[1], 0, shownGirl);
           player.scale.setScalar(1.16); scene.add(player);
         }
         if (avatarRef.current.pet !== shownPet) {
@@ -1066,8 +1109,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
         });
         npcMeshes.forEach((m: any, i: number) => { swingPerson(m, now / 1100 + i * 1.7, 0.06); m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
         waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
-        camYawRef.current -= viewRef.current.x * dt * 2.4; /* inverted: drag right turns view left */
-        camHeightRef.current = 9.5; /* fixed vertical angle: right stick turns horizontally only */
+        camYawRef.current -= viewRef.current.x * 0.005; /* inverted: drag right turns view left */
+        camHeightRef.current = Math.max(4, Math.min(16, camHeightRef.current - viewRef.current.y * 0.04)); /* drag up raises camera, drag down lowers it */
+        viewRef.current = { x: 0, y: 0 };
         const yaw = camYawRef.current; const camH = camHeightRef.current;
         const camDist = 17.5 - camH * 0.42;
         const target = new THREE.Vector3(p.x + Math.sin(yaw) * camDist, camH, p.y + Math.cos(yaw) * camDist);
@@ -1096,6 +1140,18 @@ export function use3DRenderer(ctx: Record<string, any>) {
         }
         pollenGeo.attributes.position.needsUpdate = true;
         pollen.material.opacity = 0.35 + (1 - dayF) * 0.55;
+        leafState.forEach((lf, i) => {
+          if (!lf.active) {
+            if (Math.random() < dt * 0.25) { const near = trees.filter(([tx, ty]) => Math.abs(tx - p.x) < 16 && Math.abs(ty - p.y) < 16); if (near.length) { const [tx, ty] = near[Math.floor(Math.random() * near.length)]; lf.x = tx + 0.5 + (Math.random() - 0.5) * 1.4; lf.z = ty + 0.5 + (Math.random() - 0.5) * 1.4; lf.y = 2.2 + Math.random() * 1.2; lf.vy = 0.35 + Math.random() * 0.3; lf.active = true; lf.rest = 0; leafIM.setColorAt(i, leafColor.setHSL(0.26 + Math.random() * 0.09, 0.55, 0.32 + Math.random() * 0.18)); if (leafIM.instanceColor) leafIM.instanceColor.needsUpdate = true; } }
+          } else if (lf.y > 0.06) {
+            lf.y -= lf.vy * dt; lf.x += (Math.sin(now / 380 + lf.phase) * 0.55 + 0.18) * dt; lf.z += Math.cos(now / 460 + lf.phase) * 0.45 * dt;
+          } else { lf.rest += dt; if (lf.rest > 4) { lf.active = false; lf.y = -10; } }
+          leafDummy.position.set(lf.x, lf.y, lf.z);
+          leafDummy.rotation.set(now / 420 + lf.phase, lf.phase, now / 560 + lf.phase);
+          const ls = lf.active ? 1 : 0.001; leafDummy.scale.set(ls, ls, ls);
+          leafDummy.updateMatrix(); leafIM.setMatrixAt(i, leafDummy.matrix);
+        });
+        leafIM.instanceMatrix.needsUpdate = true;
         sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
         for (const { g, b } of buildingGroups) {
           const cx = b.x + b.w / 2; const cz = b.y + b.h / 2;
@@ -2420,7 +2476,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         depth: pos.y + 0.35,
         draw: () => {
           const f = faceRef.current;
-          /* DEMO cosmetic: equipped sparkle trail behind the player. */
+          /* Cosmetic: equipped sparkle trail behind the player. */
           const trail = cosmeticById(stateRef.current.cosmeticsEquipped.trail);
           if (trail) {
             for (let i = 0; i < 7; i++) {
@@ -2442,7 +2498,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
           }
           const h = drawPerson(pos.x, pos.y + 0.35, '#e63b2e', '#3a2415', f.x, f.y, moving, true, 0);
           const lvl = stateRef.current.party.length ? Math.max(...stateRef.current.party.map((m) => m.level)) : 1;
-          /* DEMO cosmetic: equipped trainer name colour. */
+          /* Cosmetic: equipped trainer name colour. */
           const nameCosmetic = cosmeticById(stateRef.current.cosmeticsEquipped.nameColor);
           nameplate(pos.x, pos.y + 0.35, h + TILE * 0.18, stateRef.current.trainerName || 'You', lvl,
             nameCosmetic ? nameCosmetic.color : '#a5f29b');

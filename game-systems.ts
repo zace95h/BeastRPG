@@ -102,7 +102,7 @@ export type SavedGame = {
      balls/ultraBalls/potions fields above, which are still written). */
   inventory?: Record<string, number>; xpBoostLeft?: number;
   worldVersion?: number; dex?: DexState;
-  /* DEMO gem store (absent on old saves — defaults: 0 gems, nothing owned). */
+  /* Gem store (absent on old saves — defaults: 0 gems, nothing owned). */
   gems?: number;
   cosmeticsOwned?: string[];
   cosmeticsEquipped?: Record<string, string>;
@@ -119,7 +119,7 @@ export type SavedGame = {
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
-/* ---------------- DEMO gem store catalog ----------------
+/* ---------------- Gem store catalog ----------------
    Preview only: no real payments exist anywhere in this store. Prices
    are illustrative GBP (VAT included) and checkout is a mock screen. */
 export type PurchaseRecord = { id: string; date: string; label: string; price: string };
@@ -138,18 +138,23 @@ export const GEM_BUNDLES: CheckoutOffer[] = [
 ];
 export const SPECIAL_OFFERS: CheckoutOffer[] = [
   { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Vale Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
-  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Vale Gems every day for 30 days (1,500 total). Demo: claim from this tab.' },
+  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Vale Gems every day for 30 days (1,500 total). Claim daily from this tab.' },
   { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Vale Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
 ];
-export type CosmeticSlot = 'nameColor' | 'trail' | 'aura' | 'frame';
-export type CosmeticDef = { id: string; name: string; slot: CosmeticSlot; price: number; emoji: string; color: string; desc: string };
+export type CosmeticSlot = 'character' | 'nameColor' | 'trail' | 'aura' | 'frame';
+export type CosmeticDef = { id: string; name: string; slot: CosmeticSlot; price: number; emoji: string; color: string; desc: string; body?: string; accent?: string };
 export const COSMETIC_SLOTS: { id: CosmeticSlot; label: string }[] = [
+  { id: 'character', label: '👑 Premium characters' },
   { id: 'nameColor', label: 'Trainer name colours' },
   { id: 'trail', label: 'Sparkle trails' },
   { id: 'aura', label: 'Battle auras' },
   { id: 'frame', label: 'Profile frames & badges' },
 ];
 export const COSMETICS: CosmeticDef[] = [
+  { id: 'charSolar', name: 'Solar Champion', slot: 'character', price: 900, emoji: '☀️', color: '#f5b921', body: '#f5b921', accent: '#d92c1a', desc: 'Premium character: golden champion outfit with crimson trim.' },
+  { id: 'charSakura', name: 'Sakura Ronin', slot: 'character', price: 1000, emoji: '🌸', color: '#ff9ec4', body: '#c9577b', accent: '#5c2e4a', desc: 'Premium character: blossom-pink ronin outfit with plum trim.' },
+  { id: 'charVoid', name: 'Void Phantom', slot: 'character', price: 1200, emoji: '🔮', color: '#b388eb', body: '#3b1a6a', accent: '#b388eb', desc: 'Premium character: Nyxalor void outfit with violet glow trim.' },
+  { id: 'charFrost', name: 'Frost Sovereign', slot: 'character', price: 1400, emoji: '❄️', color: '#7ec8f7', body: '#1668b8', accent: '#cdeef7', desc: 'Premium character: royal frost outfit with ice-white trim.' },
   { id: 'nameGold', name: 'Golden Name', slot: 'nameColor', price: 150, emoji: '✨', color: '#ffd54d', desc: 'Your nameplate and HUD name shine gold.' },
   { id: 'nameViolet', name: 'Void Violet Name', slot: 'nameColor', price: 200, emoji: '🔮', color: '#c39bff', desc: 'A Nyxalor-purple nameplate.' },
   { id: 'nameRose', name: 'Sakura Rose Name', slot: 'nameColor', price: 200, emoji: '🌸', color: '#ff9ec4', desc: 'Soft blossom-pink nameplate.' },
@@ -165,10 +170,14 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'frameCrown', name: 'Crown Badge Frame', slot: 'frame', price: 700, emoji: '👑', color: '#ffd54d', desc: 'Royal gold frame with a crown badge.' },
 ];
 export const cosmeticById = (id?: string) => COSMETICS.find((c) => c.id === id);
+export const PREMIUM_PETS = [
+  { id: 'petSolmira', speciesId: 'solmira', name: 'Solmira — Legendary Pet', price: 2500, emoji: '🐉', level: 50, desc: 'One-time premium pet: the celestial dawn dragon Solmira joins your party at Lv50. Still catchable at its shrine too.' },
+  { id: 'petNyxalor', speciesId: 'nyxalor', name: 'Nyxalor — Legendary Pet', price: 3000, emoji: '🌌', level: 50, desc: 'One-time premium pet: the void galaxy serpent Nyxalor joins your party at Lv50. Still catchable at its shrine too.' },
+];
 export type GemBoostDef = { id: string; name: string; price: number; emoji: string; desc: string };
 export const GEM_BOOSTS: GemBoostDef[] = [
   { id: 'xp2x', name: '2× XP — 1 Hour', price: 120, emoji: '⭐', desc: 'Double battle XP for 1 hour (stacks with XP Incense). Buying again extends the timer.' },
-  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'Demo boost: shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
+  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
   { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
   { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
 ];
@@ -438,9 +447,9 @@ export function buildQuestDerived(args: {
   return { todayKey, todaysDailyDefs, effectiveDaily, achievements, bonusReady, claimableCount, claimableAchievementIds };
 }
 
-/* ---------- gem store logic hook (Stripe test mode) ---------- */
+/* ---------- gem store logic hook (Stripe) ---------- */
 export function useGemStore(ctx: Record<string, any>) {
-  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass } = ctx;
+  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
@@ -464,7 +473,7 @@ export function useGemStore(ctx: Record<string, any>) {
         lastClaimDay: p.lastClaimDay,
       }));
     }
-    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} (demo)`, stripeSessionId);
+    recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} `, stripeSessionId);
   }
   async function startStripeCheckout(offer: CheckoutOffer) {
     const session = await sbEnsureSession();
@@ -531,11 +540,12 @@ export function useGemStore(ctx: Record<string, any>) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, guestMode]);
-  function requestSpend(kind: 'cosmetic' | 'boost', id: string, name: string, price: number) {
+  function requestSpend(kind: 'cosmetic' | 'boost' | 'pet', id: string, name: string, price: number) {
     if (kind === 'boost' && id === 'extraSlot' && gemBoosts.extraSlots >= 2) {
-      setStoreMsg('Party is already at the demo maximum of 8 slots.');
+      setStoreMsg('Party is already at the maximum of 8 slots.');
       return;
     }
+    if (kind === 'pet' && (cosmeticsOwned || []).includes(id)) { setStoreMsg('You already own this legendary pet.'); return; }
     if (gems < price) { setInsufficient({ name, price }); return; }
     setPendingSpend({ kind, id, name, price });
   }
@@ -550,21 +560,29 @@ export function useGemStore(ctx: Record<string, any>) {
         setCosmeticsOwned((o) => (o.includes(id) ? o : [...o, id]));
         setCosmeticsEquipped((e) => ({ ...e, [def.slot]: id }));
       }
-      setStoreMsg(`✓ ${name} unlocked and equipped! (Demo — no real money spent.)`);
+      setStoreMsg(`✓ ${name} unlocked and equipped! `);
+    } else if (kind === 'pet') {
+      const pet = PREMIUM_PETS.find((p) => p.id === id);
+      if (pet) {
+        setParty((p: any[]) => [...p, makeMonster(pet.speciesId, pet.level)]);
+        if (setDex) setDex((d: any) => ({ ...d, seen: d.seen.includes(pet.speciesId) ? d.seen : [...d.seen, pet.speciesId], caught: d.caught.includes(pet.speciesId) ? d.caught : [...d.caught, pet.speciesId] }));
+        setCosmeticsOwned((o: string[]) => (o.includes(id) ? o : [...o, id]));
+        setStoreMsg(`✓ ${pet.name} joined your party at Lv${pet.level}! `);
+      }
     } else if (id === 'xp2x') {
       setGemBoosts((b) => ({ ...b, xp2xUntil: Math.max(Date.now(), b.xp2xUntil) + 3600 * 1000 }));
-      setStoreMsg('✓ 2× XP active for 1 hour! (Demo boost.)');
+      setStoreMsg('✓ 2× XP active for 1 hour! ');
     } else if (id === 'shinyCharm') {
       setGemBoosts((b) => ({ ...b, shinyCharmUntil: Math.max(Date.now(), b.shinyCharmUntil) + 3600 * 1000 }));
-      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! (Demo boost.)');
+      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! ');
     } else if (id === 'extraSlot') {
       setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
-      setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! (Demo boost.)`);
+      setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! `);
     } else if (id === 'masterPack') {
       changeInventory('crownBall', 1); changeInventory('ultraBall', 5);
-      setStoreMsg('✓ Master-Tier Ball Pack added to your bag: 1 Crown Ball + 5 Ultra Balls! (Demo.)');
+      setStoreMsg('✓ Master-Tier Ball Pack added to your bag: 1 Crown Ball + 5 Ultra Balls! ');
     }
-    recordPurchase(name, `💎 ${price} (demo)`);
+    recordPurchase(name, `💎 ${price} `);
     setPendingSpend(null);
     scheduleSaveSoon();
   }
@@ -580,20 +598,20 @@ export function useGemStore(ctx: Record<string, any>) {
   }
   function claimMonthlyPass() {
     const today = new Date().toISOString().slice(0, 10);
-    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Vale Pass — grab one above (demo).'); return; }
-    if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. (Demo pass.)'); return; }
+    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Vale Pass — grab one above .'); return; }
+    if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
     setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
     setGems((g) => g + 50);
-    recordPurchase('Monthly Pass daily gems', '+💎 50 (demo)');
-    setStoreMsg('✓ Claimed 50 Vale Gems from your Monthly Vale Pass! (Demo.)');
+    recordPurchase('Monthly Pass daily gems', '+💎 50 ');
+    setStoreMsg('✓ Claimed 50 Vale Gems from your Monthly Vale Pass! ');
     scheduleSaveSoon();
   }
   function restorePurchases() {
     const msg = purchaseHistory.length
-      ? `Demo restore: ${purchaseHistory.length} demo purchase${purchaseHistory.length === 1 ? '' : 's'} found on this profile — everything is already applied. No real purchases exist to restore.`
-      : 'Demo restore: no demo purchases on this profile yet. No real purchases exist to restore.';
+      ? `Restore: ${purchaseHistory.length} purchase${purchaseHistory.length === 1 ? '' : 's'} found on this profile — everything is already applied.`
+      : 'Restore: no purchases on this profile yet. Paid purchases are added automatically after checkout.';
     setStoreMsg(msg);
-    showNotice('Restore purchases (demo) — see the store message.');
+    showNotice('Restore purchases  — see the store message.');
   }
   return { openStore, startStripeCheckout, payDemo, requestSpend, confirmSpend, toggleEquip, claimMonthlyPass, restorePurchases };
 }

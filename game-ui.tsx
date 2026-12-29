@@ -6,7 +6,7 @@ import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, s
 import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
-import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
@@ -431,7 +431,7 @@ export function BattleScene(ctx: Record<string, any>) {
             <div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
-              {/* DEMO cosmetic: equipped battle aura */}
+              {/* Cosmetic: equipped battle aura */}
               {equippedAura && activeMon.hp > 0 && (
                 <div aria-hidden="true" className="animate-pulse pointer-events-none absolute left-1/2 top-1/2 h-[118%] w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full"
                   style={{ background: `radial-gradient(circle, ${equippedAura.color}cc 0%, ${equippedAura.color}55 45%, transparent 72%)` }} />
@@ -630,15 +630,21 @@ export function BattleScene(ctx: Record<string, any>) {
 
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
-  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
+  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
   return (
     <>
         {!battle && (
           <>
             {/* player portrait panel */}
-            <div className="hud-card mmo-panel absolute left-2 top-2 z-20 flex items-center gap-2.5 px-2.5 py-2 sm:left-3 sm:top-3">
+            <div className="hud-card absolute left-2 top-2 z-20 overflow-hidden rounded-2xl border border-[#ffd54d]/60 shadow-[0_10px_30px_rgba(4,18,32,.55),inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-md sm:left-3 sm:top-3"
+              style={{ background: 'linear-gradient(135deg, rgba(10,32,54,.92) 0%, rgba(14,54,84,.90) 55%, rgba(8,40,52,.92) 100%)' }}>
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#8a6a14] via-[#ffd54d] to-[#8a6a14] px-3 py-1">
+                <span className="text-[9px] font-black tracking-[0.28em] text-[#2b1a00]">BEASTRPG TRAINER CARD</span>
+                <span className="text-[9px] font-black tracking-[0.18em] text-[#2b1a00]/80">EST. OPEN VALLEY</span>
+              </div>
+              <div className="flex items-center gap-2.5 px-2.5 py-2">
               <div className="relative shrink-0">
-                <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
+                <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl border-2 border-[#ffd54d]/80 shadow-[inset_0_0_0_2px_rgba(0,0,0,.25)] bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
                   style={equippedFrame ? { borderColor: equippedFrame.color, borderWidth: 3, boxShadow: `0 0 12px ${equippedFrame.color}` } : undefined}>
                   {lead && <MonsterSprite species={speciesOf(lead)} shiny={!!lead.shiny} scale={Math.min(1.25, speciesOf(lead).scale ?? 1)} className="h-12 w-12 sm:h-14 sm:w-14" />}
                 </div>
@@ -662,9 +668,15 @@ export function Hud(ctx: Record<string, any>) {
                   <span className="ml-1 align-middle text-[10px] font-black text-white/70">{trainerXpNeedNext > 0 ? `${trainerXpInto}/${trainerXpNeedNext} XP` : 'MAX'}</span>
                   {badge && <Trophy size={15} className="mb-0.5 ml-1 inline text-[#ffd54d]" />}
                 </p>
+                <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40" aria-label="Trainer experience progress">
+                    <span className="text-[9px] font-black tracking-wider text-[#ffd54d]">TR</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
+                      <div className="h-full bg-gradient-to-r from-[#f5b921] to-[#ffd54d]" style={{ width: `${trainerXpNeedNext > 0 ? Math.min(100, (trainerXpInto / trainerXpNeedNext) * 100) : 100}%` }} />
+                    </div>
+                  </div>
                 {lead && (
                   <>
-                    <div className="mt-0.5 w-32 sm:w-40"><HpBar mon={lead} dark /></div>
+                    <div className="mt-1 w-32 sm:w-40"><HpBar mon={lead} dark /></div>
                     <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40">
                       <span className="text-[9px] font-black text-white/70">XP</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
@@ -676,8 +688,8 @@ export function Hud(ctx: Record<string, any>) {
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs font-black text-[#ffd54d]">
                   <Coins size={13} /> {money}
                   <button type="button" onClick={() => openStore('gems')}
-                    aria-label={`Vale Gems balance ${gems}. Open demo gem store`}
-                    title="Vale Gems — open demo gem store (G)"
+                    aria-label={`Vale Gems balance ${gems}. Open gem store`}
+                    title="Vale Gems — open gem store (G)"
                     className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-[#3fd9c9]/80 bg-[#0b3b4a]/80 px-2 py-0.5 text-[#8ff5e8] shadow-[0_0_8px_rgba(63,217,201,.45)] transition hover:brightness-150 active:scale-95">
                     💎 {gems.toLocaleString()} <Plus size={12} />
                   </button>
@@ -688,7 +700,7 @@ export function Hud(ctx: Record<string, any>) {
                 <button type="button" onClick={() => openStore()}
                   aria-label="Open gem store"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">TEST</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">LIVE</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
@@ -704,6 +716,7 @@ export function Hud(ctx: Record<string, any>) {
                   style={{ color: guestMode || autosaveStatus === 'error' ? '#ffb199' : autosaveStatus === 'saving' ? '#7ec8f7' : '#a5f29b' }}>
                   {autosaveLabel}
                 </p>
+              </div>
               </div>
             </div>
 
@@ -1021,23 +1034,13 @@ export function Hud(ctx: Record<string, any>) {
               </div>
             )}
 
-            {/* view joystick (bottom-right): horizontal only, fixed vertical angle, double-tap to reset */}
+            {/* drag-look: right half of screen adjusts view horizontally and vertically, double-tap resets */}
             {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
-              <div
-                ref={viewBaseRef}
-                role="application"
-                aria-label="View joystick. Drag left or right to turn the camera. Double tap to reset view."
-                className="joy-right absolute bottom-[104px] right-10 z-20 h-[124px] w-[124px] rounded-full border-2 border-white/50 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
-                onPointerDown={viewStart}
-                onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
-                onPointerUp={viewEnd}
-                onPointerCancel={viewEnd}
+              <div role="application" aria-label="Drag to adjust camera view. Double tap to reset view."
+                className="absolute bottom-0 right-0 top-0 z-10 w-1/2 [touch-action:none] select-none"
+                onPointerDown={viewStart} onPointerMove={viewUpdate} onPointerUp={viewEnd} onPointerCancel={viewEnd}
                 onDoubleClick={() => { camYawRef.current = 0; camHeightRef.current = 9.5; }}
-                onContextMenu={(e) => e.preventDefault()}
-              >
-                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
-                  style={{ transform: `translate(calc(-50% + ${viewKnob.x}px), calc(-50% + ${viewKnob.y}px))` }} />
-              </div>
+                onContextMenu={(e) => e.preventDefault()} />
             )}
 
             {/* hotbar */}
@@ -1114,7 +1117,7 @@ export function EvolutionOverlay(ctx: Record<string, any>) {
                     <span key={i} aria-hidden="true" className="evo-sparkle"
                       style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 0.22}s` }} />
                   ))}
-                  <p className="font-display relative text-[clamp(1.35rem,5vw,1.9rem)] font-extrabold leading-tight" aria-live="polite">
+                  <p className="font-display relative z-10 text-[clamp(1.35rem,5vw,1.9rem)] font-extrabold leading-tight" aria-live="polite">
                     {evoPhase === 'reveal'
                       ? `Congratulations! ${from.name} evolved into ${to.name}!`
                       : evoPhase === 'cancelled'
@@ -1126,12 +1129,12 @@ export function EvolutionOverlay(ctx: Record<string, any>) {
                       Evolution 1 of {evoQueue.length} waiting
                     </p>
                   )}
-                  <div className="relative mx-auto flex h-64 items-center justify-center sm:h-72">
+                  <div className="relative mx-auto mt-2 flex h-64 items-center justify-center overflow-hidden sm:h-72">
                     <div aria-hidden="true" className="evo-glow-ring absolute h-52 w-52 rounded-full sm:h-60 sm:w-60" />
                     <div className={evoPhase === 'reveal' ? 'anim-bob relative' : 'evo-pulse relative'}>
                       <MonsterSprite species={shown} shiny={evoShiny}
                         silhouette={showNew && evoPhase !== 'reveal'}
-                        scale={evoPhase === 'reveal' ? (to.scale ?? 1) * 1.12 : showNew ? (to.scale ?? 1) : 1}
+                        scale={Math.min(1, evoPhase === 'reveal' ? (to.scale ?? 1) * 1.12 : showNew ? (to.scale ?? 1) : 1)}
                         className="h-52 w-52 sm:h-60 sm:w-60" />
                     </div>
                   </div>
@@ -1184,26 +1187,26 @@ export function GemStore(ctx: Record<string, any>) {
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
               <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
-                role="dialog" aria-label="Demo gem store preview"
+                role="dialog" aria-label="Vale Gem Store"
                 style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 42%, #0d1b2e 100%)' }}>
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-24"
                   style={{ background: 'radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255,213,77,.35), transparent 70%)' }} aria-hidden="true" />
                 <div className="relative px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Vale Gem Store</h2>
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">STRIPE TEST MODE</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">SECURE CHECKOUT</span>
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Vale Gems balance ${gems}`}>
                       💎 {gems.toLocaleString()}
                     </span>
-                    <button type="button" aria-label="Close demo gem store" className="menu-btn shrink-0"
+                    <button type="button" aria-label="Close gem store" className="menu-btn shrink-0"
                       onClick={() => { setStoreOpen(false); setCheckout(null); }}>
                       <X size={19} />
                     </button>
                   </div>
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
-                    Stripe test mode — use test card 4242 4242 4242 4242, any future date, any CVC. No real money moves until we switch to live keys.
+                    Payments are processed securely by Stripe. Prices include VAT.
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Demo store tabs">
+                  <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Store tabs">
                     {([['gems', '💎 Gems'], ['cosmetics', '✨ Cosmetics'], ['boosts', '⭐ Boosts'], ['special', '🎁 Special']] as const).map(([id, label]) => (
                       <button key={id} type="button" role="tab" aria-selected={storeTab === id}
                         className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
@@ -1241,7 +1244,7 @@ export function GemStore(ctx: Record<string, any>) {
                             : <p className="text-[11px] font-black text-white/45">Starter pouch</p>}
                           <p className="mt-0.5 text-[12px] font-semibold leading-snug text-white/65">{bundle.desc}</p>
                           <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
-                            aria-label={`Demo checkout for ${bundle.label}, ${bundle.price}`}
+                            aria-label={`Checkout for ${bundle.label}, ${bundle.price}`}
                             onClick={() => void startStripeCheckout(bundle)}>
                             {bundle.price}
                           </button>
@@ -1258,6 +1261,28 @@ export function GemStore(ctx: Record<string, any>) {
 
                   {storeTab === 'cosmetics' && (
                     <div className="mt-1">
+                      <div className="mt-3.5">
+                        <h3 className="font-display text-base font-extrabold text-[#ffd54d]">★ Legendary pets</h3>
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                          {PREMIUM_PETS.map((pet) => {
+                            const owned = cosmeticsOwned.includes(pet.id);
+                            return (
+                              <div key={pet.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#ffd54d]/70 px-3.5 py-2.5 shadow-[0_0_14px_rgba(255,213,77,.30)]" style={{ background: 'linear-gradient(135deg, rgba(245,185,33,.18), rgba(179,136,235,.14))' }}>
+                                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-[#ffd54d] bg-black/35 text-xl">{pet.emoji}</span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="wrap-anywhere font-black leading-tight">{pet.name}{owned && <span className="ml-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#7ee2c0]">OWNED</span>}</p>
+                                  <p className="wrap-anywhere text-[12.5px] font-semibold leading-snug text-white/65">{pet.desc}</p>
+                                </div>
+                                <button type="button" disabled={owned} className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm disabled:opacity-50"
+                                  aria-label={owned ? `${pet.name} already owned` : `Buy ${pet.name} for ${pet.price} Vale Gems `}
+                                  onClick={() => requestSpend('pet', pet.id, pet.name, pet.price)}>
+                                  {owned ? 'Owned' : `💎 ${pet.price.toLocaleString()}`}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                       {COSMETIC_SLOTS.map((slot) => (
                         <div key={slot.id} className="mt-3.5">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">{slot.label}</h3>
@@ -1289,7 +1314,7 @@ export function GemStore(ctx: Record<string, any>) {
                                     </button>
                                   ) : (
                                     <button type="button" className="btn btn-gold shrink-0 !min-h-[40px] !px-3 text-sm"
-                                      aria-label={`Buy ${c.name} for ${c.price} Vale Gems (demo)`}
+                                      aria-label={`Buy ${c.name} for ${c.price} Vale Gems `}
                                       onClick={() => requestSpend('cosmetic', c.id, c.name, c.price)}>
                                       💎 {c.price}
                                     </button>
@@ -1330,7 +1355,7 @@ export function GemStore(ctx: Record<string, any>) {
                             )}
                             <button type="button" className="btn btn-gold mt-2.5 w-full !min-h-[42px]"
                               disabled={maxed}
-                              aria-label={`Buy ${boost.name} for ${boost.price} Vale Gems (demo)`}
+                              aria-label={`Buy ${boost.name} for ${boost.price} Vale Gems `}
                               onClick={() => requestSpend('boost', boost.id, boost.name, boost.price)}>
                               {maxed ? 'Maxed out' : `💎 ${boost.price}${active ? ' · extend +1h' : ''}`}
                             </button>
@@ -1367,7 +1392,7 @@ export function GemStore(ctx: Record<string, any>) {
                               <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/75">{offer.desc}</p>
                               {offer.id === 'limitedBundle' && (
                                 <p className="mt-1 inline-block rounded-full bg-black/50 px-2.5 py-0.5 text-[12px] font-black tabular-nums text-[#ffb199]" aria-live="polite">
-                                  ⏰ Ends in {String(leftH).padStart(2, '0')}:{String(leftM).padStart(2, '0')}:{String(leftS).padStart(2, '0')} (demo timer)
+                                  ⏰ Ends in {String(leftH).padStart(2, '0')}:{String(leftM).padStart(2, '0')}:{String(leftS).padStart(2, '0')} 
                                 </p>
                               )}
                               {passActive && (
@@ -1379,13 +1404,13 @@ export function GemStore(ctx: Record<string, any>) {
                             </div>
                             <div className="flex shrink-0 flex-col gap-1.5">
                               <button type="button" className="btn btn-gold !min-h-[42px]"
-                                aria-label={`Demo checkout for ${offer.label}, ${offer.price}`}
+                                aria-label={`Checkout for ${offer.label}, ${offer.price}`}
                                 onClick={() => void startStripeCheckout(offer)}>
                                 {offer.price}
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
-                                  aria-label="Claim daily 50 Vale Gems from Monthly Vale Pass (demo)"
+                                  aria-label="Claim daily 50 Vale Gems from Monthly Vale Pass "
                                   onClick={claimMonthlyPass}>
                                   Claim 💎 50 today
                                 </button>
@@ -1400,13 +1425,13 @@ export function GemStore(ctx: Record<string, any>) {
                   {/* purchase history + restore */}
                   <div className="mt-5 rounded-2xl border border-white/20 bg-black/35 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-base font-extrabold">🧾 Purchase history (demo)</h3>
+                      <h3 className="font-display text-base font-extrabold">🧾 Purchase history </h3>
                       <button type="button" className="btn btn-soft ml-auto !min-h-[38px] !px-3 text-sm" onClick={restorePurchases}>
                         <RefreshCw size={15} /> Restore purchases
                       </button>
                     </div>
                     {purchaseHistory.length === 0 ? (
-                      <p className="mt-1.5 text-sm font-bold text-white/55">No demo purchases yet on this profile.</p>
+                      <p className="mt-1.5 text-sm font-bold text-white/55">No purchases yet on this profile.</p>
                     ) : (
                       <ul className="chat-scroll mt-2 grid max-h-36 gap-1 overflow-y-auto pr-1">
                         {purchaseHistory.map((p) => (
@@ -1423,10 +1448,7 @@ export function GemStore(ctx: Record<string, any>) {
                     )}
                   </div>
                   <p className="mt-3 text-center text-[11.5px] font-semibold leading-snug text-white/50">
-                    Demo preview only — no real money, no real purchases, nothing is charged.
-                    Illustrative prices in GBP, VAT included. If this were real, under-18s would
-                    need a parent or guardian’s permission before buying. Gems and demo items
-                    are saved to this trainer profile{guestMode ? ' — except guests, whose progress is not saved' : ' and autosave'}.
+                    Prices in GBP, VAT included. Under-18s need a parent or guardian’s permission before buying. Gems and items are saved to this trainer profile{guestMode ? ' — except guests, whose progress is not saved' : ' and autosave'}.
                   </p>
                 </div>
               </section>
@@ -1438,16 +1460,16 @@ export function GemStore(ctx: Record<string, any>) {
         {pendingSpend && (
           <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation" onClick={() => setPendingSpend(null)}>
             <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center" role="dialog"
-              aria-label={`Confirm demo gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
+              aria-label={`Confirm gem purchase of ${pendingSpend.name}`} onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl" aria-hidden="true">💎</p>
               <h2 className="font-display wrap-anywhere mt-1 text-xl font-extrabold">Spend {pendingSpend.price} Vale Gems?</h2>
               <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
                 {pendingSpend.name} · balance 💎 {gems.toLocaleString()} → 💎 {(gems - pendingSpend.price).toLocaleString()}.
-                Demo preview — no real money is involved.
+                
               </p>
               <div className="mt-3.5 flex flex-wrap justify-center gap-2">
                 <button type="button" className="btn btn-gold" onClick={confirmSpend}>
-                  💎 Spend {pendingSpend.price} (Demo)
+                  💎 Spend {pendingSpend.price} 
                 </button>
                 <button type="button" className="btn btn-soft" onClick={() => setPendingSpend(null)}>Cancel</button>
               </div>
@@ -1464,12 +1486,12 @@ export function GemStore(ctx: Record<string, any>) {
               <h2 className="font-display mt-1 text-xl font-extrabold">Not enough Vale Gems</h2>
               <p className="wrap-anywhere mt-1 text-sm font-semibold leading-snug text-white/80">
                 {insufficient.name} costs 💎 {insufficient.price} — you have 💎 {gems.toLocaleString()}.
-                Grab a demo gem bundle first (no real money).
+                Grab a gem bundle first.
               </p>
               <div className="mt-3.5 flex flex-wrap justify-center gap-2">
                 <button type="button" className="btn btn-gold"
                   onClick={() => { setInsufficient(null); setStoreTab('gems'); setStoreOpen(true); }}>
-                  💎 Get Gems (Demo)
+                  💎 Get Gems 
                 </button>
                 <button type="button" className="btn btn-soft" onClick={() => setInsufficient(null)}>Not now</button>
               </div>
@@ -1477,12 +1499,12 @@ export function GemStore(ctx: Record<string, any>) {
           </div>
         )}
 
-        {/* mock checkout sheet */}
+        {/* checkout sheet */}
         {checkout && (
           <div className="modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.72)', padding: 16 }} role="presentation"
             onClick={() => { if (checkout.stage !== 'processing') setCheckout(null); }}>
             <div className="anim-pop modal-card relative overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 px-5 py-4 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
-              role="dialog" aria-label={`Demo checkout for ${checkout.offer.label}`}
+              role="dialog" aria-label={`Checkout for ${checkout.offer.label}`}
               style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 55%, #0d1b2e 100%)' }}
               onClick={(e) => e.stopPropagation()}>
               {checkout.stage === 'success' && (
@@ -1500,7 +1522,7 @@ export function GemStore(ctx: Record<string, any>) {
               <div className="relative">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-xl font-extrabold leading-none">Checkout</h2>
-                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">DEMO / PREVIEW — NO REAL MONEY</span>
+                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">SECURE STRIPE CHECKOUT</span>
                 </div>
                 {checkout.stage === 'pay' && (
                   <>
@@ -1513,12 +1535,11 @@ export function GemStore(ctx: Record<string, any>) {
                       <p className="shrink-0 font-display text-xl font-extrabold text-[#ffd54d]">{checkout.offer.price}</p>
                     </div>
                     <p className="mt-2 text-[12.5px] font-bold text-white/65">
-                      Price includes VAT (illustrative). This is a mock checkout — do not enter
-                      real card details; there is nowhere to enter them and nothing is charged.
+                      Price includes VAT. You will be redirected to Stripe to pay securely.
                     </p>
-                    <p className="mt-3 text-[11px] font-black tracking-[0.16em] text-[#7ec8f7]">FAKE PAYMENT METHOD (DEMO)</p>
+                    <p className="mt-3 text-[11px] font-black tracking-[0.16em] text-[#7ec8f7]">PAYMENT METHOD</p>
                     <div className="mt-1.5 grid gap-1.5">
-                      {['Card (demo)', 'Apple Pay (demo)', 'Google Pay (demo)'].map((method) => (
+                      {['Card ', 'Apple Pay ', 'Google Pay '].map((method) => (
                         <button key={method} type="button" aria-pressed={checkout.method === method}
                           className={`flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left font-black transition active:scale-[.98] ${
                             checkout.method === method
@@ -1527,16 +1548,16 @@ export function GemStore(ctx: Record<string, any>) {
                           onClick={() => setCheckout({ ...checkout, method })}>
                           <span aria-hidden="true">{method.startsWith('Card') ? '💳' : method.startsWith('Apple') ? '🍎' : '📱'}</span>
                           {method}
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">LIVE</span>
                         </button>
                       ))}
                     </div>
                     <div className="mt-3 flex items-baseline justify-between border-t border-white/20 pt-2.5 font-black">
                       <span>Total due today</span>
-                      <span className="text-[#7ee2c0]">{checkout.offer.price} · Stripe test mode</span>
+                      <span className="text-[#7ee2c0]">{checkout.offer.price} · via Stripe</span>
                     </div>
                     <button type="button" className="btn btn-gold mt-3 w-full text-base" onClick={payDemo}>
-                      Pay {checkout.offer.price} with Stripe (test)
+                      Pay {checkout.offer.price} with Stripe
                     </button>
                     <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => setCheckout(null)}>
                       Cancel
@@ -1548,20 +1569,20 @@ export function GemStore(ctx: Record<string, any>) {
                     <Loader2 className="animate-spin text-[#ffd54d]" size={42} />
                     <p className="font-display text-lg font-bold">Opening Stripe checkout…</p>
                     <p className="text-sm font-semibold text-white/70">
-                      Talking to absolutely no payment provider. No money is moving.
+                      Redirecting you to Stripe’s secure checkout…
                     </p>
                   </div>
                 )}
                 {checkout.stage === 'success' && (
                   <div className="text-center" aria-live="polite">
                     <p className="mt-2 text-5xl" aria-hidden="true">🎉</p>
-                    <h3 className="font-display mt-1 text-2xl font-extrabold text-[#7ee2c0]">Demo purchase complete!</h3>
+                    <h3 className="font-display mt-1 text-2xl font-extrabold text-[#7ee2c0]">Purchase complete!</h3>
                     <div className="mx-auto mt-3 max-w-sm rounded-2xl border border-dashed border-white/40 bg-black/40 px-4 py-3 text-left text-sm font-bold">
-                      <p className="text-center text-[11px] font-black tracking-[0.2em] text-white/55">— DEMO RECEIPT —</p>
+                      <p className="text-center text-[11px] font-black tracking-[0.2em] text-white/55">— RECEIPT —</p>
                       <p className="wrap-anywhere mt-1.5 flex justify-between gap-2"><span>{checkout.offer.label}</span><span>{checkout.offer.price}</span></p>
                       <p className="flex justify-between gap-2 text-white/70"><span>Payment method</span><span>{checkout.method}</span></p>
-                      <p className="flex justify-between gap-2 text-white/70"><span>VAT</span><span>included (illustrative)</span></p>
-                      <p className="flex justify-between gap-2 text-[#7ee2c0]"><span>Actually charged</span><span>£0.00</span></p>
+                      <p className="flex justify-between gap-2 text-white/70"><span>VAT</span><span>included</span></p>
+                      <p className="flex justify-between gap-2 text-[#7ee2c0]"><span>Charged</span><span>{checkout.offer.price}</span></p>
                       <p className="mt-1.5 flex justify-between gap-2 border-t border-white/20 pt-1.5">
                         <span>New gem balance</span><span className="text-[#8ff5e8]">💎 {gems.toLocaleString()}</span>
                       </p>
@@ -2077,7 +2098,7 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
                     <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
-                    <li><strong className="text-white">💎 Gem Store (DEMO):</strong> the gold GEM STORE button under your portrait (or G key) opens a microtransactions <em>preview</em> — Vale Gems, cosmetics, boosts, and special bundles with a mock checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
+                    <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Vale Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>
                 )}
 
@@ -2096,7 +2117,7 @@ export function TitleScreens(ctx: Record<string, any>) {
     <>
       <div className="min-h-screen overflow-x-clip">
         <div className="mx-auto w-full max-w-6xl px-3 pb-10 pt-5 sm:px-5">
-          <p className="font-display text-sm font-bold tracking-[0.3em] text-white drop-shadow">POCKET VALE ONLINE</p>
+          <p className="font-display text-sm font-bold tracking-[0.3em] text-white drop-shadow">BEASTRPG</p>
           <h1 className="font-display mt-1 text-[clamp(1.7rem,5vw,2.8rem)] font-extrabold leading-tight text-white drop-shadow-[0_3px_0_rgba(20,70,110,.45)]">
             {loadingSave ? 'Connecting to Bramblevale...'
               : authFlow === 'create' ? 'Create your trainer account'
@@ -2207,7 +2228,8 @@ export function TitleScreens(ctx: Record<string, any>) {
                         const leadSpecies = SPECIES[resolveSpeciesId(leadMon.speciesId)];
                         const legends = legendaryCaughtCount(v);
                         return (
-                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-3">
+                          <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-[#ffd54d]/50 px-3.5 py-3 shadow-[0_8px_24px_rgba(4,18,32,.45),inset_0_1px_0_rgba(255,255,255,.22)]" style={{ background: 'linear-gradient(135deg, rgba(10,32,54,.94), rgba(14,54,84,.92) 55%, rgba(8,40,52,.94))' }}>
+                            <p className="col-span-2 -mb-1 text-[9px] font-black tracking-[0.28em] text-[#ffd54d]">BEASTRPG TRAINER CARD</p>
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}

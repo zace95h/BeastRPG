@@ -917,6 +917,7 @@ function buildMap(): string[][] {
     [154, 44, 6, 10], [120, 72, 10, 6],                     // village
     [120, 104, 14, 10], [172, 104, 12, 10], [128, 80, 10, 8], [180, 76, 8, 10], // hills
     [164, 40, 10, 8], [182, 8, 6, 8],                      // gym grounds
+    [184, 56, 6, 10], [88, 92, 10, 6], [124, 70, 10, 6], [128, 40, 10, 6], [16, 44, 12, 6], // crystal/dune/coral/storm/verdant fringes
   ];
   for (const [x, y, w, h] of grass) rect(x, y, w, h, ',');
   /* Mirror Lake + river running south */
@@ -952,35 +953,35 @@ function buildMap(): string[][] {
     for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (let k = -1; k <= 1; k++) if (g[y]?.[x2 + k] !== 'W') set(x2 + k, y, '='); else set(x2 + k, y, 'B');
   };
   rect(49, 87, 34, 26, '.'); // Sunpetal Town
-  rect(50, 96, 32, 3, '='); rect(65, 88, 3, 24, '='); rect(60, 94, 13, 9, '=');
+  rect(49, 96, 34, 3, '='); rect(65, 87, 3, 26, '='); rect(60, 94, 13, 9, '=');
   rect(50, 110, 8, 5, ','); rect(75, 87, 7, 4, ',');
   roadTo(66, 100, 66, 94);
   rect(41, 37, 34, 26, 's'); // Mirrorport
-  rect(42, 46, 32, 3, '='); rect(57, 38, 3, 24, '='); rect(52, 44, 13, 9, '=');
+  rect(41, 46, 34, 3, '='); rect(57, 37, 3, 26, '='); rect(52, 44, 13, 9, '=');
   rect(42, 60, 8, 5, ','); rect(67, 37, 7, 4, ',');
   roadTo(58, 50, 64, 40);
   rect(13, 17, 34, 26, 'f'); // Verdant Hollow
-  rect(14, 26, 32, 3, '='); rect(29, 18, 3, 24, '='); rect(24, 24, 13, 9, '=');
+  rect(13, 26, 34, 3, '='); rect(29, 17, 3, 26, '='); rect(24, 24, 13, 9, '=');
   rect(14, 40, 8, 5, ','); rect(39, 17, 7, 4, ',');
   roadTo(30, 30, 20, 38);
   rect(155, 7, 34, 26, 'n'); // Frostpeak Village
-  rect(156, 16, 32, 3, '='); rect(171, 8, 3, 24, '='); rect(166, 14, 13, 9, '=');
+  rect(155, 16, 34, 3, '='); rect(171, 7, 3, 26, '='); rect(166, 14, 13, 9, '=');
   rect(156, 30, 8, 5, ','); rect(181, 7, 7, 4, ',');
   roadTo(172, 20, 172, 36);
   rect(119, 79, 34, 26, 's'); // Coral Bay Town
-  rect(120, 88, 32, 3, '='); rect(135, 80, 3, 24, '='); rect(130, 86, 13, 9, '=');
+  rect(119, 88, 34, 3, '='); rect(135, 79, 3, 26, '='); rect(130, 86, 13, 9, '=');
   rect(120, 102, 8, 5, ','); rect(145, 79, 7, 4, ',');
   roadTo(136, 92, 136, 94);
   rect(83, 99, 34, 26, 'd'); // Dunehaven
-  rect(84, 108, 32, 3, '='); rect(99, 100, 3, 24, '='); rect(94, 106, 13, 9, '=');
+  rect(83, 108, 34, 3, '='); rect(99, 99, 3, 26, '='); rect(94, 106, 13, 9, '=');
   rect(84, 122, 8, 5, ','); rect(109, 99, 7, 4, ',');
   roadTo(100, 112, 100, 94);
   rect(149, 49, 34, 26, 'c'); // Crystalford
-  rect(150, 58, 32, 3, '='); rect(165, 50, 3, 24, '='); rect(160, 56, 13, 9, '=');
+  rect(149, 58, 34, 3, '='); rect(165, 49, 3, 26, '='); rect(160, 56, 13, 9, '=');
   rect(150, 72, 8, 5, ','); rect(175, 49, 7, 4, ',');
   roadTo(166, 62, 152, 56);
   rect(123, 11, 34, 26, 'r'); // Stormreach Town
-  rect(124, 20, 32, 3, '='); rect(139, 12, 3, 24, '='); rect(134, 18, 13, 9, '=');
+  rect(123, 20, 34, 3, '='); rect(139, 11, 3, 26, '='); rect(134, 18, 13, 9, '=');
   rect(124, 34, 8, 5, ','); rect(149, 11, 7, 4, ',');
   roadTo(140, 24, 136, 30);
   roadTo(66, 100, 100, 112); roadTo(100, 112, 136, 92); roadTo(136, 92, 166, 62);
@@ -1039,6 +1040,66 @@ function buildMap(): string[][] {
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (g[y][x] === '=' && TOWN_ZONES.has(zoneAt(x, y))) g[y][x] = 'P';
   }
+
+  /* path connectivity: join every isolated path piece to the main network,
+     and give every building door a spur to the nearest path */
+  const isPathTile = (t: string) => t === '=' || t === 'P' || t === 'B';
+  const inBuilding = (x: number, y: number) => BUILDINGS.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+  const paintPath = (x: number, y: number) => {
+    if (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2 || inBuilding(x, y)) return;
+    g[y][x] = g[y][x] === 'W' ? 'B' : TOWN_ZONES.has(zoneAt(x, y)) ? 'P' : '=';
+  };
+  const carveL = (x1: number, y1: number, x2: number, y2: number, wide: boolean) => {
+    const offs = wide ? [-1, 0, 1] : [0, 1];
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (const o of offs) paintPath(x, y1 + o);
+    for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (const o of offs) paintPath(x2 + o, y);
+  };
+  const routeBlocked = (x1: number, y1: number, x2: number, y2: number) => {
+    let n = 0;
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (inBuilding(x, y1) || g[y1][x] === 'W') n++;
+    for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (inBuilding(x2, y) || g[y][x2] === 'W') n++;
+    return n;
+  };
+  const seenPath = new Set<string>(); const components: [number, number][][] = [];
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (!isPathTile(g[y][x]) || seenPath.has(x + ',' + y)) continue;
+    const comp: [number, number][] = []; const stack: [number, number][] = [[x, y]];
+    seenPath.add(x + ',' + y);
+    while (stack.length) {
+      const [cx, cy] = stack.pop()!; comp.push([cx, cy]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H || seenPath.has(nx + ',' + ny) || !isPathTile(g[ny][nx])) continue;
+        seenPath.add(nx + ',' + ny); stack.push([nx, ny]);
+      }
+    }
+    components.push(comp);
+  }
+  components.sort((a, b) => b.length - a.length);
+  const mainPath = components[0] ?? [];
+  for (const comp of components.slice(1)) {
+    let best: [number, number, number, number] | null = null; let bestScore = Infinity;
+    for (const [ax, ay] of comp) for (const [bx, by] of mainPath) {
+      const d = Math.abs(ax - bx) + Math.abs(ay - by);
+      if (d > 40 || d >= bestScore) continue;
+      const score = d + routeBlocked(ax, ay, bx, by) * 4;
+      if (score < bestScore) { bestScore = score; best = [ax, ay, bx, by]; }
+    }
+    if (best) { carveL(best[0], best[1], best[2], best[3], true); mainPath.push(...comp); }
+  }
+  for (const b of BUILDINGS) {
+    const dx = b.x + Math.floor(b.w / 2), dy = b.y + b.h;
+    if (isPathTile(g[dy]?.[dx])) continue;
+    let best: [number, number] | null = null; let bestScore = Infinity;
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      if (!isPathTile(g[y][x])) continue;
+      const d = Math.abs(x - dx) + Math.abs(y - dy);
+      if (d > 24 || d >= bestScore) continue;
+      const score = d + routeBlocked(dx, dy, x, y) * 4;
+      if (score < bestScore) { bestScore = score; best = [x, y]; }
+    }
+    if (best) carveL(dx, dy, best[0], best[1], false);
+  }
   /* keep paths clear: no trees/rocks/mountains on or beside any path, plaza, bridge or building */
   for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
     if (!['T', 'R', 'M'].includes(g[y][x])) continue;
@@ -1057,7 +1118,7 @@ function buildMap(): string[][] {
     }
   }
   for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
-  Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); set(x, y, 'S'); });
+  Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); if (!isPathTile(g[y][x])) set(x, y, 'S'); });
   return g;
 }
 const MAP = buildMap();
@@ -3507,8 +3568,17 @@ export default function App() {
               ctx.stroke();
             }
           } else if (tile === ',' && !outside) {
+            const spawnPal = (x >= 145 && y < 45) ? ['#e8f4fc', '#bcd9ee', '#ffffff', '#9fc6e4', '#d6ecfa', '#ffffff']
+              : (x >= 140 && y >= 40 && y < 85) ? ['#d9c8f2', '#a98fd6', '#e6dcff', '#8fd8f2', '#c4aef0', '#bff0ff']
+              : (x >= 110 && x < 162 && y >= 70) ? ['#f2dfae', '#dfc184', '#3fae9c', '#e8d193', '#7cc4ae', '#fff3cf']
+              : (x >= 75 && x < 125 && y >= 88) ? ['#f0d79a', '#dcb96e', '#c9a13f', '#e8cd85', '#a97c2e', '#ffe9a8']
+              : (x >= 115 && y < 48) ? ['#9aa7b4', '#6e7d8c', '#c7d6e2', '#7e93a6', '#e2eef7', '#ffffff']
+              : (x < 56 && y < 52) ? ['#4c8a3f', '#2f6128', '#7cc463', '#3d7a34', '#a8e063', '#d8ffb0']
+              : (x >= 56 && y < 72) ? ['#7fc4a8', '#4c9478', '#b8ecd8', '#5da88c', '#e0fff2', '#ffffff']
+              : (x >= 112 && y >= 72) ? ['#c98a5a', '#9c5f38', '#ffb36b', '#d98a4a', '#8a4a28', '#ffd54d']
+              : ['#6db856', '#4c8a3f', '#2f6e2a', '#3d7a34', '#7cc463', '#ffffdc'];
             const gg = ctx.createLinearGradient(X, Y, X, Y + th);
-            gg.addColorStop(0, '#6db856'); gg.addColorStop(1, '#4c8a3f');
+            gg.addColorStop(0, spawnPal[0]); gg.addColorStop(1, spawnPal[1]);
             ctx.fillStyle = gg; ctx.fillRect(X, Y, TILE + 1, th + 1);
             ctx.lineCap = 'round';
             /* blades part around the player as they wade through */
@@ -3521,12 +3591,14 @@ export default function App() {
               const by = Y + th - 1 - pseudo(y, x, i + 3) * th * 0.35;
               const sway = Math.sin(t * 2.2 + x * 2 + y + i) * 3.5;
               const hgt = th * (0.55 + pseudo(x, y, i + 6) * 0.45);
-              ctx.strokeStyle = i % 3 === 0 ? '#2f6e2a' : i % 2 ? '#3d7a34' : '#7cc463';
+              ctx.strokeStyle = i % 3 === 0 ? spawnPal[2] : i % 2 ? spawnPal[3] : spawnPal[4];
               ctx.lineWidth = 3.4;
               ctx.beginPath(); ctx.moveTo(bx, by);
               ctx.quadraticCurveTo(bx - 3 + partX * 0.4, by - hgt * 0.55,
                 bx - 5 + sway + partX + pseudo(y, x, i) * 10, by - hgt);
               ctx.stroke();
+              ctx.fillStyle = spawnPal[5];
+              if (i % 3 === 0) { ctx.beginPath(); ctx.arc(bx + 2, by - hgt - 2, 2.1, 0, 7); ctx.fill(); }
               ctx.strokeStyle = 'rgba(255,255,220,.35)'; ctx.lineWidth = 1.2;
               ctx.beginPath(); ctx.moveTo(bx + 1, by - 2);
               ctx.quadraticCurveTo(bx - 2 + partX * 0.4, by - hgt * 0.55, bx - 4 + sway + partX + pseudo(y, x, i) * 10, by - hgt + 2);
@@ -4452,7 +4524,7 @@ export default function App() {
       };
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
-          const color = colors[MAP[y][x]];
+          const color = MAP[y][x] === ',' ? (x >= 145 && y < 45 ? '#cfe8f7' : x >= 140 && y >= 40 && y < 85 ? '#b79ce0' : x >= 110 && x < 162 && y >= 70 ? '#57b8a2' : x >= 75 && x < 125 && y >= 88 ? '#d9b45c' : x >= 115 && y < 48 ? '#8fa5b8' : x >= 112 && y >= 72 ? '#e08a3c' : '#3d7a34') : colors[MAP[y][x]];
           if (!color) continue;
           ctx.fillStyle = color;
           ctx.fillRect(x * 4, y * 4, 4.5, 4.5);
@@ -4944,7 +5016,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome5`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · biome6`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

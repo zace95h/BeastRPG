@@ -10,7 +10,7 @@ import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIE
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, dailyQuestsForDate, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount , api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn } from './game-ui';
 
@@ -346,128 +346,9 @@ export default function App() {
   }
 
   /* ---------- dex + evolution ---------- */
-  function markDex(kind: 'seen' | 'caught' | 'evolved', ids: string[], shiny = false) {
-    const clean = ids.map(resolveSpeciesId).filter((id) => SPECIES[id]);
-    if (!clean.length) return;
-    setDex((d) => {
-      const next: DexState = {
-        seen: [...d.seen], caught: [...d.caught], evolved: [...d.evolved],
-        shinySeen: [...(d.shinySeen || [])], shinyCaught: [...(d.shinyCaught || [])],
-      };
-      let changed = false;
-      for (const id of clean) {
-        if (!next.seen.includes(id)) { next.seen.push(id); changed = true; }
-        if (kind !== 'seen' && !next[kind].includes(id)) { next[kind].push(id); changed = true; }
-        if (shiny && !next.shinySeen.includes(id)) { next.shinySeen.push(id); changed = true; }
-        if (shiny && kind !== 'seen' && !next.shinyCaught.includes(id)) { next.shinyCaught.push(id); changed = true; }
-      }
-      return changed ? next : d;
-    });
-  }
-  function eligibleEvolutions(list: Monster[]): EvolutionJob[] {
-    const jobs: EvolutionJob[] = [];
-    for (const m of list) {
-      const fromId = resolveSpeciesId(m.speciesId);
-      const evo = EVOLUTIONS[fromId];
-      if (!evo || m.level < evo.level) continue;
-      if (evoCancelledRef.current.has(`${m.uid}:${m.level}:${evo.to}`)) continue;
-      jobs.push({ uid: m.uid, fromId, toId: evo.to, level: m.level });
-    }
-    return jobs;
-  }
-  function queueEvolutions(list: Monster[]) {
-    const jobs = eligibleEvolutions(list);
-    if (!jobs.length) return;
-    setEvoQueue((q) => {
-      const merged = [...q];
-      for (const job of jobs) {
-        if (!merged.some((j) => j.uid === job.uid && j.toId === job.toId)) merged.push(job);
-      }
-      return merged;
-    });
-  }
-  function applyEvolution(job: EvolutionJob) {
-    const key = `${job.uid}:${job.fromId}->${job.toId}:${job.level}`;
-    if (evoAppliedRef.current.has(key)) return;
-    evoAppliedRef.current.add(key);
-    setParty((p) => p.map((m) => {
-      if (m.uid !== job.uid || resolveSpeciesId(m.speciesId) !== job.fromId) return m;
-      const oldMax = maxHp(m);
-      const pct = oldMax > 0 ? m.hp / oldMax : 1;
-      const evolved = { ...m, speciesId: job.toId };
-      const newMax = maxHp(evolved);
-      /* Keep level/XP; heal proportionally so HP % is preserved. */
-      evolved.hp = m.hp <= 0 ? 0 : Math.max(1, Math.min(newMax, Math.round(newMax * pct)));
-      return evolved;
-    }));
-    /* Evolution preserves shiny (the monster spread above keeps the
-       flag), and the evolved form registers as shiny in the Dex too. */
-    const wasShiny = !!party.find((m) => m.uid === job.uid)?.shiny;
-    markDex('evolved', [job.toId], wasShiny);
-    markDex('caught', [job.toId], wasShiny);
-    bumpCounters({ evolutions: 1 });
-  }
-  const currentEvo = evoQueue[0] || null;
-  const currentEvoKey = currentEvo ? `${currentEvo.uid}:${currentEvo.fromId}->${currentEvo.toId}:${currentEvo.level}` : '';
-  function clearEvoTimers() {
-    evoTimersRef.current.forEach(clearTimeout);
-    evoTimersRef.current = [];
-  }
-  function cancelEvolution() {
-    if (!currentEvo || (evoPhase !== 'intro' && evoPhase !== 'flash')) return;
-    clearEvoTimers();
-    /* A stone-triggered evolution that is cancelled refunds the stone. */
-    if (currentEvo.fromStone) changeInventory('valeStone', 1);
-    evoCancelledRef.current.add(`${currentEvo.uid}:${currentEvo.level}:${currentEvo.toId}`);
-    setEvoShowNew(false);
-    setEvoFlashWhite(false);
-    setEvoPhase('cancelled');
-  }
-  function finishEvolutionStep() {
-    /* After a reveal, a starter already past Lv36 queues its final stage;
-       after a cancel, the cancelled key stops an immediate re-queue. */
-    const followUps = eligibleEvolutions(party);
-    setEvoQueue((q) => {
-      const rest = q.slice(1);
-      const merged = [...rest];
-      for (const job of followUps) {
-        if (!merged.some((j) => j.uid === job.uid && j.toId === job.toId)) merged.push(job);
-      }
-      return merged;
-    });
-    setEvoPhase('intro');
-    setEvoShowNew(false);
-  }
-  useEffect(() => {
-    if (!currentEvo) return;
-    const job = currentEvo;
-    clearEvoTimers();
-    setEvoPhase('intro');
-    setEvoShowNew(false);
-    setEvoFlashWhite(false);
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    timers.push(setTimeout(() => setEvoPhase('flash'), 1600));
-    const intervals = [420, 380, 340, 300, 260, 220, 185, 155, 130, 110, 90, 75, 65, 55];
-    let at = 1600;
-    let show = false;
-    for (const step of intervals) {
-      at += step;
-      show = !show;
-      const value = show;
-      timers.push(setTimeout(() => setEvoShowNew(value), at));
-    }
-    timers.push(setTimeout(() => {
-      setEvoFlashWhite(true);
-      setEvoShowNew(true);
-      applyEvolution(job);
-      setEvoPhase('reveal');
-    }, at + 220));
-    timers.push(setTimeout(() => setEvoFlashWhite(false), at + 700));
-    evoTimersRef.current = timers;
-    return () => { timers.forEach(clearTimeout); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentEvoKey]);
-
+  const { markDex, eligibleEvolutions, queueEvolutions, currentEvo, currentEvoKey, cancelEvolution, finishEvolutionStep } = useDexEvolution({
+    setDex, evoCancelledRef, setEvoQueue, evoAppliedRef, setParty, party, bumpCounters, evoQueue, evoTimersRef, evoPhase, changeInventory, setEvoShowNew, setEvoFlashWhite, setEvoPhase,
+  });
   /* Load every trainer profile: one game_saves record per profile. */
   async function loadProfiles() {
     setLoadingSave(true);
@@ -4019,7 +3900,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure5`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · structure6`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

@@ -619,51 +619,51 @@ function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, atkMult
 const MAP_W = 192; const MAP_H = 128;
 type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
 const BUILDINGS: Building[] = [
-  { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 24, y: 84, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 8, y: 102, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
   { x: 24, y: 102, w: 5, h: 5, label: 'HOUSE', roof: '#b5651d', wall: '#fff3e0', kind: 'house' },
   { x: 10, y: 26, w: 5, h: 5, label: 'COTTAGE', roof: '#2f7a3d', wall: '#f2f9e8', kind: 'house' },
   { x: 62, y: 26, w: 4, h: 4, label: 'LAKE HUT', roof: '#2e86c9', wall: '#eef6ff', kind: 'house' },
-  { x: 124, y: 44, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 124, y: 44, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 142, y: 44, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
   { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
   { x: 164, y: 84, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
   { x: 172, y: 16, w: 6, h: 6, label: 'GYM', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
   { x: 166, y: 102, w: 6, h: 6, label: 'GYM 2', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
-  { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
-  { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+  { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 52, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff8ee', kind: 'house' },
   { x: 75, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#f4fbf2', kind: 'house' },
   { x: 64, y: 106, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff2f6', kind: 'house' },
-  { x: 44, y: 40, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 44, y: 40, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
   { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
   { x: 56, y: 56, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff2f6', kind: 'house' },
-  { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
   { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
   { x: 28, y: 36, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff2f6', kind: 'house' },
-  { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
   { x: 181, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#f4fbf2', kind: 'house' },
   { x: 170, y: 26, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff2f6', kind: 'house' },
-  { x: 122, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 122, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
   { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
   { x: 134, y: 98, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff2f6', kind: 'house' },
-  { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
   { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
   { x: 98, y: 118, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff2f6', kind: 'house' },
-  { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+  { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
   { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
@@ -3421,7 +3421,7 @@ export default function App() {
         const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.9, map: wallTex }));
         walls.position.y = 1.25; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
         /* gable roof: triangular prism, ridge running east-west */
-        const rw = b.w * 0.56; const rd = b.h * 0.56; const rh = 1.45;
+        const rw = b.w * 0.53; const rd = b.h * 0.53; const rh = 1.08;
         const verts = new Float32Array([
           -rw,0,rd,  rw,0,rd,  rw,rh,0,   -rw,0,rd,  rw,rh,0,  -rw,rh,0,
           rw,0,-rd, -rw,0,-rd, -rw,rh,0,  rw,0,-rd, -rw,rh,0,  rw,rh,0,
@@ -3444,8 +3444,14 @@ export default function App() {
         door.position.set(0, 0.75, b.h * 0.46 + 0.03); g.add(door);
         const winMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffca55', emissiveIntensity: 0.7 });
         for (const wx of [-b.w * 0.28, b.w * 0.28]) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.08), winMat);
-          win.position.set(wx, 1.45, b.h * 0.46 + 0.03); g.add(win);
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.06), mat('#ffffff', 0.7));
+          frame.position.set(wx, 1.45, b.h * 0.46 + 0.02); g.add(frame);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.08), winMat);
+          win.position.set(wx, 1.45, b.h * 0.46 + 0.04); g.add(win);
+          const barV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.09), mat('#ffffff', 0.7));
+          barV.position.set(wx, 1.45, b.h * 0.46 + 0.045); g.add(barV);
+          const barH = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.09), mat('#ffffff', 0.7));
+          barH.position.set(wx, 1.45, b.h * 0.46 + 0.045); g.add(barH);
         }
         const awning = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.52, 0.08, 0.8),
           new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.85, map: roofTex }));
@@ -3580,7 +3586,9 @@ export default function App() {
       }
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 8),
         new THREE.MeshStandardMaterial({ color: '#ffb03a', emissive: '#ff7b1c', emissiveIntensity: 0.55 }));
-      tail.position.set(0, 0.62, -0.42); tail.rotation.x = -1.25; comp.add(tail);
+      tail.position.set(0, 0.72, -0.4); tail.rotation.x = -0.55; comp.add(tail);
+      const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mat('#ffe3c2', 0.8));
+      tailTip.position.set(0, 0.94, -0.52); comp.add(tailTip);
       const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), mat('#ffe3c2', 0.8));
       muzzle.position.set(0, 0.58, 0.52); muzzle.scale.set(1, 0.8, 1); comp.add(muzzle);
       for (const ex of [-0.11, 0.11]) {
@@ -3591,6 +3599,13 @@ export default function App() {
 
       const npcMeshes = NPCS.map((n: any, i: number) => {
         const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], '#3a3238');
+        const marker = new THREE.Group();
+        const markMat = new THREE.MeshStandardMaterial({ color: '#ffd54d', emissive: '#ff9d00', emissiveIntensity: 0.65 });
+        const markBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.24, 4, 8), markMat);
+        markBar.position.y = 0.18; marker.add(markBar);
+        const markDot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), markMat);
+        markDot.position.y = -0.14; marker.add(markDot);
+        marker.position.y = 2.15; m.add(marker); m.userData.marker = marker;
         m.position.set(n.x, 0, n.y); scene.add(m); return m;
       });
       const wanderMeshes = wanderersRef.current.map((w: any, i: number) => {
@@ -3624,7 +3639,7 @@ export default function App() {
           m.position.set(w.x, w.moving ? Math.abs(Math.sin(now / 140 + i)) * 0.04 : 0, w.y);
           m.rotation.y = Math.atan2(w.faceX, w.faceY);
         });
-        npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; });
+        npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
         const target = new THREE.Vector3(p.x, 9.5, p.y + 13.5);
         camPos.lerp(target, Math.min(1, dt * 4.5));
         camera.position.copy(camPos);
@@ -5511,7 +5526,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d6`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d7`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

@@ -3392,13 +3392,15 @@ export default function App() {
 
   useEffect(() => {
     if (!started) return;
-    const goFull = () => {
+    const goFull = (ev?: any) => {
       try {
-        if (window.innerWidth > window.innerHeight && !document.fullscreenElement) {
-          const el: any = document.documentElement;
-          const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
-          if (req && req.catch) req.catch(() => { try { void (document.body as any).requestFullscreen?.().catch(() => {}); } catch { /* ignore */ } });
-        }
+        if (ev && ev.pointerType === 'mouse') return;
+        const lockLandscape = () => { try { void (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}); } catch { /* ignore */ } };
+        if (document.fullscreenElement) { lockLandscape(); return; }
+        const el: any = document.documentElement;
+        const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+        if (req && req.then) req.then(lockLandscape).catch(() => { try { void (document.body as any).requestFullscreen?.().then?.(lockLandscape)?.catch?.(() => {}); } catch { /* ignore */ } });
+        else lockLandscape();
       } catch { /* ignore */ }
     };
     goFull();
@@ -6185,7 +6187,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes4`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · fixes5`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6851,6 +6853,10 @@ export default function App() {
         )}
 
         <style>{`
+          .rotate-overlay { display: none; }
+          @media (orientation: portrait) {
+            .rotate-overlay { display: flex; }
+          }
           @media (orientation: landscape) and (max-height: 540px) {
             .hud-card { transform: scale(.68) !important; transform-origin: top left !important; }
             .minimap-wrap { transform: scale(.62) !important; transform-origin: top right !important; }
@@ -6866,6 +6872,11 @@ export default function App() {
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
           }
         `}</style>
+        <div className="rotate-overlay absolute inset-0 z-[999] flex-col items-center justify-center gap-4 bg-[#0b1622]/95 px-8 text-center" role="alert">
+          <div className="text-6xl">📱</div>
+          <p className="font-display text-2xl font-black text-white">Rotate your phone</p>
+          <p className="max-w-xs text-sm font-bold text-white/70">BeastRPG is landscape only. Turn your phone sideways, or tap here and we will rotate it for you.</p>
+        </div>
         {/* ---------- HUD ---------- */}
         {!battle && (
           <>

@@ -1,4 +1,4 @@
-import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, Map as MapIcon, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
+import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
 import { Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { formatLastPlayed, legendaryCaughtCount, profileDisplayName } from './game-systems';
 import { Heart, Minus } from 'lucide-react';
@@ -317,7 +317,7 @@ export function BattleScene(ctx: Record<string, any>) {
             <style>{`
               @media (orientation: landscape) and (max-height: 540px) {
                 .hud-card { transform: scale(.7); transform-origin: top left; }
-                .minimap-wrap { transform: scale(.85); transform-origin: top right; }
+                .minimap-wrap { transform: scale(1); transform-origin: top right; }
                 .joy-left, .joy-right { width: 108px !important; height: 108px !important; bottom: 44px !important; }
                 .joy-left { left: 44px !important; } .joy-right { right: 44px !important; }
                 .hotbar-row { bottom: 6px !important; transform: translateX(-50%) scale(.82); transform-origin: bottom center; }
@@ -706,7 +706,7 @@ export function Hud(ctx: Record<string, any>) {
             </div>
 
             {/* minimap */}
-            <div className="minimap-wrap absolute right-2 top-2 z-20 flex flex-col items-center sm:right-3 sm:top-3">
+            <button type="button" onClick={() => setPanel('map')} aria-label="Open map" title="Map (M)" className="minimap-wrap absolute right-2 top-2 z-20 flex cursor-pointer flex-col items-center sm:right-3 sm:top-3">
               <div className="relative overflow-hidden rounded-full border-[3px] border-white/80 shadow-[0_6px_18px_rgba(8,30,45,.4)]">
                 <canvas ref={minimapRef} width={288} height={192} className="block h-[88px] w-[132px] sm:h-[104px] sm:w-[156px]" aria-label="Minimap of the whole open world" />
                 <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/45 px-1 text-[10px] font-black text-white">N</span>
@@ -717,7 +717,7 @@ export function Hud(ctx: Record<string, any>) {
                   <p className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{isNightMinute(mins) ? '🌙' : '☀️'} {clock} · {WEATHER_ICON[w]} {w}</p>
                 ); })()}
               </div>
-            </div>
+            </button>
 
             {/* quest tracker */}
             {questOpen && (
@@ -847,8 +847,8 @@ export function Hud(ctx: Record<string, any>) {
               </button>
             )}
                         {gatePopup && (
-              <div className="absolute inset-0 z-50 grid place-items-center bg-black/35 px-4" role="dialog" aria-modal="true" aria-label="Badge gate">
-                <div className="mmo-panel-solid anim-pop relative w-full max-w-sm px-5 py-4 text-center">
+              <div className="pointer-events-none absolute inset-x-0 bottom-[84px] z-50 flex justify-center px-4" role="dialog" aria-label="Badge gate">
+                <div className="mmo-panel-solid anim-pop pointer-events-auto relative w-full max-w-sm px-5 py-4 text-center">
                   <button type="button" onClick={closeGatePopup} aria-label="Close"
                     className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/25 text-lg font-black text-white">×</button>
                   <div className="text-3xl" aria-hidden="true">🔒</div>
@@ -860,7 +860,7 @@ export function Hud(ctx: Record<string, any>) {
             )}
             {/* location toast */}
             {toast && (
-              <div className="anim-toast pointer-events-none absolute inset-x-0 top-[25%] z-30 px-3 text-center" aria-live="polite">
+              <div className="anim-toast pointer-events-none absolute inset-x-0 bottom-[132px] z-30 px-3 text-center" aria-live="polite">
                 <p className="font-display text-[clamp(1.6rem,6vw,2.8rem)] font-extrabold leading-none text-white drop-shadow-[0_3px_0_rgba(20,70,110,.55)]">
                   {toast}
                 </p>
@@ -870,7 +870,7 @@ export function Hud(ctx: Record<string, any>) {
 
             {/* interact prompt */}
             {prompt && !dialogue && !nearbyTrainerId && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-44 z-30 flex justify-center px-3 sm:bottom-40">
+              <div className="pointer-events-none absolute inset-x-0 bottom-[76px] z-30 flex justify-center px-3 sm:bottom-[84px]">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
                   <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5b921] text-sm font-black text-[#402c00]">E</span>
@@ -879,7 +879,7 @@ export function Hud(ctx: Record<string, any>) {
               </div>
             )}
             {notice && !dialogue && (
-              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[11.5rem] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-52" aria-live="polite">
+              <p className="mmo-panel wrap-anywhere absolute inset-x-0 bottom-[124px] z-30 mx-auto w-max max-w-[92vw] px-4 py-1.5 text-center text-sm font-bold sm:bottom-[132px]" aria-live="polite">
                 {notice}
               </p>
             )}
@@ -889,7 +889,7 @@ export function Hud(ctx: Record<string, any>) {
               const npc = NPCS.find((n) => n.id === nearbyTrainerId);
               if (!npc || flags[`trainer_${npc.id}`]) return null;
               return (
-                <div className="anim-pop absolute inset-x-0 bottom-[11rem] z-30 mx-auto w-max max-w-[92vw] sm:bottom-48">
+                <div className="anim-pop absolute inset-x-0 bottom-[76px] z-30 mx-auto w-max max-w-[92vw] text-center sm:bottom-[84px]">
                   <button type="button" className="btn btn-primary !min-h-[48px] shadow-xl"
                     onClick={() => { nearbyTrainerRef.current = null; setNearbyTrainerId(null); startTrainer(npc); }}>
                     <Swords size={18} /> Battle {npc.name}
@@ -1046,9 +1046,6 @@ export function Hud(ctx: Record<string, any>) {
               <button type="button" className="hotbar-btn" aria-label="Open party" title="Party (P)" onClick={() => setPanel('party')}>
                 <span className="hotbar-key">P</span><PawPrint size={24} />
                 <span className="hotbar-count">{party.length}</span>
-              </button>
-              <button type="button" className="hotbar-btn" aria-label="Open map" title="Map (M)" onClick={() => setPanel('map')}>
-                <span className="hotbar-key">M</span><MapIcon size={24} />
               </button>
               <button type="button" className="hotbar-btn" aria-label="Open Monster Dex" title="Monster Dex (K)" onClick={() => setPanel('dex')}>
                 <span className="hotbar-key">K</span><BookOpen size={24} />

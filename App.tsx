@@ -551,7 +551,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature7`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature8`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -597,7 +597,7 @@ export default function App() {
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
-          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute left-1/2 top-[7.5rem] z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8] sm:top-3" aria-live="polite">
+          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[132px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
             {questNotice}
           </p>
         )}
@@ -609,7 +609,7 @@ export default function App() {
           }
           @media (orientation: landscape) and (max-height: 540px) {
             .hud-card { transform: scale(.68) !important; transform-origin: top left !important; }
-            .minimap-wrap { transform: scale(.85) !important; transform-origin: top right !important; }
+            .minimap-wrap { transform: scale(1) !important; transform-origin: top right !important; }
             .joy-left, .joy-right { width: 108px !important; height: 108px !important; bottom: 44px !important; top: auto !important; }
             .joy-left { left: 44px !important; } .joy-right { right: 44px !important; }
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }

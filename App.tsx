@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Backpack, BookOpen, CheckCircle2,
   Circle, CircleDot, Coins, FlaskConical, Heart, HelpCircle, Loader2, LogOut, Map as MapIcon,
-  MessageCircle, Minus, PawPrint, Play, Plus, RefreshCw, Save, ScrollText, Search, Send, Sparkles,
+  MessageCircle, Minus, PawPrint, Play, Plus, RefreshCw, Save, ScrollText, Search, Send, Settings, Sparkles,
   Store, Swords, Trash2, Trophy, UserPlus, X,
 } from 'lucide-react';
 import sheet1Url from './725bb0bd767d8cc8-monsters_sheet1_cutout.png';
@@ -1864,7 +1864,14 @@ export default function App() {
       setTimeout(() => setBattleFx(null), 750);
     }, delay);
   };
-  const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | null>(null);
+  const [panel, setPanel] = useState<'party' | 'bag' | 'shop' | 'map' | 'help' | 'dex' | 'settings' | null>(null);
+  const avatarRef = useRef({ girl: false, pet: 'cindervix' });
+  useEffect(() => {
+    avatarRef.current = {
+      girl: !!flags.avatarGirl,
+      pet: flags.petShellume ? 'shellume' : flags.petSproutodon ? 'sproutodon' : 'cindervix',
+    };
+  }, [flags]);
   const [dex, setDex] = useState<DexState>({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] });
   const [dexShinyIds, setDexShinyIds] = useState<string[]>([]);
   const [evoQueue, setEvoQueue] = useState<EvolutionJob[]>([]);
@@ -3754,10 +3761,10 @@ export default function App() {
       const SKINS = ['#f2c79b', '#e8b088', '#c98a5e', '#8a5a3b', '#f7d7b5'];
       const HAIRS = ['#3a2a1e', '#1e1a24', '#7a4a26', '#c9a24d', '#8a8f98', '#b34a2e'];
       const PANTS = ['#33415c', '#4a3a5c', '#2e4a3a', '#5c3a2e', '#3a3f4a'];
-      const makePerson = (body: string, cap: string, variant = 1) => {
+      const makePerson = (body: string, cap: string, variant = 1, girl = false) => {
         const g = new THREE.Group();
         const skin = variant === 0 ? '#f2c79b' : SKINS[variant % SKINS.length];
-        const hair = variant === 0 ? '#2e2118' : HAIRS[variant % HAIRS.length];
+        const hair = girl ? '#5c3a26' : variant === 0 ? '#2e2118' : HAIRS[variant % HAIRS.length];
         const pants = variant === 0 ? '#2b3a5c' : PANTS[variant % PANTS.length];
         const add = (geo: any, color: string, x: number, y: number, z: number, rough = 0.75) => {
           const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
@@ -3810,6 +3817,7 @@ export default function App() {
           add(new THREE.SphereGeometry(0.052, 10, 8), '#ffffff', ex, 1.42, 0.245, 0.35).scale.set(0.85, 1.15, 0.5);
           add(new THREE.SphereGeometry(0.03, 10, 8), '#26221f', ex, 1.42, 0.27, 0.3).scale.set(0.85, 1.2, 0.5);
           add(new THREE.SphereGeometry(0.011, 6, 6), '#ffffff', ex + 0.012, 1.45, 0.29, 0.2);
+          if (girl) { const lash = add(new THREE.BoxGeometry(0.07, 0.016, 0.015), '#26221f', ex * 1.18, 1.475, 0.265, 0.6); lash.rotation.z = ex < 0 ? -0.5 : 0.5; }
           const brow = add(new THREE.BoxGeometry(0.09, 0.022, 0.02), hair, ex, 1.52, 0.26, 0.8);
           brow.rotation.z = ex < 0 ? 0.12 : -0.12;
           add(new THREE.SphereGeometry(0.045, 8, 8), '#f2a08c', ex * 1.75, 1.32, 0.225, 0.8).scale.set(1, 0.65, 0.4);
@@ -3834,6 +3842,15 @@ export default function App() {
         if (variant % 6 === 5) for (const ex of [-0.105, 0.105]) {
           const ring = add(new THREE.TorusGeometry(0.075, 0.012, 6, 18), '#2e2a33', ex, 1.42, 0.27, 0.4);
         }
+        if (girl) {
+          /* long hair down the back, ponytail with bow, skirt over the legs */
+          add(new THREE.SphereGeometry(0.27, 16, 12), hair, 0, 1.16, -0.17, 0.9).scale.set(0.92, 1.35, 0.62);
+          const pony = add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 10), hair, 0, 1.28, -0.34, 0.9);
+          pony.rotation.x = 0.28;
+          for (const bx of [-0.09, 0.09]) add(new THREE.SphereGeometry(0.075, 10, 8), '#ffd54d', bx, 1.58, -0.26, 0.6).scale.set(1.25, 0.7, 0.6);
+          add(new THREE.CylinderGeometry(0.27, 0.44, 0.36, 16, 1, true), cap, 0, 0.56, 0, 0.8).scale.z = 0.85;
+          add(new THREE.TorusGeometry(0.28, 0.035, 8, 20), '#ffffff', 0, 0.72, 0, 0.7).rotation.x = Math.PI / 2;
+        }
         g.userData.arms = arms; g.userData.legs = legs;
         return g;
       };
@@ -3842,10 +3859,103 @@ export default function App() {
         if (g.userData.arms) { g.userData.arms[0].rotation.x = a; g.userData.arms[1].rotation.x = -a; }
         if (g.userData.legs) { g.userData.legs[0].rotation.x = -a * 0.9; g.userData.legs[1].rotation.x = a * 0.9; }
       };
-      const player = makePerson('#e4572e', '#1668b8', 0); player.scale.setScalar(1.16); scene.add(player);
+      let shownGirl = avatarRef.current.girl;
+      let player = makePerson('#e4572e', shownGirl ? '#c9577b' : '#1668b8', 0, shownGirl);
+      player.scale.setScalar(1.16); scene.add(player);
 
-      /* companion monster: detailed flame fox */
+      /* companion monster: one builder per starter */
+      const makeCompanion = (petId: string) => {
       const comp = new THREE.Group();
+      const pAdd = (geo: any, color: string, x: number, y: number, z: number, rough = 0.8) => {
+        const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; comp.add(m); return m;
+      };
+      const pLegs = (color: string, paw: string, spread = 0.17, fz = 0.2, bz = -0.24) => {
+        const legs: any[] = [];
+        for (const [lx, lz] of [[-spread, fz], [spread, fz], [-spread, bz], [spread, bz]]) {
+          const hip = new THREE.Group(); hip.position.set(lx, 0.3, lz); comp.add(hip);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.3, 10), mat(color, 0.8));
+          leg.position.y = -0.15; leg.castShadow = true; hip.add(leg);
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat(paw, 0.8));
+          foot.position.set(0, -0.3, 0.03); foot.scale.set(1, 0.65, 1.25); hip.add(foot);
+          legs.push(hip);
+        }
+        comp.userData.legs = legs;
+      };
+      const pEyes = (y: number, z: number, spread = 0.12, iris = '#2e4a1e') => {
+        for (const ex of [-spread, spread]) {
+          pAdd(new THREE.SphereGeometry(0.058, 12, 10), '#ffffff', ex, y, z, 0.3).scale.set(0.85, 1.15, 0.5);
+          pAdd(new THREE.SphereGeometry(0.036, 12, 10), iris, ex, y, z + 0.03, 0.25).scale.set(0.85, 1.2, 0.5);
+          pAdd(new THREE.SphereGeometry(0.02, 10, 8), '#26221f', ex, y, z + 0.05, 0.2).scale.set(0.85, 1.2, 0.5);
+          pAdd(new THREE.SphereGeometry(0.012, 6, 6), '#ffffff', ex + 0.014, y + 0.035, z + 0.065, 0.15);
+          pAdd(new THREE.SphereGeometry(0.04, 8, 8), '#f2a08c', ex * 1.8, y - 0.12, z - 0.045, 0.8).scale.set(1, 0.65, 0.4);
+        }
+      };
+      if (petId === 'sproutodon') {
+        /* sprout dinosaur */
+        pAdd(new THREE.SphereGeometry(0.36, 20, 16), '#6db856', 0, 0.44, -0.04).scale.set(0.95, 0.92, 1.2);
+        pAdd(new THREE.SphereGeometry(0.27, 16, 12), '#eef7cf', 0, 0.36, 0.14).scale.set(0.8, 0.85, 1);
+        pLegs('#5da84a', '#eef7cf');
+        pAdd(new THREE.SphereGeometry(0.27, 20, 16), '#7cc464', 0, 0.78, 0.34).scale.set(0.95, 0.92, 0.95);
+        pAdd(new THREE.SphereGeometry(0.17, 14, 12), '#a8dc8f', 0, 0.68, 0.56).scale.set(1, 0.75, 0.9);
+        for (const nx of [-0.06, 0.06]) pAdd(new THREE.SphereGeometry(0.022, 8, 8), '#2f5a2e', nx, 0.74, 0.7, 0.5);
+        const sm = pAdd(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), '#2f5a2e', 0, 0.64, 0.7, 0.6);
+        sm.rotation.z = Math.PI;
+        pEyes(0.86, 0.55, 0.12, '#2e4a1e');
+        /* leaf crest: three leaves fanning from the head */
+        [[0, 1.14, 0.3, 0], [-0.14, 1.08, 0.26, 0.55], [0.14, 1.08, 0.26, -0.55]].forEach(([lx, ly, lz, rz]: any) => {
+          const leaf = pAdd(new THREE.SphereGeometry(0.14, 12, 10), '#2f7a3d', lx, ly, lz, 0.7);
+          leaf.scale.set(0.55, 1.35, 0.18); leaf.rotation.z = rz; leaf.rotation.x = -0.25;
+        });
+        pAdd(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 8), '#2f7a3d', 0, 1.0, 0.3, 0.8);
+        /* back plates and tapered tail with leaf tip */
+        [0.12, -0.08, -0.28].forEach((pz, i) => {
+          const plate = pAdd(new THREE.ConeGeometry(0.11 - i * 0.02, 0.24 - i * 0.03, 8), '#2f7a3d', 0, 0.82 - i * 0.05, pz, 0.75);
+          plate.scale.z = 0.45; plate.rotation.x = -0.3;
+        });
+        const tailG = new THREE.Group(); tailG.position.set(0, 0.42, -0.42); comp.add(tailG);
+        [[0.16, 0, 0], [0.12, 0.04, -0.2], [0.08, 0.1, -0.38]].forEach(([r, ty, tz]: any) => {
+          const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat('#5da84a', 0.8));
+          seg.position.set(0, ty, tz); seg.castShadow = true; tailG.add(seg);
+        });
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mat('#2f7a3d', 0.7));
+        tip.position.set(0, 0.22, -0.5); tip.scale.set(0.55, 1.3, 0.18); tip.rotation.x = -0.6; tailG.add(tip);
+        comp.userData.tail = tailG;
+        comp.scale.setScalar(1.25); return comp;
+      }
+      if (petId === 'shellume') {
+        /* bubble turtle */
+        pAdd(new THREE.SphereGeometry(0.34, 20, 16), '#5fb8d9', 0, 0.36, 0).scale.set(0.95, 0.8, 1.15);
+        pAdd(new THREE.SphereGeometry(0.27, 16, 12), '#e3f6fd', 0, 0.28, 0.14).scale.set(0.8, 0.7, 1);
+        pLegs('#4aa8cc', '#e3f6fd', 0.2, 0.24, -0.26);
+        /* domed shell with rim and spots */
+        const shell = pAdd(new THREE.SphereGeometry(0.38, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), '#2e86c9', 0, 0.42, -0.06, 0.55);
+        shell.scale.set(1, 0.95, 1.15);
+        const rim = pAdd(new THREE.TorusGeometry(0.38, 0.05, 10, 24), '#e3f6fd', 0, 0.43, -0.06, 0.6);
+        rim.rotation.x = Math.PI / 2; rim.scale.set(1, 1.15, 1);
+        [[0, 0.79, -0.06], [-0.18, 0.68, 0.1], [0.18, 0.68, 0.1], [-0.16, 0.66, -0.26], [0.16, 0.66, -0.26]].forEach(([sx, sy, sz]: any) => {
+          pAdd(new THREE.SphereGeometry(0.075, 12, 10), '#a8dcf7', sx, sy, sz, 0.4).scale.set(1, 0.45, 1);
+        });
+        pAdd(new THREE.SphereGeometry(0.24, 20, 16), '#7cc8e8', 0, 0.62, 0.42).scale.set(0.95, 0.92, 0.95);
+        pAdd(new THREE.SphereGeometry(0.13, 14, 12), '#e3f6fd', 0, 0.54, 0.6).scale.set(0.95, 0.75, 0.9);
+        pAdd(new THREE.SphereGeometry(0.035, 10, 8), '#1e5a7a', 0, 0.6, 0.71, 0.35).scale.set(1.15, 0.8, 0.7);
+        const tm = pAdd(new THREE.TorusGeometry(0.045, 0.011, 6, 12, Math.PI), '#1e5a7a', 0, 0.52, 0.7, 0.6);
+        tm.rotation.z = Math.PI;
+        pEyes(0.7, 0.62, 0.11, '#1e4a6a');
+        /* bubble crown */
+        const bubbleMat = new THREE.MeshStandardMaterial({ color: '#cfeeff', transparent: true, opacity: 0.55, roughness: 0.1 });
+        const bubbles: any[] = [];
+        [[0, 0.94, 0.42, 0.11], [-0.14, 0.86, 0.4, 0.075], [0.14, 0.86, 0.4, 0.075], [-0.07, 1.02, 0.36, 0.06], [0.08, 1.0, 0.48, 0.055]].forEach(([bx, by, bz, br]: any) => {
+          const bub = new THREE.Mesh(new THREE.SphereGeometry(br, 14, 12), bubbleMat);
+          bub.position.set(bx, by, bz); comp.add(bub); bubbles.push(bub);
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(br * 0.3, 8, 8), mat('#ffffff', 0.2));
+          shine.position.set(bx - br * 0.35, by + br * 0.4, bz + br * 0.75); comp.add(shine);
+        });
+        comp.userData.tailSegs = bubbles;
+        const tailT = pAdd(new THREE.ConeGeometry(0.09, 0.3, 10), '#4aa8cc', 0, 0.34, -0.48);
+        tailT.rotation.x = Math.PI / 2 + 0.3;
+        comp.scale.setScalar(1.25); return comp;
+      }
+      /* Cindervix, the flame fox */
       const cAdd = (geo: any, color: string, x: number, y: number, z: number, rough = 0.8) => {
         const m = new THREE.Mesh(geo, mat(color, rough)); m.position.set(x, y, z); m.castShadow = true; comp.add(m); return m;
       };
@@ -3897,7 +4007,10 @@ export default function App() {
         tailGroup.add(seg); tailSegs.push(seg);
       });
       comp.userData.tail = tailGroup; comp.userData.tailSegs = tailSegs;
-      comp.scale.setScalar(1.25); scene.add(comp);
+      comp.scale.setScalar(1.25); return comp;
+      };
+      let shownPet = avatarRef.current.pet;
+      let comp = makeCompanion(shownPet); scene.add(comp);
 
       const npcMeshes = NPCS.map((n: any, i: number) => {
         const m = makePerson(['#7a5fa8', '#2e8b7a', '#c9577b', '#1668b8'][i % 4], ['#3a3238', '#e8b13d', '#2e8b7a', '#c9577b'][i % 4], i + 1);
@@ -3931,6 +4044,17 @@ export default function App() {
         raf = requestAnimationFrame(frame3d);
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         const p = posRef.current; const f = faceRef.current;
+        if (avatarRef.current.girl !== shownGirl) {
+          shownGirl = avatarRef.current.girl;
+          scene.remove(player);
+          player = makePerson('#e4572e', shownGirl ? '#c9577b' : '#1668b8', 0, shownGirl);
+          player.scale.setScalar(1.16); scene.add(player);
+        }
+        if (avatarRef.current.pet !== shownPet) {
+          shownPet = avatarRef.current.pet;
+          scene.remove(comp);
+          comp = makeCompanion(shownPet); scene.add(comp);
+        }
         const bob = Math.abs(Math.sin(now / 130)) * 0.05;
         const pSpeed = Math.hypot(p.x - prevPX, p.y - prevPY) / Math.max(dt, 0.001);
         prevPX = p.x; prevPY = p.y;
@@ -5898,7 +6022,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · chars2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · settings1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6984,6 +7108,9 @@ export default function App() {
               <button type="button" className="menu-btn" aria-label="Toggle chat" title="Chat" onClick={() => setChatOpen((o) => !o)}>
                 <MessageCircle size={20} />
               </button>
+              <button type="button" className="menu-btn" aria-label="Settings" title="Settings" onClick={() => setPanel('settings')}>
+                <Settings size={20} />
+              </button>
               <button type="button" className="menu-btn" aria-label="Help" title="Help" onClick={() => setPanel('help')}>
                 <HelpCircle size={20} />
               </button>
@@ -7489,6 +7616,7 @@ export default function App() {
                     {panel === 'map' && 'The Open Valley'}
                     {panel === 'dex' && 'Monster Dex'}
                     {panel === 'help' && 'How to play'}
+                    {panel === 'settings' && '⚙️ Settings'}
                   </h2>
                   {(panel === 'shop' || panel === 'bag') && (
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffd54d]/70 bg-black/40 px-3 py-1.5 font-black text-[#ffd54d]" aria-label={`Coin balance ${money}`}>
@@ -7840,6 +7968,45 @@ export default function App() {
                   </>
                 )}
 
+                {panel === 'settings' && (
+                  <div className="mt-2 grid gap-5">
+                    <section>
+                      <h3 className="font-display text-base font-extrabold">Avatar</h3>
+                      <p className="mt-0.5 text-sm font-semibold text-white/65">Changes how your trainer looks in the world. Saved to your profile.</p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                        {([['boy', '👦 Boy'], ['girl', '👧 Girl']] as const).map(([id, label]) => {
+                          const active = id === 'girl' ? !!flags.avatarGirl : !flags.avatarGirl;
+                          return (
+                            <button key={id} type="button" aria-pressed={active}
+                              onClick={() => setFlags((f) => ({ ...f, avatarGirl: id === 'girl' }))}
+                              className={`rounded-2xl border-2 px-4 py-3 text-left font-black transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15 text-white' : 'border-white/20 bg-white/10 text-white/75 hover:bg-white/15'}`}>
+                              {label}{active && <span className="float-right text-[#ffd54d]">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                    <section>
+                      <h3 className="font-display text-base font-extrabold">Companion pet</h3>
+                      <p className="mt-0.5 text-sm font-semibold text-white/65">The starter that follows you around the world. This only changes your companion, your party stays exactly as it is.</p>
+                      <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                        {STARTERS.map((id) => {
+                          const sp = SPECIES[id];
+                          const active = avatarRef.current.pet === id;
+                          return (
+                            <button key={id} type="button" aria-pressed={active}
+                              onClick={() => setFlags((f) => ({ ...f, petSproutodon: id === 'sproutodon', petShellume: id === 'shellume' }))}
+                              className={`rounded-2xl border-2 px-2 py-3 text-center transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15' : 'border-white/20 bg-white/10 hover:bg-white/15'}`}>
+                              <MonsterSprite species={sp} className="mx-auto h-16 w-16" />
+                              <span className="mt-1 block text-sm font-black text-white">{sp.name}{active && <span className="text-[#ffd54d]"> ✓</span>}</span>
+                              <TypeChip type={sp.type} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  </div>
+                )}
                 {panel === 'help' && (
                   <ul className="mt-3 grid gap-2 text-[15px] font-semibold text-white/85">
                     <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>

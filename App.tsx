@@ -3573,6 +3573,32 @@ export default function App() {
         awning.position.set(0, 2.18, b.h * 0.46 + 0.34); awning.rotation.x = 0.42; awning.castShadow = true; g.add(awning);
         const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.1), mat(b.roof, 0.7));
         signBoard.position.set(0, 2.38, b.h * 0.46 + 0.3); g.add(signBoard);
+        /* floating name label so every building is identifiable at a glance */
+        {
+          const icon = b.kind === 'heal' ? '✚' : b.kind === 'shop' ? '🛒' : b.kind === 'lab' ? '🔬'
+            : b.kind.startsWith('gym') ? '🏆' : '🏠';
+          const text = `${icon} ${b.label}`;
+          const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112;
+          const c = cv.getContext('2d')!;
+          const pill = (x: number, y: number, w: number, h: number, r: number) => {
+            c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+            c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r);
+            c.arcTo(x, y, x + w, y, r); c.closePath();
+          };
+          pill(6, 6, 500, 100, 50);
+          c.fillStyle = b.kind === 'house' ? 'rgba(20,32,44,.72)' : 'rgba(13,26,38,.92)'; c.fill();
+          c.lineWidth = 7; c.strokeStyle = b.kind === 'heal' ? '#ff5a4d' : b.kind === 'shop' ? '#4db2e8'
+            : b.kind.startsWith('gym') ? '#ffd54d' : b.kind === 'lab' ? '#b388eb' : 'rgba(255,255,255,.45)';
+          c.stroke();
+          c.font = '800 52px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillStyle = '#ffffff'; c.fillText(text, 256, 60, 470);
+          const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+          const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+          const lw = b.kind === 'house' ? 2.5 : 3.4;
+          label.scale.set(lw, lw * 112 / 512, 1);
+          label.position.set(0, 4.35, 0); label.renderOrder = 20; label.userData.noFade = true;
+          g.add(label);
+        }
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
         g.traverse((o: any) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; } });
         scene.add(g); buildingGroups.push({ g, b });
@@ -3821,7 +3847,7 @@ export default function App() {
           const blocking = cz > p.y + 0.5 && cz < p.y + 11 && Math.abs(cx - p.x) < b.w / 2 + 2.2;
           const targetO = blocking ? 0.16 : 1;
           g.traverse((o: any) => {
-            if (o.material && typeof o.material.opacity === 'number') {
+            if (!o.userData.noFade && o.material && typeof o.material.opacity === 'number') {
               o.material.opacity += (targetO - o.material.opacity) * Math.min(1, dt * 7);
               o.castShadow = o.material.opacity > 0.5;
             }
@@ -5709,7 +5735,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · gym8`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · labels1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

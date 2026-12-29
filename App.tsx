@@ -3610,7 +3610,7 @@ export default function App() {
           const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
           const lw = b.kind === 'house' ? 2.5 : 3.4;
           label.scale.set(lw, lw * 112 / 512, 1);
-          label.position.set(0, 4.35, 0); label.renderOrder = 20; label.userData.noFade = true;
+          label.position.set(0, 4.35, 0); label.renderOrder = 20; label.userData.noFade = true; g.userData.label = label;
           g.add(label);
         }
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
@@ -4108,6 +4108,16 @@ export default function App() {
               o.castShadow = o.material.opacity > 0.5;
             }
           });
+          /* labels fade out when the camera is right on top of them (they'd fill the screen)
+             and when far away in the fog */
+          const label = g.userData.label;
+          if (label) {
+            const camD = Math.hypot(cx - camPos.x, 4.35 - camPos.y, cz - camPos.z);
+            const near = Math.max(0, Math.min(1, (camD - 5) / 4));
+            const far = Math.max(0, Math.min(1, (46 - camD) / 10));
+            label.material.opacity = near * far;
+            label.visible = label.material.opacity > 0.02;
+          }
         }
         waterIM.position.y = Math.sin(now / 650) * 0.035;
         for (const cg of clouds) { cg.position.x += dt * 0.55; if (cg.position.x > MAP_W + 8) cg.position.x = -8; }
@@ -6022,7 +6032,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · settings2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · labels2`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

@@ -1903,6 +1903,13 @@ export default function App() {
   const joyBaseRef = useRef<HTMLDivElement | null>(null);
   const joyActiveRef = useRef(false);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
+  /* right stick: camera orbit. yaw 0 = camera south of player (classic view) */
+  const viewRef = useRef({ x: 0, y: 0 });
+  const viewBaseRef = useRef<HTMLDivElement | null>(null);
+  const viewActiveRef = useRef(false);
+  const [viewKnob, setViewKnob] = useState({ x: 0, y: 0 });
+  const camYawRef = useRef(0);
+  const camHeightRef = useRef(9.5);
   const trainerCooldownRef = useRef(0);
   const clockMinRef = useRef(10 * 60 + 24);
   const clockAccRef = useRef(0);
@@ -3831,10 +3838,14 @@ export default function App() {
         });
         npcMeshes.forEach((m: any, i: number) => { m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.15 + Math.sin(now / 320 + i) * 0.09; });
         waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
-        const target = new THREE.Vector3(p.x, 9.5, p.y + 13.5);
-        camPos.lerp(target, Math.min(1, dt * 4.5));
+        camYawRef.current += viewRef.current.x * dt * 2.4;
+        camHeightRef.current = Math.max(5, Math.min(15, camHeightRef.current - viewRef.current.y * dt * 7));
+        const yaw = camYawRef.current; const camH = camHeightRef.current;
+        const camDist = 17.5 - camH * 0.42;
+        const target = new THREE.Vector3(p.x + Math.sin(yaw) * camDist, camH, p.y + Math.cos(yaw) * camDist);
+        camPos.lerp(target, Math.min(1, dt * 6));
         camera.position.copy(camPos);
-        camera.lookAt(p.x, 0.9, p.y - 2.8);
+        camera.lookAt(p.x - Math.sin(yaw) * 2.8, 0.9, p.y - Math.cos(yaw) * 2.8);
         const mins = clockMinRef.current; const hour = mins / 60;
         const dayF = Math.max(0, Math.min(1, Math.sin(((hour - 6) / 12) * Math.PI)));
         const duskF = Math.max(0, 1 - Math.abs(hour - 18.5) / 1.6) + Math.max(0, 1 - Math.abs(hour - 6.5) / 1.6);
@@ -3844,7 +3855,10 @@ export default function App() {
         sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
         for (const { g, b } of buildingGroups) {
           const cx = b.x + b.w / 2; const cz = b.y + b.h / 2;
-          const blocking = cz > p.y + 0.5 && cz < p.y + 11 && Math.abs(cx - p.x) < b.w / 2 + 2.2;
+          const bx = cx - p.x; const bz = cz - p.y;
+          const along = bx * Math.sin(yaw) + bz * Math.cos(yaw);
+          const across = bx * Math.cos(yaw) - bz * Math.sin(yaw);
+          const blocking = along > 0.5 && along < 11 && Math.abs(across) < b.w / 2 + 2.2;
           const targetO = blocking ? 0.16 : 1;
           g.traverse((o: any) => {
             if (!o.userData.noFade && o.material && typeof o.material.opacity === 'number') {
@@ -3959,6 +3973,10 @@ export default function App() {
         if (k.has('w') || k.has('arrowup')) my -= 1;
         if (k.has('s') || k.has('arrowdown')) my += 1;
         mx += joyRef.current.x; my += joyRef.current.y;
+        /* rotate input into camera space so up always walks away from camera */
+        const cy = Math.cos(camYawRef.current); const sy = Math.sin(camYawRef.current);
+        const ix = mx; const iy = my;
+        mx = ix * cy + iy * sy; my = -ix * sy + iy * cy;
       }
       const rawMag = Math.hypot(mx, my);
       const moving = rawMag > 0.08;
@@ -5613,12 +5631,39 @@ export default function App() {
     setKnob({ x: 0, y: 0 });
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
   }
+  function viewUpdate(e: React.PointerEvent) {
+    const base = viewBaseRef.current;
+    if (!base) return;
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
+    viewRef.current = { x: dx / JOY_MAX, y: dy / JOY_MAX };
+    setViewKnob({ x: dx, y: dy });
+  }
+  function viewStart(e: React.PointerEvent) {
+    e.preventDefault();
+    viewActiveRef.current = true;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    viewUpdate(e);
+  }
+  function viewEnd(e: React.PointerEvent) {
+    if (!viewActiveRef.current) return;
+    viewActiveRef.current = false;
+    viewRef.current = { x: 0, y: 0 };
+    setViewKnob({ x: 0, y: 0 });
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+  }
   /* release the stick whenever movement gets disabled */
   useEffect(() => {
     if (battle || dialogue || panel || currentEvo || shrinePopup || storeOpen) {
       joyRef.current = { x: 0, y: 0 };
       joyActiveRef.current = false;
       setKnob({ x: 0, y: 0 });
+      viewRef.current = { x: 0, y: 0 };
+      viewActiveRef.current = false;
+      setViewKnob({ x: 0, y: 0 });
     }
   }, [battle, dialogue, panel, currentEvo, shrinePopup, storeOpen]);
 
@@ -5735,7 +5780,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · labels1`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · cam1`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -6750,6 +6795,25 @@ export default function App() {
               >
                 <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-white/60 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)]"
                   style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
+              </div>
+            )}
+
+            {/* view joystick (bottom-right): drag to orbit camera, double-tap to reset */}
+            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+              <div
+                ref={viewBaseRef}
+                role="application"
+                aria-label="View joystick. Drag to look around. Double tap to reset view."
+                className="absolute bottom-[124px] right-4 z-20 h-[124px] w-[124px] rounded-full border-2 border-[#ffd54d]/60 bg-white/10 shadow-[0_6px_20px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-[3px] [touch-action:none] select-none"
+                onPointerDown={viewStart}
+                onPointerMove={(e) => { if (viewActiveRef.current) viewUpdate(e); }}
+                onPointerUp={viewEnd}
+                onPointerCancel={viewEnd}
+                onDoubleClick={() => { camYawRef.current = 0; camHeightRef.current = 9.5; }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <div className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full border-2 border-[#ffd54d]/70 bg-white/25 shadow-[0_3px_10px_rgba(8,30,45,.35),inset_0_1px_0_rgba(255,255,255,.5)] grid place-items-center text-lg"
+                  style={{ transform: `translate(calc(-50% + ${viewKnob.x}px), calc(-50% + ${viewKnob.y}px))` }}>👁️</div>
               </div>
             )}
 

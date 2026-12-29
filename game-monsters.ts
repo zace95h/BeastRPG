@@ -529,12 +529,12 @@ export type Monster = { uid: string; speciesId: string; level: number; xp: numbe
 /* Shiny monsters: a rare alternate-color variant. Rolled independently
    (after the species/stage/legendary roll) for every wild encounter,
    shrine challenge, and visible grass roamer. Same stats and catch rate. */
-export const SHINY_RATE = 1 / 500;
+export const SHINY_RATE = 1 / 2500;
 /* Gem-store Shiny Charm: while active (timestamp set from the
-   profile's saved boost state) shiny odds improve to 1/100. */
+   profile's saved boost state) shiny odds improve to 1/250. */
 let shinyCharmUntilMs = 0;
 export function setShinyCharmUntilMs(v: number) { shinyCharmUntilMs = v; }
-export const rollShiny = () => Math.random() < (Date.now() < shinyCharmUntilMs ? 1 / 100 : SHINY_RATE);
+export const rollShiny = () => Math.random() < (Date.now() < shinyCharmUntilMs ? 1 / 250 : SHINY_RATE);
 /* One deterministic hue shift per species, shared by DOM sprites (CSS
    filter) and canvas drawing (ctx.filter) so a shiny looks the same
    everywhere — clearly different, still recognizable. */

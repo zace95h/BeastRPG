@@ -48,7 +48,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
   function startShrineBattle(shrine: Shrine) {
     setShrinePopup(null);
     announceLegend('encounter', shrine.speciesId);
-    /* Shrine legendaries roll shiny at the same 1/500 rate when
+    /* Shrine legendaries roll shiny at the same 1/2500 rate when
        challenged; a shiny catch is still the one catch per save. */
     const shiny = rollShiny();
     if (shiny) announceShiny('encounter', shrine.speciesId);

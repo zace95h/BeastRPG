@@ -708,7 +708,7 @@ export function Hud(ctx: Record<string, any>) {
                       <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
                     )}
                     {gemBoosts.shinyCharmUntil > storeNow && (
-                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/100 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
+                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/250 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
                     )}
                   </p>
                 )}
@@ -1653,7 +1653,7 @@ export function Panels(ctx: Record<string, any>) {
   const tradeValue = (speciesId: string, level: number, shiny?: boolean) => {
     const s = SPECIES[speciesId]; if (!s) return 0;
     const stage = s.legendary ? 3.2 : stageLabel(s).includes('Final') ? 1.9 : stageLabel(s).includes('Stage 2') ? 1.35 : 1;
-    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 2.6 : 1));
+    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 3.5 : 1));
   };
   const makeOffers = (seed: number) => {
     let r = seed * 9301 + 49297;
@@ -1666,7 +1666,7 @@ export function Panels(ctx: Record<string, any>) {
       const cands = pool.filter((s: any) => stageLabel(s).includes(wantStage));
       const sp: any = cands[Math.floor(rnd() * cands.length)] || pool[Math.floor(rnd() * pool.length)];
       const level = Math.max(3, Math.min(95, avg + Math.floor(rnd() * 17) - 6));
-      const shiny = rnd() < 0.01;
+      const shiny = rnd() < 0.0025;
       const types = ['Ember', 'Splash', 'Leaf', 'Spark', 'Frost', 'Stone', 'Gale', 'Shade'];
       return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
         speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
@@ -2227,12 +2227,13 @@ export function Panels(ctx: Record<string, any>) {
                   const wantBonus = offer && mySpecies && (mySpecies.type === offer.wantType || mySpecies.type2 === offer.wantType) ? 1.25 : 1;
                   const myVal = mine ? Math.round(tradeValue(mine.speciesId, mine.level, mine.shiny) * wantBonus) : 0;
                   const ratio = offerVal ? myVal / offerVal : 0;
-                  const verdict = !mine ? '' : ratio >= 1.15 ? 'Generous offer — they will love this' : ratio >= 0.88 ? 'Fair trade' : ratio >= 0.7 ? 'A bit light — they may refuse' : 'Lowball — expect a no';
+                  const acceptChance = ratio >= 0.88 ? 1 : ratio >= 0.7 ? 0.05 + ((ratio - 0.7) / 0.18) * 0.35 : 0;
+                  const verdict = !mine ? '' : ratio >= 1.15 ? 'Generous offer — they will love this' : ratio >= 0.88 ? 'Fair trade — guaranteed' : ratio >= 0.7 ? `A bit light — ${Math.round(acceptChance * 100)}% chance they accept` : 'Lowball — expect a no';
                   const propose = () => {
                     if (!offer || !mine) return;
                     if ((mine.shiny || mySpecies?.legendary) && !tradeConfirm) { setTradeConfirm(true); setTradeMsg(`⚠️ You are offering a ${mine.shiny ? 'SHINY ' : ''}${mySpecies?.legendary ? 'LEGENDARY ' : ''}${mySpecies?.name}. Tap Propose again to confirm.`); return; }
                     setTradeConfirm(false);
-                    if (ratio >= 0.88) {
+                    if (Math.random() < acceptChance) {
                       const received = { uid: `trade-${Date.now()}`, speciesId: offer.speciesId, level: offer.level, xp: 0, hp: 0, shiny: offer.shiny || undefined };
                       received.hp = maxHp(received as any);
                       setParty((p: any[]) => p.map((m) => m.uid === mine.uid ? received : m));

@@ -180,7 +180,7 @@ export const PREMIUM_PETS = [
 export type GemBoostDef = { id: string; name: string; price: number; emoji: string; desc: string };
 export const GEM_BOOSTS: GemBoostDef[] = [
   { id: 'xp2x', name: '2× XP — 1 Hour', price: 120, emoji: '⭐', desc: 'Double battle XP for 1 hour (stacks with XP Incense). Buying again extends the timer.' },
-  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
+  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/2500 to 1/250 for 1 hour. Buying again extends the timer.' },
   { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
   { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
 ];
@@ -380,7 +380,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
     },
     {
-      label: 'Find a shiny monster (1/500)',
+      label: 'Find a shiny monster (1/2500)',
       progress: dex.shinyCaught.length
         ? `${dex.shinyCaught.length} shiny species caught ✨`
         : dex.shinySeen.length
@@ -586,7 +586,7 @@ export function useGemStore(ctx: Record<string, any>) {
       setStoreMsg('✓ 2× XP active for 1 hour! ');
     } else if (id === 'shinyCharm') {
       setGemBoosts((b) => ({ ...b, shinyCharmUntil: Math.max(Date.now(), b.shinyCharmUntil) + 3600 * 1000 }));
-      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! ');
+      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/250! ');
     } else if (id === 'extraSlot') {
       setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
       setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! `);

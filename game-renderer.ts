@@ -1017,8 +1017,8 @@ export function useCanvasWorld(ctx: Record<string, any>) {
           }
           return true;
         };
-        if (!collides(nx, pos.y) && !gateBlocked(nx, pos.y)) pos.x = nx;
-        if (!collides(pos.x, ny) && !gateBlocked(pos.x, ny)) pos.y = ny;
+        if (!gateBlocked(nx, pos.y) && !collides(nx, pos.y)) pos.x = nx;
+        if (!gateBlocked(pos.x, ny) && !collides(pos.x, ny)) pos.y = ny;
         pos.x = Math.max(1.3, Math.min(MAP_W - 1.3, pos.x));
         pos.y = Math.max(1.3, Math.min(MAP_H - 1.3, pos.y));
 

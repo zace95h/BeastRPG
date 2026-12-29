@@ -216,12 +216,17 @@ export default function App() {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(''), 2600);
   }
-  const gatePopupRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+  const gatePopupRef = useRef<{ text: string; at: number; open: boolean }>({ text: '', at: 0, open: false });
   function showGatePopup(text: string) {
     const now = Date.now();
-    if (gatePopupRef.current.text === text && now - gatePopupRef.current.at < 10000) return;
-    gatePopupRef.current = { text, at: now };
+    if (gatePopupRef.current.open) return;
+    if (gatePopupRef.current.text === text && now - gatePopupRef.current.at < 3000) return;
+    gatePopupRef.current = { text, at: now, open: true };
     setGatePopup(text);
+  }
+  function closeGatePopup() {
+    gatePopupRef.current = { ...gatePopupRef.current, at: Date.now(), open: false };
+    setGatePopup('');
   }
   function showNotice(text: string) {
     setNotice(text);
@@ -516,7 +521,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature3f`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature3g`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -595,7 +600,7 @@ export default function App() {
           <p className="max-w-xs text-sm font-bold text-white/70">BeastRPG is landscape only. Turn your phone sideways, or tap here and we will rotate it for you.</p>
         </div>
         {/* ---------- HUD ---------- */}
-        <Hud {...{ lead, knob, toast, gatePopup, setGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker }} />
+        <Hud {...{ lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewBaseRef, viewEnd, viewKnob, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker }} />
 
         {/* ---------- evolution ---------- */}
         <EvolutionOverlay {...{ cancelEvolution, currentEvo, evoFlashWhite, evoPhase, evoQueue, evoShowNew, finishEvolutionStep, party }} />

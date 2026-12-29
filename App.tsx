@@ -75,7 +75,7 @@ const TERRAIN_IMGS: (HTMLImageElement | null)[] = TERRAIN_URLS.map(() => null);
 /* tile char -> [sheet, col, row] */
 const TILE_TEXTURE: Record<string, [number, number, number]> = {
   '.': [0, 0, 0], 'f': [0, 1, 0], ',': [0, 0, 1], 'F': [0, 1, 1],
-  '=': [1, 0, 0], 'r': [1, 1, 0], 'R': [1, 1, 0], 'M': [1, 1, 0], 's': [1, 0, 1], 'd': [1, 0, 1], 'n': [1, 1, 1],
+  '=': [1, 0, 0], 'P': [2, 1, 1], 'r': [1, 1, 0], 'R': [1, 1, 0], 'M': [1, 1, 0], 's': [1, 0, 1], 'd': [1, 0, 1], 'n': [1, 1, 1],
   'W': [2, 0, 0], 'l': [2, 1, 0], 'c': [2, 0, 1], 'B': [2, 1, 1],
 };
 function preloadSprites(onReady?: () => void) {
@@ -1023,6 +1023,28 @@ function buildMap(): string[][] {
       for (let i = Math.floor(shrine.x) - 1; i <= Math.floor(shrine.x) + 1; i++) {
         if (['T', 'R', 'M', ',', '#'].includes(g[j]?.[i])) set(i, j, base);
       }
+    }
+  }
+  /* town ground vs wilderness path: streets inside towns become boardwalk 'P' */
+  const TOWN_ZONES = new Set(['Bramblevale Town', 'Pebblebrook Village', 'Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town']);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (g[y][x] === '=' && TOWN_ZONES.has(zoneAt(x, y))) g[y][x] = 'P';
+  }
+  /* keep paths clear: no trees/rocks/mountains on or beside any path, plaza, bridge or building */
+  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
+    if (!['T', 'R', 'M'].includes(g[y][x])) continue;
+    let nearPath = false;
+    for (let dy = -1; dy <= 1 && !nearPath; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const n = g[y + dy][x + dx];
+      if (n === '=' || n === 'P' || n === 'B' || n === 'H') { nearPath = true; break; }
+    }
+    if (nearPath || nearBuilding(x, y)) {
+      const z = zoneAt(x, y);
+      g[y][x] = z === 'Whisperwood Forest' || z === 'Verdant Hollow' ? 'f'
+        : z === 'Frostpeak Village' ? 'n'
+        : z === 'Dunehaven' || z === 'Coral Bay Town' || z === 'Mirrorport' ? 's'
+        : z === 'Crystalford' ? 'c'
+        : z === 'Cinder Hills' || z === 'Summit Gym Grounds' || z === 'Emberfall Basin' || z === 'Stormreach Town' ? 'r' : '.';
     }
   }
   for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
@@ -3442,6 +3464,13 @@ export default function App() {
               ctx.restore();
             }
           }
+          if ((tile === '=' || tile === 'P') && !outside) {
+            ctx.fillStyle = tile === 'P' ? 'rgba(90,58,28,.55)' : 'rgba(120,90,50,.5)';
+            if (tileAt(x, y - 1) !== tile) ctx.fillRect(X, Y, TILE + 1, 3);
+            if (tileAt(x, y + 1) !== tile) ctx.fillRect(X, Y + th - 3, TILE + 1, 3);
+            if (tileAt(x - 1, y) !== tile) ctx.fillRect(X, Y, 3, th + 1);
+            if (tileAt(x + 1, y) !== tile) ctx.fillRect(X + TILE - 3, Y, 3, th + 1);
+          }
           if (tile === '=' && !outside) {
             /* raised stone-slab path: top face, bevelled slab joints, dirt border */
             ctx.fillStyle = 'rgba(160,128,74,.18)'; ctx.fillRect(X, Y, TILE + 1, th + 1);
@@ -3505,7 +3534,7 @@ export default function App() {
           /* 3D tile bevel: sunlit top/left edge, shaded bottom/right edge.
              Stronger where a raised tile (road/grass/rock) meets lower ground. */
           if (!outside) {
-            const raised = tile === '=' || tile === ',';
+            const raised = tile === '=' || tile === 'P' || tile === ',';
             ctx.fillStyle = raised ? 'rgba(255,255,255,.38)' : 'rgba(255,255,255,.16)';
             ctx.fillRect(X, Y, TILE + 1, raised ? 3.5 : 2);
             ctx.fillRect(X, Y, raised ? 3.5 : 2, th + 1);
@@ -4404,7 +4433,7 @@ export default function App() {
     if (ctx) {
       ctx.fillStyle = '#69b455'; ctx.fillRect(0, 0, base.width, base.height);
       const colors: Record<string, string> = {
-        '=': '#ecd9ac', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
+        '=': '#c9a86a', 'P': '#a97c50', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
         r: '#c2a878', s: '#f0dcab', B: '#a97c50', R: '#8d949c', M: '#7c8794', '#': '#a97c50', F: '#f29bb4',
       };
       for (let y = 0; y < MAP_H; y++) {

@@ -478,6 +478,7 @@ export default function App() {
       if (k === 'b') { setPanel((cur) => (cur === 'bag' ? null : 'bag')); return; }
       if (k === 'm') { setPanel((cur) => (cur === 'map' ? null : 'map')); return; }
       if (k === 'k') { setPanel((cur) => (cur === 'dex' ? null : 'dex')); return; }
+    if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
       if (k === 'e' || k === ' ') interact();
     };
     const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
@@ -585,7 +586,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature26`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature29`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -615,22 +616,7 @@ export default function App() {
               }} />
         </div>
 
-{!battle && (() => { const mins = parseInt(clock.slice(0, 2), 10) * 60 + parseInt(clock.slice(3, 5), 10); const w = weatherAtMinute(mins);
-          if (w === 'Sunny') return null;
-          const bg = w === 'Rain' || w === 'Storm'
-            ? 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,220,255,.20) 18px 19px, transparent 20px 36px)'
-            : w === 'Snow'
-            ? 'radial-gradient(circle, rgba(255,255,255,.85) 1.5px, transparent 2.5px)'
-            : 'linear-gradient(180deg, rgba(230,238,245,.38), rgba(230,238,245,.18))';
-          return (<>
-            <style>{`@keyframes rainFall{from{background-position:0 0}to{background-position:-34px 140px}}@keyframes snowFall{from{background-position:0 0}to{background-position:26px 180px}}@keyframes fogDrift{0%,100%{opacity:.5}50%{opacity:.85}}`}</style>
-            <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true"
-              style={{ background: bg, backgroundSize: w === 'Snow' ? '90px 90px' : w === 'Fog' ? undefined : '140px 140px', opacity: w === 'Storm' ? 0.9 : 0.65,
-                animation: w === 'Rain' ? 'rainFall .5s linear infinite' : w === 'Storm' ? 'rainFall .32s linear infinite' : w === 'Snow' ? 'snowFall 3.2s linear infinite' : 'fogDrift 7s ease-in-out infinite' }} />
-          </>);
-        })()}
-
-        {/* ---------- battle scene ---------- */}
+{/* ---------- battle scene ---------- */}
         <BattleScene {...{ activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed }} />
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
@@ -677,7 +663,7 @@ export default function App() {
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}
-        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab }} />
+        <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters }} />
       </div>
   );
 

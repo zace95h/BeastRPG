@@ -1,7 +1,7 @@
 import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConical, HelpCircle, LogOut, MessageCircle, PawPrint, Plus, Save, ScrollText, Send, Settings, Store, Swords, Trophy } from 'lucide-react';
 import { Play, Search, Trash2, UserPlus } from 'lucide-react';
-import { formatLastPlayed, legendaryCaughtCount, profileDisplayName } from './game-systems';
-import { Heart, Minus } from 'lucide-react';
+import { formatLastPlayed, legendaryCaughtCount, profileDisplayName, sbEnsureSession, sbFetch } from './game-systems';
+import { ArrowLeftRight, Heart, Minus } from 'lucide-react';
 import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
 import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
@@ -1059,6 +1059,9 @@ export function Hud(ctx: Record<string, any>) {
                 <span className="hotbar-key">K</span><BookOpen size={24} />
                 <span className="hotbar-count">{dex.caught.length}</span>
               </button>
+              <button type="button" className="hotbar-btn" aria-label="Open Trade Centre" title="Trades (T)" onClick={() => setPanel('trade')}>
+                <span className="hotbar-key">T</span><ArrowLeftRight size={24} className="text-[#7ee2c0]" />
+              </button>
             </nav>
 
             {/* menu buttons */}
@@ -1605,17 +1608,141 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters } = ctx;
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
+  /* ---------- Trade Centre: trainers post offers, you propose a swap ---------- */
+  const TRADE_NAMES = ['LunaMoon', 'xXNovaXx', 'MossQueen', 'Rexford', 'PetalPip', 'VoltVince', 'CoralKai', 'EmberElsie', 'FrostFinn', 'GaleGwen'];
+  const tradeValue = (speciesId: string, level: number, shiny?: boolean) => {
+    const s = SPECIES[speciesId]; if (!s) return 0;
+    const stage = s.legendary ? 3.2 : stageLabel(s).includes('Final') ? 1.9 : stageLabel(s).includes('Stage 2') ? 1.35 : 1;
+    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 2.6 : 1));
+  };
+  const makeOffers = (seed: number) => {
+    let r = seed * 9301 + 49297;
+    const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+    const avg = Math.max(5, Math.round(party.reduce((a: number, m: any) => a + m.level, 0) / Math.max(1, party.length)));
+    const pool = Object.values(SPECIES).filter((s: any) => !s.legendary);
+    return Array.from({ length: 6 }, (_, i) => {
+      const roll = rnd();
+      const wantStage = roll < 0.45 ? 'Stage 1' : roll < 0.8 ? 'Stage 2' : 'Final';
+      const cands = pool.filter((s: any) => stageLabel(s).includes(wantStage));
+      const sp: any = cands[Math.floor(rnd() * cands.length)] || pool[Math.floor(rnd() * pool.length)];
+      const level = Math.max(3, Math.min(95, avg + Math.floor(rnd() * 17) - 6));
+      const shiny = rnd() < 0.06;
+      const types = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Rock', 'Flying', 'Psychic', 'Dark', 'Fairy'];
+      return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
+        speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
+        patience: 3, note: ['Looking for a fair swap!', 'Raised this one myself 💪', 'Need to finish my Dex!', 'Open to offers, no lowballs 😤', 'Trading my spare!', 'Make me an offer!'][Math.floor(rnd() * 6)] };
+    });
+  };
+  const [tradeSeed, setTradeSeed] = useState(() => Math.floor(Date.now() / 3600000));
+  const [tradeOffers, setTradeOffers] = useState<any[]>(() => makeOffers(Math.floor(Date.now() / 3600000)));
+  const [tradePick, setTradePick] = useState<string | null>(null);
+  const [tradeMine, setTradeMine] = useState<string | null>(null);
+  const [tradeMsg, setTradeMsg] = useState('');
+  const [tradeConfirm, setTradeConfirm] = useState(false);
+  /* ---------- Player trades via Supabase (trades table) ---------- */
+  const [tradeTab, setTradeTab] = useState<'trainers' | 'players'>('trainers');
+  const [playerListings, setPlayerListings] = useState<any[]>([]);
+  const [myListings, setMyListings] = useState<any[]>([]);
+  const [playerMsg, setPlayerMsg] = useState('');
+  const [playerBusy, setPlayerBusy] = useState(false);
+  const [listPick, setListPick] = useState<string | null>(null);
+  const [acceptPick, setAcceptPick] = useState<string | null>(null);
+  const [acceptMine, setAcceptMine] = useState<string | null>(null);
+  const cleanMon = (m: any) => ({ speciesId: resolveSpeciesId(String(m?.speciesId || '')), level: Math.max(1, Math.min(100, Math.round(Number(m?.level) || 1))), shiny: !!m?.shiny });
+  const loadPlayerTrades = async () => {
+    const session = await sbEnsureSession();
+    if (!session) { setPlayerMsg('Log in with your account to trade with real players. Guest mode cannot use player trades.'); return; }
+    setPlayerBusy(true);
+    try {
+      const rows = await sbFetch('/rest/v1/trades?select=*&order=created_at.desc&limit=60', {}, session.access_token);
+      setPlayerListings((rows || []).filter((r: any) => r.status === 'open' && r.from_user !== session.user.id));
+      setMyListings((rows || []).filter((r: any) => r.from_user === session.user.id && (r.status === 'open' || r.status === 'accepted')));
+      setPlayerMsg('');
+    } catch (e: any) { setPlayerMsg(`Could not load player trades: ${e.message}. Has the trades table been created in Supabase?`); }
+    setPlayerBusy(false);
+  };
+  useEffect(() => { if (panel === 'trade' && tradeTab === 'players') void loadPlayerTrades(); }, [panel, tradeTab]);
+  const createListing = async () => {
+    const mine = party.find((m: any) => m.uid === listPick);
+    if (!mine || party.length < 2) return;
+    const session = await sbEnsureSession(); if (!session) { setPlayerMsg('Log in first.'); return; }
+    setPlayerBusy(true);
+    try {
+      await sbFetch('/rest/v1/trades', { method: 'POST', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ from_user: session.user.id, from_name: trainerName || 'Trainer', offer: cleanMon(mine), status: 'open' }) }, session.access_token);
+      setParty((p: any[]) => p.filter((m) => m.uid !== mine.uid));
+      setListPick(null); setPlayerMsg(`✅ Listed your ${speciesOf(mine).name}. It is held safely in the listing until traded or cancelled.`);
+      await loadPlayerTrades();
+    } catch (e: any) { setPlayerMsg(`Listing failed, your beast stays with you: ${e.message}`); }
+    setPlayerBusy(false);
+  };
+  const cancelListing = async (row: any) => {
+    const session = await sbEnsureSession(); if (!session) return;
+    setPlayerBusy(true);
+    try {
+      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.open`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'cancelled' }) }, session.access_token);
+      if (!rows?.length) { setPlayerMsg('That listing was just accepted by someone. Refresh to claim your trade.'); }
+      else {
+        const back = { uid: `trade-${Date.now()}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; back.hp = maxHp(back as any);
+        setParty((p: any[]) => [...p, back]);
+        setPlayerMsg(`Listing cancelled, ${SPECIES[back.speciesId]?.name} returned to your party.`);
+      }
+      await loadPlayerTrades();
+    } catch (e: any) { setPlayerMsg(`Cancel failed: ${e.message}`); }
+    setPlayerBusy(false);
+  };
+  const acceptListing = async (row: any) => {
+    const mine = party.find((m: any) => m.uid === acceptMine);
+    if (!mine || party.length < 2) return;
+    const session = await sbEnsureSession(); if (!session) return;
+    setPlayerBusy(true);
+    try {
+      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.open`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'accepted', to_user: session.user.id, to_name: trainerName || 'Trainer', counter: cleanMon(mine) }) }, session.access_token);
+      if (!rows?.length) { setPlayerMsg('Too late, someone else took that trade. Refreshing offers.'); }
+      else {
+        const got = { uid: `trade-${Date.now()}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        setParty((p: any[]) => p.map((m) => m.uid === mine.uid ? got : m));
+        markDex?.('caught', [got.speciesId], !!got.shiny);
+        setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+        setPlayerMsg(`✅ Trade done with ${row.from_name}! Their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level} is yours. Your ${speciesOf(mine).name} is waiting for them to claim.`);
+        setAcceptPick(null); setAcceptMine(null);
+      }
+      await loadPlayerTrades();
+    } catch (e: any) { setPlayerMsg(`Trade failed, nothing changed: ${e.message}`); }
+    setPlayerBusy(false);
+  };
+  const claimListing = async (row: any) => {
+    if (party.length >= partyCap) { setPlayerMsg('Your party is full. Make space, then claim.'); return; }
+    const session = await sbEnsureSession(); if (!session) return;
+    setPlayerBusy(true);
+    try {
+      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.accepted`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'completed' }) }, session.access_token);
+      if (!rows?.length) { setPlayerMsg('Already claimed. Refreshing.'); }
+      else {
+        const got = { uid: `trade-${Date.now()}`, ...cleanMon(row.counter), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        setParty((p: any[]) => [...p, got]);
+        markDex?.('caught', [got.speciesId], !!got.shiny);
+        setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+        setPlayerMsg(`✅ Claimed! ${row.to_name || 'A trainer'} traded you their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level}.`);
+      }
+      await loadPlayerTrades();
+    } catch (e: any) { setPlayerMsg(`Claim failed: ${e.message}`); }
+    setPlayerBusy(false);
+  };
   return (
     <>
         {panel && (
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
               <section className="mmo-panel-solid anim-pop modal-card px-5 py-5" role="dialog"
-                style={panel === 'dex' || panel === 'party' || panel === 'map' || panel === 'bag' || panel === 'shop' ? { width: 'min(94vw, 720px)' } : undefined}
+                style={panel === 'dex' || panel === 'party' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-2xl font-extrabold">
@@ -1626,6 +1753,7 @@ export function Panels(ctx: Record<string, any>) {
                     {panel === 'dex' && 'Monster Dex'}
                     {panel === 'help' && 'How to play'}
                     {panel === 'settings' && '⚙️ Settings'}
+                    {panel === 'trade' && '🔁 Trade Centre'}
                   </h2>
                   {(panel === 'shop' || panel === 'bag') && (
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffd54d]/70 bg-black/40 px-3 py-1.5 font-black text-[#ffd54d]" aria-label={`Coin balance ${money}`}>
@@ -1987,7 +2115,7 @@ export function Panels(ctx: Record<string, any>) {
                         const evolvedInto = dex.evolved.includes(s.id);
                         const shinySeen = dex.shinySeen.includes(s.id);
                         const shinyCaught = dex.shinyCaught.includes(s.id);
-                        const showShiny = shinySeen && dexShinyIds.includes(s.id);
+                        const showShiny = seen && dexShinyIds.includes(s.id); /* shiny colour preview before finding one */
                         return (
                           <article key={s.id} className={`rounded-2xl border bg-white/10 px-3 py-3 text-center ${s.legendary || shinyCaught ? 'border-2 border-[#ffd54d]/80 shadow-[0_0_12px_rgba(255,213,77,.35)]' : 'border-white/20'}`}>
                             <div className="relative flex justify-center">
@@ -2000,12 +2128,12 @@ export function Panels(ctx: Record<string, any>) {
                               )}
                             </div>
                             <p className="wrap-anywhere mt-1 font-black leading-tight">{seen ? s.name : '???'}{caught && s.legendary ? ' ✓' : ''}{shinySeen ? ' ★' : ''}</p>
-                            {shinySeen && (
+                            {seen && (
                               <button type="button"
                                 className="mt-1.5 rounded-full border border-[#ffd54d]/80 bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#ffd54d] transition hover:brightness-150 active:scale-95"
                                 aria-pressed={showShiny}
                                 onClick={() => setDexShinyIds((ids) => ids.includes(s.id) ? ids.filter((id) => id !== s.id) : [...ids, s.id])}>
-                                {showShiny ? 'View normal' : '✨ View shiny'}
+                                {showShiny ? 'View normal' : shinySeen ? '✨ View shiny' : '✨ Preview shiny'}
                               </button>
                             )}
                             {seen ? (
@@ -2040,6 +2168,165 @@ export function Panels(ctx: Record<string, any>) {
                     ))}
                   </>
                 )}
+
+
+                {panel === 'trade' && (() => {
+                  const offer = tradeOffers.find((o) => o.id === tradePick);
+                  const mine = party.find((m: any) => m.uid === tradeMine);
+                  const offerVal = offer ? tradeValue(offer.speciesId, offer.level, offer.shiny) : 0;
+                  const mySpecies = mine ? speciesOf(mine) : null;
+                  const wantBonus = offer && mySpecies && (mySpecies.type === offer.wantType || mySpecies.type2 === offer.wantType) ? 1.25 : 1;
+                  const myVal = mine ? Math.round(tradeValue(mine.speciesId, mine.level, mine.shiny) * wantBonus) : 0;
+                  const ratio = offerVal ? myVal / offerVal : 0;
+                  const verdict = !mine ? '' : ratio >= 1.15 ? 'Generous offer — they will love this' : ratio >= 0.88 ? 'Fair trade' : ratio >= 0.7 ? 'A bit light — they may refuse' : 'Lowball — expect a no';
+                  const propose = () => {
+                    if (!offer || !mine) return;
+                    if ((mine.shiny || mySpecies?.legendary) && !tradeConfirm) { setTradeConfirm(true); setTradeMsg(`⚠️ You are offering a ${mine.shiny ? 'SHINY ' : ''}${mySpecies?.legendary ? 'LEGENDARY ' : ''}${mySpecies?.name}. Tap Propose again to confirm.`); return; }
+                    setTradeConfirm(false);
+                    if (ratio >= 0.88) {
+                      const received = { uid: `trade-${Date.now()}`, speciesId: offer.speciesId, level: offer.level, xp: 0, hp: 0, shiny: offer.shiny || undefined };
+                      received.hp = maxHp(received as any);
+                      setParty((p: any[]) => p.map((m) => m.uid === mine.uid ? received : m));
+                      markDex?.('caught', [offer.speciesId], !!offer.shiny);
+                      setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+                      setChat?.((c: any[]) => [...c.slice(-28),
+                        { channel: 'World', color: '#7ee2c0', from: offer.trainer, text: `traded my ${SPECIES[offer.speciesId].name} to ${trainerName || 'a trainer'} for their ${mySpecies?.name}. Pleasure doing business 🤝` }]);
+                      setTradeMsg(`✅ Trade complete! ${mySpecies?.name} went to ${offer.trainer}, and their ${offer.shiny ? '✨ SHINY ' : ''}${SPECIES[offer.speciesId].name} Lv${offer.level} joined your party.`);
+                      setTradeOffers((os) => os.filter((o) => o.id !== offer.id));
+                      setTradePick(null); setTradeMine(null);
+                    } else {
+                      const left = offer.patience - 1;
+                      if (left <= 0) { setTradeOffers((os) => os.filter((o) => o.id !== offer.id)); setTradePick(null); setTradeMsg(`❌ ${offer.trainer} walked away. That offer is gone.`); }
+                      else { setTradeOffers((os) => os.map((o) => o.id === offer.id ? { ...o, patience: left } : o));
+                        setTradeMsg(`❌ ${offer.trainer}: "That's not enough for my ${SPECIES[offer.speciesId].name}. ${wantBonus > 1 ? 'Love the type though!' : `I really want a ${offer.wantType} type.`}" (${left} ${left === 1 ? 'chance' : 'chances'} left)`); }
+                    }
+                  };
+                  return (
+                    <>
+                      <div className="mt-2 flex gap-2">
+                        <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${tradeTab === 'trainers' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('trainers')}>🤖 Trainers</button>
+                        <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${tradeTab === 'players' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('players')}>👥 Real players{myListings.some((r) => r.status === 'accepted') ? ' 🔔' : ''}</button>
+                      </div>
+                      {tradeTab === 'players' ? (
+                        <>
+                          <p className="mt-2 text-sm font-bold text-white/70">List a beast and it is held in the listing. Another player swaps one of theirs for it, then you claim theirs here. First to accept wins.</p>
+                          <div className="mt-2 flex items-center gap-2">
+                            <button type="button" className="btn btn-soft !min-h-[34px] text-xs" disabled={playerBusy} onClick={() => void loadPlayerTrades()}>↻ Refresh listings</button>
+                            {playerBusy && <span className="text-xs font-bold text-white/60">Working…</span>}
+                          </div>
+                          {playerMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{playerMsg}</p>}
+                          {myListings.length > 0 && (
+                            <div className="mt-3 grid gap-2">
+                              <p className="font-display font-extrabold text-[#ffd54d]">Your listings</p>
+                              {myListings.map((r) => { const s = SPECIES[cleanMon(r.offer).speciesId]; const c = r.counter ? SPECIES[cleanMon(r.counter).speciesId] : null; return (
+                                <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#ffd54d]/50 bg-black/35 px-3 py-2.5">
+                                  {s && <MonsterSprite species={s} shiny={!!r.offer.shiny} className="h-12 w-12" />}
+                                  <p className="min-w-0 flex-1 text-sm font-bold">{s?.name} Lv{r.offer.level}{r.offer.shiny ? ' ★' : ''} · {r.status === 'open' ? 'waiting for a player…' : `${r.to_name || 'A player'} accepted with ${c?.name} Lv${r.counter.level}${r.counter.shiny ? ' ★' : ''}`}</p>
+                                  {r.status === 'open'
+                                    ? <button type="button" className="btn btn-soft !min-h-[36px] text-xs" disabled={playerBusy} onClick={() => void cancelListing(r)}>Cancel &amp; take back</button>
+                                    : <button type="button" className="btn btn-gold !min-h-[36px] text-xs" disabled={playerBusy} onClick={() => void claimListing(r)}>🎁 Claim {c?.name}</button>}
+                                </div> ); })}
+                            </div>
+                          )}
+                          <div className="mt-3 rounded-2xl border border-white/20 bg-white/10 px-3 py-3">
+                            <p className="font-display font-extrabold">List one of yours</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {party.map((m: any) => { const s = speciesOf(m); return (
+                                <button key={m.uid} type="button" disabled={party.length < 2} onClick={() => setListPick(m.uid)}
+                                  className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-black transition active:scale-95 ${listPick === m.uid ? 'border-[#ffd54d] bg-[#ffd54d]/20 text-[#ffd54d]' : 'border-white/25 bg-white/10'}`}>
+                                  <MonsterSprite species={s} shiny={!!m.shiny} className="h-8 w-8" />{s.name} Lv{m.level}{m.shiny ? ' ★' : ''}
+                                </button> ); })}
+                            </div>
+                            <button type="button" className="btn btn-gold mt-3 w-full" disabled={!listPick || party.length < 2 || playerBusy} onClick={() => void createListing()}>📋 Post listing</button>
+                          </div>
+                          <p className="mt-4 font-display font-extrabold text-[#7ee2c0]">Player listings</p>
+                          <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+                            {playerListings.map((r) => { const s = SPECIES[cleanMon(r.offer).speciesId]; if (!s) return null; return (
+                              <button key={r.id} type="button" onClick={() => { setAcceptPick(r.id); setAcceptMine(null); }}
+                                className={`rounded-2xl border px-3 py-3 text-left transition active:scale-[.98] ${acceptPick === r.id ? 'border-2 border-[#7ee2c0] bg-[#7ee2c0]/15' : 'border-white/20 bg-white/10'}`}>
+                                <div className="flex items-center gap-3">
+                                  <div className="relative shrink-0"><MonsterSprite species={s} shiny={!!r.offer.shiny} className="h-16 w-16" />{r.offer.shiny && <ShinySparkles />}</div>
+                                  <div className="min-w-0">
+                                    <p className="font-black">{s.name} <span className="text-white/60">Lv {r.offer.level}</span>{r.offer.shiny && <> <ShinyBadge className="ml-1" /></>}</p>
+                                    <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
+                                    <p className="mt-0.5 text-xs font-bold text-white/60">{stageLabel(s)} · from <span className="text-[#7ee2c0]">{r.from_name}</span></p>
+                                  </div>
+                                </div>
+                              </button> ); })}
+                            {playerListings.length === 0 && <p className="text-sm font-bold text-white/60">No player listings yet. Post the first one!</p>}
+                          </div>
+                          {acceptPick && playerListings.some((r) => r.id === acceptPick) && (
+                            <div className="mt-4 rounded-2xl border-2 border-[#7ee2c0]/60 bg-black/35 px-4 py-3">
+                              <p className="font-display text-lg font-extrabold">Swap one of yours for it:</p>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {party.map((m: any) => { const s = speciesOf(m); return (
+                                  <button key={m.uid} type="button" disabled={party.length < 2} onClick={() => setAcceptMine(m.uid)}
+                                    className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-black transition active:scale-95 ${acceptMine === m.uid ? 'border-[#ffd54d] bg-[#ffd54d]/20 text-[#ffd54d]' : 'border-white/25 bg-white/10'}`}>
+                                    <MonsterSprite species={s} shiny={!!m.shiny} className="h-8 w-8" />{s.name} Lv{m.level}{m.shiny ? ' ★' : ''}
+                                  </button> ); })}
+                              </div>
+                              <button type="button" className="btn btn-gold mt-3 w-full" disabled={!acceptMine || party.length < 2 || playerBusy}
+                                onClick={() => { const row = playerListings.find((r) => r.id === acceptPick); if (row) void acceptListing(row); }}>🔁 Confirm swap</button>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                      <p className="mt-2 text-sm font-bold text-white/70">Trainers post beasts for trade. Pick an offer, choose one of yours, and propose the swap. Matching their wanted type counts for extra. New offers every hour.</p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#7ee2c0]">Trades completed: {counters?.trades || 0}</span>
+                        <button type="button" className="btn btn-soft !min-h-[34px] text-xs" onClick={() => { const s = tradeSeed + 1; setTradeSeed(s); setTradeOffers(makeOffers(s)); setTradePick(null); setTradeMsg('Fresh offers posted!'); }}>↻ Refresh offers</button>
+                      </div>
+                      {tradeMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{tradeMsg}</p>}
+                      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                        {tradeOffers.map((o) => { const s = SPECIES[o.speciesId]; return (
+                          <button key={o.id} type="button" onClick={() => { setTradePick(o.id); setTradeConfirm(false); }}
+                            className={`rounded-2xl border px-3 py-3 text-left transition active:scale-[.98] ${tradePick === o.id ? 'border-2 border-[#7ee2c0] bg-[#7ee2c0]/15' : 'border-white/20 bg-white/10'}`}>
+                            <div className="flex items-center gap-3">
+                              <div className="relative shrink-0">
+                                <MonsterSprite species={s} shiny={o.shiny} className="h-16 w-16" />
+                                {o.shiny && <ShinySparkles />}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-black">{s.name} <span className="text-white/60">Lv {o.level}</span>{o.shiny && <> <ShinyBadge className="ml-1" /></>}</p>
+                                <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
+                                <p className="mt-0.5 text-xs font-bold text-white/60">{stageLabel(s)} · from <span className="text-[#7ee2c0]">{o.trainer}</span></p>
+                                <p className="text-xs font-bold text-white/75">Wants: <span className="text-[#ffd54d]">{o.wantType} type</span> · “{o.note}”</p>
+                              </div>
+                            </div>
+                          </button> ); })}
+                        {tradeOffers.length === 0 && <p className="text-sm font-bold text-white/60">No offers left. Refresh for fresh ones.</p>}
+                      </div>
+                      {offer && (
+                        <div className="mt-4 rounded-2xl border-2 border-[#7ee2c0]/60 bg-black/35 px-4 py-3">
+                          <p className="font-display text-lg font-extrabold">Offer {offer.trainer} one of yours for their {SPECIES[offer.speciesId].name} Lv{offer.level}:</p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {party.map((m: any) => { const s = speciesOf(m); return (
+                              <button key={m.uid} type="button" disabled={party.length < 2} onClick={() => { setTradeMine(m.uid); setTradeConfirm(false); }}
+                                className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-black transition active:scale-95 ${tradeMine === m.uid ? 'border-[#ffd54d] bg-[#ffd54d]/20 text-[#ffd54d]' : 'border-white/25 bg-white/10'}`}>
+                                <MonsterSprite species={s} shiny={!!m.shiny} className="h-8 w-8" />
+                                {s.name} Lv{m.level}{m.shiny ? ' ★' : ''}{(s.type === offer.wantType || s.type2 === offer.wantType) ? ' 💛' : ''}
+                              </button> ); })}
+                          </div>
+                          {party.length < 2 && <p className="mt-2 text-xs font-bold text-[#ffb199]">You need at least 2 beasts to trade — you cannot trade away your only one.</p>}
+                          {mine && (
+                            <>
+                              <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/15">
+                                <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, ratio * 80)}%`, background: ratio >= 0.88 ? '#7ee2c0' : ratio >= 0.7 ? '#ffd54d' : '#ff8a70' }} />
+                              </div>
+                              <p className="mt-1 text-xs font-black text-white/75">{verdict}{wantBonus > 1 ? ` · 💛 ${offer.wantType} type match bonus` : ''}</p>
+                            </>
+                          )}
+                          <button type="button" className="btn btn-gold mt-3 w-full" disabled={!mine || party.length < 2} onClick={propose}>
+                            🔁 {tradeConfirm ? 'Tap again to confirm trade' : 'Propose trade'}
+                          </button>
+                        </div>
+                      )}
+                        </>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {panel === 'settings' && (
                   <div className="mt-2 grid gap-5">
@@ -2438,7 +2725,8 @@ export function TitleScreens(ctx: Record<string, any>) {
                   <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 60%, Stage 2 30%, Final form 9%, Legendary 1% where each stage is eligible.</li>
-                  <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
+                  <li>🔁 Trades: open the Trade Centre (T or the hotbar arrows). Trainers post beasts hourly; offer one of yours, match their wanted type for a bonus, and keep it fair or they walk away.</li>
+                      <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
                 </ul>
                 {status && <p className="mt-3 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
               </section>

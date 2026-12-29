@@ -285,7 +285,7 @@ export type DailyQuestState = { date: string; progress: Record<string, number>; 
 export type LifetimeCounters = {
   catches: number; wildWins: number; trainerWins: number; heals: number; evolutions: number;
   shiniesCaught: number; legendariesCaught: number; coinsEarned: number; zonesVisited: number; fish: number;
-  rematchWins: number; arenaWins: number; arenaBest: number;
+  rematchWins: number; arenaWins: number; arenaBest: number; trades?: number;
 };
 export const emptyCounters = (): LifetimeCounters => ({
   catches: 0, wildWins: 0, trainerWins: 0, heals: 0, evolutions: 0,
@@ -438,6 +438,8 @@ export function buildQuestDerived(args: {
     { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
     { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
     { id: 'fish25', name: 'Master Angler', desc: 'Hook 25 monsters while fishing', icon: '🐟', current: counters.fish || 0, target: 25, coins: 0, gems: 20 },
+    { id: 'trade1', name: 'First Trade', desc: 'Complete a trade with another trainer', icon: '🔁', current: counters.trades || 0, target: 1, coins: 500, gems: 0 },
+    { id: 'trade10', name: 'Trade Mogul', desc: 'Complete 10 trades', icon: '🤝', current: counters.trades || 0, target: 10, coins: 0, gems: 25 },
     { id: 'heals10', name: 'Regular Patient', desc: 'Heal at a center 10 times', icon: '💖', current: counters.heals, target: 10, coins: 400, gems: 0 },
   ].map((a) => ({ ...a, complete: a.current >= a.target, claimed: claimedAchievements.includes(a.id) }));
   const bonusReady = todaysDailyDefs.every((d) => effectiveDaily.claimed.includes(d.id))

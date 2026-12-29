@@ -3290,6 +3290,35 @@ export default function App() {
       sun.shadow.camera.far = 80; sun.shadow.bias = -0.0006;
       scene.add(sun); scene.add(sun.target);
       const mat = (c: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
+      const makeTex = (draw: (c: any, w: number, h: number) => void) => {
+        const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+        draw(cv.getContext('2d'), 128, 128);
+        const tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+      };
+      const roofTex = makeTex((c, w, h) => {
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 16) {
+          c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(0, y + 13, w, 3);
+          c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, y, w, 3);
+          for (let x = ((y / 16) % 2) * 16; x < w; x += 32) { c.fillStyle = 'rgba(0,0,0,.20)'; c.fillRect(x, y, 2, 16); }
+        }
+      });
+      roofTex.repeat.set(3, 2);
+      const wallTex = makeTex((c, w, h) => {
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(120,90,60,.35)'; c.lineWidth = 3;
+        for (let x = 0; x <= w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+        c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(0, h - 14, w, 14);
+      });
+      const groundTex = makeTex((c, w, h) => {
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 900; i++) {
+          c.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)';
+          c.fillRect(Math.random() * w, Math.random() * h, 2, 3);
+        }
+      });
       const pseudo3 = (x: number, y: number, n: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
 
       /* ground: one instanced box per tile, coloured by tile + biome */
@@ -3308,10 +3337,11 @@ export default function App() {
         return new THREE.Color(base).offsetHSL(0, 0, v);
       };
       const ground = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.22, 1.02),
-        new THREE.MeshStandardMaterial({ roughness: 1 }), MAP_W * MAP_H);
+        new THREE.MeshStandardMaterial({ roughness: 1, map: groundTex }), MAP_W * MAP_H);
       ground.receiveShadow = true;
       const dummy = new THREE.Object3D(); let gi = 0;
       const trees: [number, number][] = []; const rocks: [number, number, boolean][] = []; const grassTufts: [number, number][] = [];
+      const fences: [number, number][] = []; const signs: [number, number][] = []; const flowerTiles: [number, number][] = []; const waterTiles: [number, number][] = [];
       for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
         const tile = tileAt(x, y);
         dummy.position.set(x + 0.5, tile === 'W' ? -0.16 : -0.11, y + 0.5);
@@ -3320,6 +3350,10 @@ export default function App() {
         if (tile === 'T') trees.push([x, y]);
         else if (tile === 'R' || tile === 'M') rocks.push([x, y, tile === 'M']);
         else if (tile === ',') grassTufts.push([x, y]);
+        if (tile === '#') fences.push([x, y]);
+        else if (tile === 'S') signs.push([x, y]);
+        else if (tile === 'f' || tile === 'F') flowerTiles.push([x, y]);
+        else if (tile === 'W') waterTiles.push([x, y]);
       }
       scene.add(ground);
 
@@ -3364,7 +3398,7 @@ export default function App() {
       /* buildings: 3D walls, pyramid roofs, doors, glowing windows */
       for (const b of BUILDINGS) {
         const g = new THREE.Group();
-        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), mat(b.wall));
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.92, 2.5, b.h * 0.92), new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.9, map: wallTex }));
         walls.position.y = 1.25; walls.castShadow = true; walls.receiveShadow = true; g.add(walls);
         /* gable roof: triangular prism, ridge running east-west */
         const rw = b.w * 0.56; const rd = b.h * 0.56; const rh = 1.45;
@@ -3376,8 +3410,11 @@ export default function App() {
         ]);
         const roofGeo = new THREE.BufferGeometry();
         roofGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+        const uvs = new Float32Array(verts.length / 3 * 2);
+        for (let vi = 0; vi < verts.length / 3; vi++) { uvs[vi * 2] = verts[vi * 3] * 0.35; uvs[vi * 2 + 1] = (verts[vi * 3 + 1] + verts[vi * 3 + 2]) * 0.35; }
+        roofGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         roofGeo.computeVertexNormals();
-        const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.8, side: THREE.DoubleSide, flatShading: true }));
+        const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.8, side: THREE.DoubleSide, flatShading: true, map: roofTex }));
         roof.position.y = 2.5; roof.castShadow = true; g.add(roof);
         const ridge = new THREE.Mesh(new THREE.BoxGeometry(b.w * 1.14, 0.14, 0.22), mat(b.roof, 0.7));
         ridge.position.y = 2.5 + rh; g.add(ridge);
@@ -3390,8 +3427,95 @@ export default function App() {
           const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.08), winMat);
           win.position.set(wx, 1.6, b.h * 0.46 + 0.03); g.add(win);
         }
+        const awning = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.7, 0.08, 0.95),
+          new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.85, map: roofTex }));
+        awning.position.set(0, 2.05, b.h * 0.46 + 0.42); awning.rotation.x = 0.42; awning.castShadow = true; g.add(awning);
+        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.1), mat(b.roof, 0.7));
+        signBoard.position.set(0, 2.42, b.h * 0.46 + 0.08); g.add(signBoard);
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
         scene.add(g);
+      }
+
+
+      /* fences, signs, flowers, animated water surface */
+      const fencePostIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.72, 0.12), mat('#a97c50'), Math.max(1, fences.length * 3));
+      const fenceRailIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.1, 0.07), mat('#c99a5e'), Math.max(1, fences.length * 2));
+      fencePostIM.castShadow = true;
+      fences.forEach(([x, y], i) => {
+        [-0.38, 0, 0.38].forEach((ox, j) => {
+          dummy.position.set(x + 0.5 + ox, 0.36, y + 0.5); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix(); fencePostIM.setMatrixAt(i * 3 + j, dummy.matrix);
+        });
+        [0.28, 0.55].forEach((oy, j) => {
+          dummy.position.set(x + 0.5, oy, y + 0.5); dummy.updateMatrix(); fenceRailIM.setMatrixAt(i * 2 + j, dummy.matrix);
+        });
+      });
+      scene.add(fencePostIM); scene.add(fenceRailIM);
+      const signPostIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 6), mat('#8a6238'), Math.max(1, signs.length));
+      const signBoardIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.42, 0.08), mat('#c99a5e'), Math.max(1, signs.length));
+      signBoardIM.castShadow = true;
+      signs.forEach(([x, y], i) => {
+        dummy.position.set(x + 0.5, 0.55, y + 0.5); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); signPostIM.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x + 0.5, 1.15, y + 0.5); dummy.updateMatrix(); signBoardIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(signPostIM); scene.add(signBoardIM);
+      const flowerIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.MeshStandardMaterial({ roughness: 0.7 }), Math.max(1, flowerTiles.length * 5));
+      flowerTiles.forEach(([x, y], i) => {
+        for (let j = 0; j < 5; j++) {
+          dummy.position.set(x + 0.2 + pseudo3(x, y, j) * 0.6, 0.16, y + 0.2 + pseudo3(y, x, j) * 0.6);
+          dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 0.8, 1); dummy.updateMatrix();
+          flowerIM.setMatrixAt(i * 5 + j, dummy.matrix);
+          flowerIM.setColorAt(i * 5 + j, new THREE.Color(['#f29bb4', '#f2b33d', '#ffffff', '#e4572e', '#b388eb'][(i + j) % 5]));
+        }
+      });
+      scene.add(flowerIM);
+      const waterIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.02, 1.02),
+        new THREE.MeshStandardMaterial({ color: '#4db2e8', transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.1 }),
+        Math.max(1, waterTiles.length));
+      waterTiles.forEach(([x, y], i) => {
+        dummy.position.set(x + 0.5, 0.02, y + 0.5); dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix(); waterIM.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(waterIM);
+
+      /* flowerbed bushes + fountain */
+      for (const [fx, fy] of FLOWERBEDS) {
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1),
+          new THREE.MeshStandardMaterial({ color: '#3d9950', roughness: 0.95, flatShading: true }));
+        bush.scale.set(1.25, 0.75, 1); bush.position.set(fx + 0.5, 0.38, fy + 0.5); bush.castShadow = true; scene.add(bush);
+        for (let j = 0; j < 6; j++) {
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8),
+            mat(['#f29bb4', '#f2b33d', '#ffffff'][j % 3], 0.7));
+          fl.position.set(fx + 0.15 + pseudo3(fx, fy, j) * 0.7, 0.72, fy + 0.2 + pseudo3(fy, fx, j) * 0.6);
+          scene.add(fl);
+        }
+      }
+      {
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.65, 0.55, 18), mat('#9fb2bd', 0.7));
+        basin.position.set(FOUNTAIN.x, 0.28, FOUNTAIN.y); basin.castShadow = true; scene.add(basin);
+        const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 0.1, 18),
+          new THREE.MeshStandardMaterial({ color: '#4aa8d9', roughness: 0.15, transparent: true, opacity: 0.9 }));
+        fWater.position.set(FOUNTAIN.x, 0.56, FOUNTAIN.y); scene.add(fWater);
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.1, 10), mat('#b8c8d2', 0.7));
+        pillar.position.set(FOUNTAIN.x, 1.05, FOUNTAIN.y); pillar.castShadow = true; scene.add(pillar);
+        const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.3, 0.28, 14), mat('#9fb2bd', 0.7));
+        topBowl.position.set(FOUNTAIN.x, 1.68, FOUNTAIN.y); scene.add(topBowl);
+      }
+
+      /* drifting clouds */
+      const clouds: any[] = [];
+      const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, opacity: 0.88 });
+      for (let i = 0; i < 16; i++) {
+        const cg = new THREE.Group();
+        for (let j = 0; j < 4; j++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(1 + pseudo3(i, j, 1) * 1.1, 10, 8), cloudMat);
+          puff.scale.y = 0.45; puff.position.set(j * 1.3 - 2, pseudo3(j, i, 2) * 0.4, pseudo3(i, j, 3) * 1.2);
+          cg.add(puff);
+        }
+        cg.position.set(pseudo3(i, 7, 1) * MAP_W, 17 + pseudo3(i, 7, 2) * 6, pseudo3(i, 7, 3) * MAP_H);
+        scene.add(cg); clouds.push(cg);
       }
 
       /* lamps */
@@ -3411,6 +3535,12 @@ export default function App() {
         head.position.y = 1.28; head.castShadow = true; g.add(head);
         const hat = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap, 0.7));
         hat.position.y = 1.34; g.add(hat);
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.22), mat(cap, 0.8));
+        pack.position.set(0, 0.72, -0.34); pack.castShadow = true; g.add(pack);
+        for (const lx of [-0.14, 0.14]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.42, 8), mat('#33415c', 0.85));
+          leg.position.set(lx, 0.21, 0); g.add(leg);
+        }
         const brim = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.3), mat(cap, 0.7));
         brim.position.set(0, 1.36, 0.34); g.add(brim);
         return g;
@@ -3479,6 +3609,8 @@ export default function App() {
         scene.background = sky; (scene.fog as any).color.copy(sky);
         sun.intensity = 0.25 + dayF * 1.75; hemi.intensity = 0.35 + dayF * 0.65;
         sun.position.set(p.x + 14, 20, p.y + 8); sun.target.position.set(p.x, 0, p.y);
+        waterIM.position.y = Math.sin(now / 650) * 0.035;
+        for (const cg of clouds) { cg.position.x += dt * 0.55; if (cg.position.x > MAP_W + 8) cg.position.x = -8; }
         renderer.render(scene, camera);
         if (!shown) {
           shown = true; glCanvas.style.opacity = '1';
@@ -5341,7 +5473,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d2`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 3d3`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

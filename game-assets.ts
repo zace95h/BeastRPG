@@ -36,6 +36,16 @@ import batch6Sheet4Url from './batch6_sheet4_cutout.png';
 import batch7Sheet1Url from './batch7_sheet1_cutout.png';
 import finalSheet1Url from './final_sheet1_cutout.png';
 import finalSheet2Url from './final_sheet2_cutout.png';
+import apexSheet1Url from './apex_sheet1_cutout.png';
+import apexSheet2Url from './apex_sheet2_cutout.png';
+import apexSheet3Url from './apex_sheet3_cutout.png';
+import apexSheet4Url from './apex_sheet4_cutout.png';
+import apexSheet5Url from './apex_sheet5_cutout.png';
+import apexSheet6Url from './apex_sheet6_cutout.png';
+import apexSheet7Url from './apex_sheet7_cutout.png';
+import apexSheet8Url from './apex_sheet8_cutout.png';
+import apexSheet9Url from './apex_sheet9_cutout.png';
+import apexSheet10Url from './apex_sheet10_cutout.png';
 import terrain1Url from './terrain1.png';
 import terrain2Url from './terrain2.png';
 import terrain3Url from './terrain3.png';
@@ -51,8 +61,8 @@ import props4Url from './props4_cutout.png';
    sheet + quadrant (col,row); DOM sprites slice via background-position and
    canvas sprites via drawImage source-rect = that quarter of the sheet.
    Sheet 1 bottom-right quadrant is deliberately never referenced.
-   All 11 compressed sheets are bundled, so every species — base forms
-   (sheets 0-3), evolved and final forms plus Solarix/Pelagorath
+   All sprite sheets are bundled, so every species — base, stage 2,
+   final and legendary forms — renders from painted art.
    (sheets 4-8), and the shrine legendaries (sheets 9-10) — renders its
    real sprite. The SVG creature is only a loading/error fallback. */
 export const SHEETS = [
@@ -67,6 +77,7 @@ export const SHEETS = [
   batch6Sheet1Url, batch6Sheet2Url, batch6Sheet3Url, batch6Sheet4Url, /* sheets 31-34: batch 6 */
   batch7Sheet1Url, /* sheet 35: batch 7, monster 100 */
   finalSheet1Url, finalSheet2Url, /* sheets 36-37: final forms */
+  apexSheet1Url, apexSheet2Url, apexSheet3Url, apexSheet4Url, apexSheet5Url, apexSheet6Url, apexSheet7Url, apexSheet8Url, apexSheet9Url, apexSheet10Url, /* sheets 38-47: apex finals 1-40 */
 ];
 export const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 /* painted terrain textures: 3 sheets, each a 2x2 of ground textures */

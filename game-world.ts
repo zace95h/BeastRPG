@@ -214,35 +214,40 @@ export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: numb
    weights split the remaining 99%. */
 export type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
 export const STAGE2_POOLS: Record<string, string[]> = {
-  'Sunpetal Route': ['rosalume', 'voltiram'],
-  'Whisperwood Forest': ['umbramoth', 'echovampire', 'voidpanther', 'umbrivane', 'myceliking'],
-  'Verdant Hollow': ['oakwarden', 'briarhog', 'nightkitsune', 'umbrivane'],
-  'Mirror Lake': ['mirephantasm', 'dewserpent', 'mistlynx', 'tidellume', 'lagoonaga'],
-  'Mirrorport': ['reeflynx', 'foamprince', 'kelpleviathan', 'tidellume'],
-  'Pebblebrook Village': ['boulderback', 'galvanewt', 'stormpetrel', 'granipaw', 'lagoonaga'],
-  'Stormreach Town': ['thunderrat', 'galvashark', 'cyclonewolf', 'stormhound', 'voltiram'],
-  'Frostpeak Village': ['aurorafox', 'auroramoth', 'permafrost', 'glacialier', 'prismastag'],
-  'Summit Gym Grounds': ['blizzabbit', 'aurorawolf', 'voidbasilisk', 'prismastag', 'solmane', 'aegihorn'],
-  'Crystalford': ['prismabat', 'granitehawk', 'nightfang', 'prismastag', 'verdanodon'],
-  'Cinder Hills': ['volcanomoth', 'calderamole', 'magmasalamander', 'erupticlaw', 'solmane', 'aegihorn'],
-  'Emberfall Basin': ['pyrebat', 'phoenixkoi', 'pyropanther', 'erupticlaw', 'solmane'],
-  'Coral Bay Town': ['tideclaws', 'tsunamihound', 'reefhound', 'tidellume', 'lagoonaga'],
-  'Dunehaven': ['dunewyrm', 'mountainmastiff', 'ashhound', 'granipaw', 'pyrovix'],
+  'Sunpetal Route': ['cycloferret', 'rosecentaur', 'lumenmoth', 'voltiram', 'granipaw', 'rosalume', 'myceliking', 'pyrovix', 'glacialier'],
+  'Whisperwood Forest': ['umbramoth', 'echovampire', 'voidpanther', 'myceliking', 'cosmihoot', 'umbrivane', 'rosalume', 'verdanodon'],
+  'Verdant Hollow': ['oakwarden', 'briarhog', 'nightkitsune', 'myceliking', 'cosmihoot', 'umbrivane', 'verdanodon', 'rosalume'],
+  'Mirror Lake': ['mirephantasm', 'dewserpent', 'mistlynx', 'myceliking', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume'],
+  'Mirrorport': ['reeflynx', 'foamprince', 'kelpleviathan', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'voltiram'],
+  'Pebblebrook Village': ['boulderback', 'galvanewt', 'stormpetrel', 'voltiram', 'rosalume', 'cosmihoot', 'granipaw', 'lagoonaga', 'tidellume'],
+  'Stormreach Town': ['thunderrat', 'galvashark', 'cyclonewolf', 'stormhound', 'voltiram', 'rosalume', 'cosmihoot', 'pyrovix'],
+  'Frostpeak Village': ['aurorafox', 'auroramoth', 'permafrost', 'glacierbear', 'glacialier', 'prismastag', 'cosmihoot', 'umbrivane'],
+  'Summit Gym Grounds': ['blizzabbit', 'aurorawolf', 'voidbasilisk', 'prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'glacierbear'],
+  'Crystalford': ['prismabat', 'granitehawk', 'nightfang', 'prismastag', 'glacierbear', 'cosmihoot', 'umbrivane', 'verdanodon'],
+  'Cinder Hills': ['volcanomoth', 'calderamole', 'magmasalamander', 'erupticlaw', 'aegihorn', 'granipaw', 'solmane', 'voltiram', 'pyrovix'],
+  'Emberfall Basin': ['pyrebat', 'phoenixkoi', 'pyropanther', 'erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw', 'umbrivane'],
+  'Coral Bay Town': ['tideclaws', 'tsunamihound', 'reefhound', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'stormhound'],
+  'Dunehaven': ['dunewyrm', 'mountainmastiff', 'ashhound', 'granipaw', 'aegihorn', 'erupticlaw', 'solmane', 'pyrovix'],
+  'Sunpetal Town': ['elderowl', 'elderstag', 'verdantwyrm', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
+  'Bramblevale Town': ['thornmane', 'queenbloom', 'ampercat', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
 };
 export const FINAL_POOLS: Record<string, string[]> = {
-  'Whisperwood Forest': ['nebulapanther', 'sylvatitan'],
-  'Verdant Hollow': ['tsukikitsune', 'sylvatitan'],
-  'Mirror Lake': ['aegislume'],
-  'Mirrorport': ['aegislume'],
-  'Pebblebrook Village': ['aegislume'],
-  'Stormreach Town': ['infernovix'],
-  'Frostpeak Village': ['polarisfox'],
-  'Summit Gym Grounds': ['polariswolf', 'abyssbasilisk'],
-  'Crystalford': ['sylvatitan'],
-  'Cinder Hills': ['infernovix'],
-  'Emberfall Basin': ['solpanther', 'infernovix'],
-  'Coral Bay Town': ['aegislume'],
-  'Dunehaven': ['infernovix'],
+  'Whisperwood Forest': ['eclipsemoth', 'sonivampire', 'nebulapanther', 'sporelord', 'cosmovant', 'eclipsevane', 'rosaluna', 'sylvatitan'],
+  'Verdant Hollow': ['oaksovereign', 'briarlord', 'tsukikitsune', 'sporelord', 'cosmovant', 'eclipsevane', 'sylvatitan', 'rosaluna'],
+  'Mirror Lake': ['mirewraith', 'dewyrm', 'mistsovereign', 'sporelord', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna'],
+  'Mirrorport': ['reeflord', 'foamking', 'kelptitan', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'voltitan'],
+  'Pebblebrook Village': ['bouldertitan', 'galvadrake', 'galepetrel', 'voltitan', 'rosaluna', 'cosmovant', 'granititan', 'abyssaga', 'aegislume'],
+  'Stormreach Town': ['tempestrat', 'megaloshark', 'tempestwolf', 'tempesthound', 'voltitan', 'rosaluna', 'cosmovant', 'infernovix'],
+  'Frostpeak Village': ['polarisfox', 'auroraempress', 'permatitan', 'ursaglacia', 'frostpaladin', 'crystagion', 'cosmovant', 'eclipsevane'],
+  'Summit Gym Grounds': ['avalahare', 'polariswolf', 'abyssbasilisk', 'crystagion', 'frostpaladin', 'eclipsevane', 'helimane', 'aegititan', 'ursaglacia'],
+  'Crystalford': ['crystalord', 'granitelord', 'moonfang', 'crystagion', 'ursaglacia', 'cosmovant', 'eclipsevane', 'sylvatitan'],
+  'Cinder Hills': ['emberempress', 'calderatitan', 'magmadrake', 'volcaniclaw', 'aegititan', 'granititan', 'helimane', 'voltitan', 'infernovix'],
+  'Emberfall Basin': ['pyrelord', 'solarkoi', 'solpanther', 'volcaniclaw', 'helimane', 'aegititan', 'infernovix', 'granititan', 'eclipsevane'],
+  'Coral Bay Town': ['tidelord', 'tsunamilord', 'reefsovereign', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'tempesthound'],
+  'Dunehaven': ['saharawyrm', 'mountaintitan', 'ashenfang', 'granititan', 'aegititan', 'volcaniclaw', 'helimane', 'infernovix'],
+  'Sunpetal Town': ['sageowl', 'elderhart', 'worldrootwyrm', 'rosaluna', 'voltitan', 'sporelord', 'sylvatitan', 'tempesthound'],
+  'Bramblevale Town': ['thornsovereign', 'empressbloom', 'amperlynx', 'rosaluna', 'voltitan', 'sporelord', 'sylvatitan', 'tempesthound'],
+  'Sunpetal Route': ['tempestferret', 'floracentaur', 'lumenqueen', 'voltitan', 'granititan', 'rosaluna', 'sporelord', 'infernovix', 'frostpaladin'],
 };
 export const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 60, stage2: 30, final: 9 };
 /* Legendary encounters are unchanged from before this weighting. */
@@ -275,6 +280,8 @@ export function spawnStagePercents(zone: string) {
 /* Stage 2 wild levels by area (approx Lv16-30); a species is never below
    the level it evolves at. Final forms roam at approx Lv34-42. */
 export const STAGE2_LEVELS: Record<string, [number, number]> = {
+  'Sunpetal Town': [12, 15],
+  'Bramblevale Town': [10, 13],
   'Sunpetal Route': [16, 18],
   'Whisperwood Forest': [14, 17],
   'Mirror Lake': [17, 20],
@@ -292,6 +299,9 @@ export const STAGE2_LEVELS: Record<string, [number, number]> = {
 };
 export const FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
+  'Sunpetal Town': [16, 19],
+  'Bramblevale Town': [14, 17],
+  'Sunpetal Route': [18, 21],
   'Whisperwood Forest': [20, 24],
   'Mirror Lake': [21, 25],
   'Pebblebrook Village': [26, 30],
@@ -686,14 +696,14 @@ export const TRAINERS: Record<string, { team: [string, number][]; reward: number
   brannock: { team: [['aegihorn', 46], ['solmane', 48]], reward: 3600, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
   vega: { team: [['prismastag', 31], ['umbrivane', 32]], reward: 1600, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
 };
-export const GYM_TEAM: [string, number][] = [['prismastag', 41], ['rosalume', 42], ['solmane', 44]];
-export const GYM2_TEAM: [string, number][] = [['erupticlaw', 55], ['solmane', 56], ['infernovix', 58]];
-export const GYM3_TEAM: [string, number][] = [['lagoonaga', 27], ['tsunamihound', 28], ['aegislume', 30]];
-export const GYM8_TEAM: [string, number][] = [['stormhound', 34], ['galvashark', 35], ['voltiram', 37]];
-export const GYM7_TEAM: [string, number][] = [['umbramoth', 48], ['nightkitsune', 49], ['tsukikitsune', 51]];
-export const GYM6_TEAM: [string, number][] = [['granipaw', 69], ['dunewyrm', 70], ['mountainmastiff', 72]];
-export const GYM5_TEAM: [string, number][] = [['reefhound', 62], ['kelpleviathan', 63], ['reeflynx', 65]];
-export const GYM4_TEAM: [string, number][] = [['briarhog', 20], ['queenbloom', 21], ['thornsovereign', 23]];
+export const GYM_TEAM: [string, number][] = [['crystagion', 41], ['rosaluna', 42], ['helimane', 44]];
+export const GYM2_TEAM: [string, number][] = [['volcaniclaw', 55], ['helimane', 56], ['infernovix', 58]];
+export const GYM3_TEAM: [string, number][] = [['abyssaga', 27], ['tsunamilord', 28], ['aegislume', 30]];
+export const GYM8_TEAM: [string, number][] = [['tempesthound', 34], ['megaloshark', 35], ['voltitan', 37]];
+export const GYM7_TEAM: [string, number][] = [['eclipsemoth', 48], ['moonfang', 49], ['tsukikitsune', 51]];
+export const GYM6_TEAM: [string, number][] = [['granititan', 69], ['saharawyrm', 70], ['mountaintitan', 72]];
+export const GYM5_TEAM: [string, number][] = [['reefsovereign', 62], ['kelptitan', 63], ['reeflord', 65]];
+export const GYM4_TEAM: [string, number][] = [['briarlord', 20], ['empressbloom', 21], ['thornsovereign', 23]];
 
 export type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;

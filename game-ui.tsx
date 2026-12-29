@@ -174,6 +174,7 @@ export function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny
           ? 'brightness(0) opacity(.6) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
           : fainted ? 'grayscale(1) drop-shadow(0 8px 6px rgba(20,50,25,.3))'
           : shiny ? `${shinyFilter(species.id)} drop-shadow(0 10px 8px rgba(20,50,25,.35))`
+          : species.apex ? 'saturate(1.35) contrast(1.08) drop-shadow(0 0 14px rgba(255,213,77,.85)) drop-shadow(0 10px 8px rgba(20,50,25,.35))'
           : 'drop-shadow(0 10px 8px rgba(20,50,25,.35))',
         opacity: fainted ? 0.45 : 1,
         transition: 'opacity .5s ease, filter .3s ease',
@@ -721,15 +722,18 @@ export function Hud(ctx: Record<string, any>) {
             </button>
 
             {/* quest tracker */}
-            {questOpen && (
-              <aside className="mmo-panel absolute left-2 top-[12.4rem] z-20 w-[13.75rem] max-w-[calc(100vw-1rem)] px-3 py-2.5 sm:left-auto sm:right-3 sm:top-[11.5rem] sm:w-64" aria-label="Quests">
+            {questOpen && (<>
+              <div className="absolute inset-0 z-30 bg-black/40" onClick={() => setQuestOpen(false)} aria-hidden="true" />
+              <aside className="mmo-panel anim-pop absolute left-1/2 top-1/2 z-40 max-h-[86dvh] w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto px-4 py-3.5" aria-label="Quests">
                 <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em] text-[#ffd54d]">
                   <ScrollText size={13} /> QUESTS
                   {claimableCount > 0 && (
-                    <span className="ml-auto rounded-full border border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-2 py-px text-[10px] font-black tracking-normal text-white shadow-[0_0_10px_rgba(255,106,77,.8)]">
+                    <span className="ml-2 rounded-full border border-white bg-gradient-to-b from-[#ff6a4d] to-[#c92a1d] px-2 py-px text-[10px] font-black tracking-normal text-white shadow-[0_0_10px_rgba(255,106,77,.8)]">
                       {claimableCount} to claim!
                     </span>
                   )}
+                  <button type="button" onClick={() => setQuestOpen(false)} aria-label="Close quests"
+                    className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/25 text-lg font-black leading-none text-white active:scale-95">×</button>
                 </p>
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Quest tracker tabs">
                   {([['quests', 'Quests'], ['daily', 'Daily'], ['awards', 'Awards']] as const).map(([tab, label]) => (
@@ -805,7 +809,7 @@ export function Hud(ctx: Record<string, any>) {
                   </div>
                 )}
                 {questTab === 'awards' && (
-                  <div className="mt-2 grid max-h-[46dvh] gap-2 overflow-y-auto pr-1">
+                  <div className="mt-2 grid max-h-[58dvh] gap-2 overflow-y-auto pr-1">
                     {guestMode && (
                       <p className="text-[11px] font-bold leading-snug text-[#ffb199]">Guest mode: achievement progress is not saved.</p>
                     )}
@@ -834,7 +838,7 @@ export function Hud(ctx: Record<string, any>) {
                   </div>
                 )}
               </aside>
-            )}
+            </>)}
 
             {!questOpen && pinnedQuest && (() => { const o = objectives.find((q: any) => q.label === pinnedQuest); if (!o || o.done) return null; return (
               <div className="mmo-panel absolute left-2 top-[12.4rem] z-20 max-w-[13.75rem] px-3 py-2 sm:left-auto sm:right-3 sm:top-[11.5rem]">

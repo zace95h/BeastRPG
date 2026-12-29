@@ -1,10 +1,11 @@
 import { SPECIES, maxHp } from './game-monsters';
 import { BUILDINGS, NPCS, SHRINES, SIGNS, TRAINERS, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, Shrine } from './game-world';
+import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily } = ctx;
+  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily } = ctx;
   function healParty() {
     trackDaily('heal');
     bumpCounters({ heals: 1 });
@@ -12,6 +13,19 @@ export function useOverworld(ctx: Record<string, any>) {
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
   }
   function triggerDoor(kind: string) {
+    const gate = GYM_GATES[kind];
+    if (gate) {
+      const ownBadge = kind === 'gym' ? badge : flags[kind === 'gym2' ? 'badge2' : kind === 'gym3' ? 'badge3' : kind === 'gym4' ? 'badge4' : kind === 'gym5' ? 'badge5' : kind === 'gym6' ? 'badge6' : kind === 'gym7' ? 'badge7' : 'badge8'];
+      const prevOk = !gate.prevFlag || (gate.prevFlag === 'badge' ? badge : flags[gate.prevFlag]);
+      if (!ownBadge && !prevOk) {
+        setDialogue({ name: `🔒 Gym ${gate.route} · Locked`, text: `The attendant shakes their head. "Gym ${gate.route} only accepts challengers holding the ${gate.prevBadgeName}. Beat Gym ${gate.route - 1} first, then come back."` });
+        return;
+      }
+      if (!ownBadge && playerLevel < gate.minLevel) {
+        setDialogue({ name: `🔒 Gym ${gate.route} · Locked`, text: `The attendant checks your trainer card. "Gym ${gate.route} requires trainer Lv${gate.minLevel}. You are Lv${playerLevel}. Win battles, catch monsters and claim quests to earn trainer XP, then challenge ${gate.leader}."` });
+        return;
+      }
+    }
     if (kind === 'heal') healParty();
     else if (kind === 'shop') {
       setDialogue({

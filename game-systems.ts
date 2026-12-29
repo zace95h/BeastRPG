@@ -113,6 +113,9 @@ export type SavedGame = {
   dailyQuests?: DailyQuestState;
   counters?: LifetimeCounters;
   claimedAchievements?: string[];
+  /* Trainer level system: total trainer XP (absent on old saves —
+     seeded from badges earned on load). */
+  trainerXp?: number;
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
@@ -177,6 +180,37 @@ export function formatCountdown(ms: number): string {
 
 /* One records-API row in game_saves = one trainer profile. There is no
    password: profiles are saved slots on this shared game link. */
+/* ---------- trainer level system ----------
+   XP needed rises quadratically; rewards scale with foe level, so
+   levelling gets harder but never walls. Cap Lv50. */
+export const TRAINER_LEVEL_CAP = 50;
+export const trainerXpNeed = (level: number) => 60 + 40 * (level - 1) + 4 * (level - 1) * (level - 1);
+export function trainerLevelFromXp(totalXp: number): number {
+  let level = 1; let rest = Math.max(0, Math.floor(totalXp || 0));
+  while (level < TRAINER_LEVEL_CAP && rest >= trainerXpNeed(level)) { rest -= trainerXpNeed(level); level++; }
+  return level;
+}
+export function trainerXpProgress(totalXp: number): { level: number; into: number; need: number } {
+  let level = 1; let rest = Math.max(0, Math.floor(totalXp || 0));
+  while (level < TRAINER_LEVEL_CAP && rest >= trainerXpNeed(level)) { rest -= trainerXpNeed(level); level++; }
+  return { level, into: rest, need: level >= TRAINER_LEVEL_CAP ? 0 : trainerXpNeed(level) };
+}
+export const trainerXpForLevel = (target: number) => {
+  let sum = 0; for (let l = 1; l < Math.min(target, TRAINER_LEVEL_CAP); l++) sum += trainerXpNeed(l); return sum;
+};
+/* Gym challenge gates in route order: minimum trainer level, and the
+   previous gym must be beaten (prevFlag null = first gym; 'badge' is
+   Marisol's Summit Badge boolean). */
+export const GYM_GATES: Record<string, { route: number; leader: string; badgeName: string; minLevel: number; prevFlag: string | null; prevBadgeName: string }> = {
+  gym4: { route: 1, leader: 'Sylva', badgeName: 'Verdant Badge', minLevel: 3, prevFlag: null, prevBadgeName: '' },
+  gym3: { route: 2, leader: 'Marina', badgeName: 'Mirror Badge', minLevel: 6, prevFlag: 'badge4', prevBadgeName: 'Verdant Badge' },
+  gym8: { route: 3, leader: 'Volta', badgeName: 'Storm Badge', minLevel: 9, prevFlag: 'badge3', prevBadgeName: 'Mirror Badge' },
+  gym: { route: 4, leader: 'Marisol', badgeName: 'Summit Badge', minLevel: 12, prevFlag: 'badge8', prevBadgeName: 'Storm Badge' },
+  gym7: { route: 5, leader: 'Vesper', badgeName: 'Crystal Badge', minLevel: 16, prevFlag: 'badge', prevBadgeName: 'Summit Badge' },
+  gym2: { route: 6, leader: 'Pyra', badgeName: 'Emberfall Badge', minLevel: 20, prevFlag: 'badge7', prevBadgeName: 'Crystal Badge' },
+  gym5: { route: 7, leader: 'Nami', badgeName: 'Coral Badge', minLevel: 24, prevFlag: 'badge2', prevBadgeName: 'Emberfall Badge' },
+  gym6: { route: 8, leader: 'Bram', badgeName: 'Dune Badge', minLevel: 28, prevFlag: 'badge5', prevBadgeName: 'Coral Badge' },
+};
 export type ProfileRecord = { id: string; value: SavedGame; created_at?: string; updated_at?: string };
 export const profileDisplayName = (p: ProfileRecord) => p.value.trainerName?.trim() || 'Trainer (existing save)';
 export function validateTrainerName(name: string, profiles: ProfileRecord[], excludeId?: string): string {
@@ -824,7 +858,7 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
 /* ---------- auth + setup hook ---------- */
 export function useAuthSetup(ctx: Record<string, any>) {
-  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
+  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
   /* Load every trainer profile: one game_saves record per profile. */
   async function loadProfiles() {
     setLoadingSave(true);
@@ -942,7 +976,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
     updateDaily(freshDaily()); updateCounters(emptyCounters()); setClaimedAchievements([]);
     setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
-    setFlags({}); setBadge(false); setShrinePopup(null);
+    setFlags({}); setBadge(false); setTrainerXp(0); setShrinePopup(null);
     setDex(initialDex);
     setDexShinyIds([]);
     setEvoQueue([]); evoCancelledRef.current.clear();
@@ -961,7 +995,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
         potions: 3, inventory: starterInventory(), xpBoostLeft: 0,
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
-        dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [],
+        dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [], trainerXp: 0,
         flags: {}, badge: false, worldVersion: 2, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
@@ -1010,7 +1044,7 @@ export function coreJson(value: SavedGame): string {
 
 /* ---------- save / login-profile / logout hook ---------- */
 export function useSaveProfile(ctx: Record<string, any>) {
-  const { saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
+  const { saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
   function buildSaveValue(): SavedGame {
     const s = saveStateRef.current;
     const nowIso = new Date().toISOString();
@@ -1025,7 +1059,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       gemBoosts: s.gemBoosts, purchaseHistory: s.purchaseHistory.slice(0, 30), monthlyPass: s.monthlyPass,
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
-      claimedAchievements: s.claimedAchievements,
+      claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
       flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
       trainerName: s.trainerName || undefined,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
@@ -1072,6 +1106,13 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setPickerItem(null); setShopMsg('');
     setFlags(v.flags || {}); setBadge(!!v.badge);
+    /* Trainer XP: old saves seed from badges earned (Lv1 + 4 per badge)
+       so veterans are not locked out of gyms they already reached. */
+    if (typeof v.trainerXp === 'number' && Number.isFinite(v.trainerXp)) setTrainerXp(Math.max(0, Math.floor(v.trainerXp)));
+    else {
+      const badges = ['badge2','badge3','badge4','badge5','badge6','badge7','badge8'].filter((k) => (v.flags || {})[k]).length + (v.badge ? 1 : 0);
+      setTrainerXp(trainerXpForLevel(1 + badges * 4));
+    }
     const partyIds = loadedParty.map((m) => m.speciesId);
     const partyShinyIds = loadedParty.filter((m) => m.shiny).map((m) => m.speciesId);
     const loadedDex: DexState = {
@@ -1240,7 +1281,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setQuestTab('quests'); setQuestNotice(''); prevClaimableRef.current = null;
     setStoreOpen(false); setCheckout(null); setPendingSpend(null); setInsufficient(null); setStoreMsg('');
     setPickerItem(null); setShopMsg(''); setShopQty({});
-    setFlags({}); setBadge(false);
+    setFlags({}); setBadge(false); setTrainerXp(0);
     setDex({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] }); setDexShinyIds([]);
     setAutosaveStatus('idle'); setLastSavedTime('');
     setLogoutArmed(false); setStatus('');

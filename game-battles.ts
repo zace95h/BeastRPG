@@ -2,13 +2,13 @@ import { ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardXp, damageCalc, makeMon
 import type { ItemDef, Monster } from './game-monsters';
 import { ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
-import { ZERO_BOOSTS } from './game-systems';
+import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 import { resolveEnemyTurn } from './game-ui';
 import type { Battle } from './game-systems';
 
 /* ---------- battle starters hook ---------- */
 export function useBattleStarters(ctx: Record<string, any>) {
-  const { setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, clockMinRef } = ctx;
+  const { setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, badge, playerLevel, showNotice, clockMinRef } = ctx;
   function firstAlive(p: Monster[]) { const i = p.findIndex((m) => m.hp > 0); return i === -1 ? 0 : i; }
   function startBattle(kind: Battle['kind'], team: Monster[], title: string, intro: string, trainerId?: string, rarity?: RarityTier) {
     setDialogue(null); setPanel(null);
@@ -116,40 +116,63 @@ export function useBattleStarters(ctx: Record<string, any>) {
       startEncounter(pick(table.pool), randLevel([table.min, table.max]), 'base', zone);
     }
   }
+  /* Gym gate backstop: previous gym beaten + minimum trainer level.
+     Rematches (already holding the badge) are never gated. */
+  function gymGateBlocked(kind: string): boolean {
+    const gate = GYM_GATES[kind];
+    if (!gate) return false;
+    const ownBadge = kind === 'gym' ? badge : flags[kind === 'gym2' ? 'badge2' : kind === 'gym3' ? 'badge3' : kind === 'gym4' ? 'badge4' : kind === 'gym5' ? 'badge5' : kind === 'gym6' ? 'badge6' : kind === 'gym7' ? 'badge7' : 'badge8'];
+    if (ownBadge) return false;
+    const prevOk = !gate.prevFlag || (gate.prevFlag === 'badge' ? badge : flags[gate.prevFlag]);
+    if (prevOk && playerLevel >= gate.minLevel) return false;
+    showNotice(!prevOk
+      ? `🔒 Gym ${gate.route} is locked. Beat Gym ${gate.route - 1} and win the ${gate.prevBadgeName} first.`
+      : `🔒 Gym ${gate.route} needs trainer Lv${gate.minLevel}. You are Lv${playerLevel} — win battles, catch monsters and claim quests for trainer XP.`);
+    setDialogue(null);
+    return true;
+  }
   function startTrainer(npc: Npc) {
     const t = TRAINERS[npc.id];
     startBattle('trainer', t.team.map(([s, l]) => makeMonster(s, l)), npc.name,
       `${npc.name} sent out ${SPECIES[t.team[0][0]].name}!`, npc.id);
   }
   function startGym2() {
+    if (gymGateBlocked('gym2')) return;
     startBattle('gym', GYM2_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Pyra',
       `Pyra: "The basin forged my team in fire. Show me yours can take the heat!" She sent out ${SPECIES[GYM2_TEAM[0][0]].name}!`, 'gym2');
   }
   function startGym3() {
+    if (gymGateBlocked('gym3')) return;
     startBattle('gym', GYM3_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marina',
       `Marina: "The lake decides who passes. Ride the tide, or get swept away!" She sent out ${SPECIES[GYM3_TEAM[0][0]].name}!`, 'gym3');
   }
   function startGym4() {
+    if (gymGateBlocked('gym4')) return;
     startBattle('gym', GYM4_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Sylva',
       `Sylva: "The hollow grows champions slowly, then all at once. Show me your roots!" She sent out ${SPECIES[GYM4_TEAM[0][0]].name}!`, 'gym4');
   }
   function startGym5() {
+    if (gymGateBlocked('gym5')) return;
     startBattle('gym', GYM5_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Nami',
       `Nami: "The reef protects its own. Break through, if the tide lets you!" She sent out ${SPECIES[GYM5_TEAM[0][0]].name}!`, 'gym5');
   }
   function startGym6() {
+    if (gymGateBlocked('gym6')) return;
     startBattle('gym', GYM6_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Bram',
       `Bram: "Sand buries the impatient. Stand firm, or be buried!" She sent out ${SPECIES[GYM6_TEAM[0][0]].name}!`, 'gym6');
   }
   function startGym7() {
+    if (gymGateBlocked('gym7')) return;
     startBattle('gym', GYM7_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Vesper',
       `Vesper: "The crystals show a hundred futures. In most, you lose. Prove this one different!" She sent out ${SPECIES[GYM7_TEAM[0][0]].name}!`, 'gym7');
   }
   function startGym8() {
+    if (gymGateBlocked('gym8')) return;
     startBattle('gym', GYM8_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Volta',
       `Volta: "Three badges in and you face my storm. Come and take it from me!" She sent out ${SPECIES[GYM8_TEAM[0][0]].name}!`, 'gym8');
   }
   function startGym() {
+    if (gymGateBlocked('gym')) return;
     startBattle('gym', GYM_TEAM.map(([s, l]) => makeMonster(s, l)), 'Gym Leader Marisol',
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
   }
@@ -186,7 +209,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak } = ctx;
+  const { announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
@@ -310,6 +333,12 @@ export function useBattleActions(ctx: Record<string, any>) {
         const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
         trackDaily('levelUp', awarded.mon.level - newParty[newActive].level);
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
+        /* Trainer XP scales with foe level; trainer/gym foes pay 1.5x,
+           legendaries 3x. */
+        const trainerGain = Math.round((12 + foe.level * 5)
+          * (battle.kind === 'legendary' ? 3 : battle.kind === 'wild' ? 1 : 1.5));
+        const trainerLog = awardTrainerXp(trainerGain);
+        if (trainerLog) logs.push(trainerLog);
         if (battle.enemyIndex + 1 < enemyTeam.length) {
           newEnemyIndex = battle.enemyIndex + 1;
           logs.push(`${battle.title} sent out ${speciesOf(enemyTeam[newEnemyIndex]).name}!`);
@@ -375,11 +404,13 @@ export function useBattleActions(ctx: Record<string, any>) {
           }
         }
         setParty([...capturedParty, caught]);
+        const catchTrainerLog = awardTrainerXp(10 + caught.level * 3 + (speciesOf(caught).legendary ? 200 : 0));
         setBattle({
           ...capturedBattle, phase: 'done', result: 'caught',
           log: [caught.shiny
             ? `✨ Gotcha! The SHINY ${speciesOf(caught).name} was caught and joined your party! ✨`
-            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!`],
+            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!`,
+          ...(catchTrainerLog ? [catchTrainerLog] : [])],
         });
       } else {
         const logs = [`Oh no! ${speciesOf(capturedEnemy).name} broke free!`];

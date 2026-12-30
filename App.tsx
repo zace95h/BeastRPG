@@ -19,27 +19,6 @@ import { use3DRenderer, useCanvasWorld } from './game-renderer';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
 
 
-/* Diagnostic error overlay (feature57): if anything crashes during
-   load or first render, show the error on screen instead of a white
-   page, so it can be screenshotted. Remove once the cause is known. */
-if (typeof window !== 'undefined' && !(window as any).__bvDiag) {
-  (window as any).__bvDiag = true;
-  const showDiag = (msg: string) => {
-    try {
-      let el = document.getElementById('bv-diag');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'bv-diag';
-        el.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:#1a0b0b;color:#ffd7d7;padding:24px;font:14px/1.5 monospace;white-space:pre-wrap;overflow:auto');
-        document.body.appendChild(el);
-      }
-      el.textContent = 'BeastRPG load error (feature57)\n\n' + msg;
-    } catch { /* ignore */ }
-  };
-  window.addEventListener('error', (e) => showDiag(String((e as ErrorEvent).message || e) + '\n' + String((e as ErrorEvent).filename || '') + ':' + String((e as ErrorEvent).lineno || '')));
-  window.addEventListener('unhandledrejection', (e) => showDiag('Unhandled rejection: ' + String((e as PromiseRejectionEvent).reason?.stack || (e as PromiseRejectionEvent).reason || e)));
-}
-
 /* ---------------- app ---------------- */
 
 const SPAWN = { x: 21, y: 95 };
@@ -697,7 +676,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature57`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature58`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

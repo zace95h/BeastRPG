@@ -18,6 +18,28 @@ import { useOverworld } from './game-overworld';
 import { use3DRenderer, useCanvasWorld } from './game-renderer';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
 
+
+/* Diagnostic error overlay (feature57): if anything crashes during
+   load or first render, show the error on screen instead of a white
+   page, so it can be screenshotted. Remove once the cause is known. */
+if (typeof window !== 'undefined' && !(window as any).__bvDiag) {
+  (window as any).__bvDiag = true;
+  const showDiag = (msg: string) => {
+    try {
+      let el = document.getElementById('bv-diag');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'bv-diag';
+        el.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:#1a0b0b;color:#ffd7d7;padding:24px;font:14px/1.5 monospace;white-space:pre-wrap;overflow:auto');
+        document.body.appendChild(el);
+      }
+      el.textContent = 'BeastRPG load error (feature57)\n\n' + msg;
+    } catch { /* ignore */ }
+  };
+  window.addEventListener('error', (e) => showDiag(String((e as ErrorEvent).message || e) + '\n' + String((e as ErrorEvent).filename || '') + ':' + String((e as ErrorEvent).lineno || '')));
+  window.addEventListener('unhandledrejection', (e) => showDiag('Unhandled rejection: ' + String((e as PromiseRejectionEvent).reason?.stack || (e as PromiseRejectionEvent).reason || e)));
+}
+
 /* ---------------- app ---------------- */
 
 const SPAWN = { x: 21, y: 95 };
@@ -549,23 +571,28 @@ export default function App() {
         return;
       }
       if (k === 'g' && !battle) { if (storeOpen) setStoreOpen(false); else openStore(); return; }
+      if (k === 'e' || k === ' ') { interact(); return; }
+      /* Panel hotkeys never open over a battle, dialogue, store or shrine. */
+      if (battle || dialogue || storeOpen || shrinePopup) return;
       if (k === 'p') { setPanel((cur) => (cur === 'party' ? null : 'party')); return; }
       if (k === 'x') { setPanel((cur) => (cur === 'box' ? null : 'box')); return; }
       if (k === 'b') { setPanel((cur) => (cur === 'bag' ? null : 'bag')); return; }
       if (k === 'm') { setPanel((cur) => (cur === 'map' ? null : 'map')); return; }
       if (k === 'k') { setPanel((cur) => (cur === 'dex' ? null : 'dex')); return; }
-    if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
-      if (k === 'e' || k === ' ') interact();
+      if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
     };
     const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
     const blur = () => keysRef.current.clear();
+    const vis = () => { if (document.hidden) keysRef.current.clear(); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
+    document.addEventListener('visibilitychange', vis);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
+      document.removeEventListener('visibilitychange', vis);
     };
   });
 
@@ -670,7 +697,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature56`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature57`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -705,13 +732,17 @@ export default function App() {
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
-          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[116px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
+          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[168px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
             {questNotice}
           </p>
         )}
 
         <style>{`
           .rotate-overlay { display: none; }
+          @media (prefers-reduced-motion: reduce) {
+            .anim-pop, .anim-bob, .anim-toast, .anim-hit, .anim-drift, .anim-lunge-l, .anim-lunge-r, .anim-shake { animation: none !important; }
+            .hp-fill { transition: none !important; }
+          }
           @media (orientation: portrait) {
             .rotate-overlay { display: flex; }
           }

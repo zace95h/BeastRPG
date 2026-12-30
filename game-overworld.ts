@@ -5,7 +5,7 @@ import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
+  const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney, region, teleportRegion, isAdmin } = ctx;
   function healParty(b?: any) {
     if (b && setLastHeal) { const d = doorFront(b); setLastHeal({ x: d.x, y: d.y, zone: zoneAt(d.x, d.y), region: region || 'vale' }); }
     trackDaily('heal');
@@ -95,7 +95,7 @@ export function useOverworld(ctx: Record<string, any>) {
         actionId: 'gym8', actionLabel: 'Challenge Gym Leader Volta',
       });
     } else if (kind === 'house') {
-      setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny monster-sized door flap swings in the breeze.' });
+      setDialogue({ name: 'A cozy home', text: 'Warm light spills from the windows and something delicious is cooking inside. A tiny beast-sized door flap swings in the breeze.' });
     } else {
       setDialogue({ name: 'Professor Wren\'s Lab', text: 'Through the window you see Professor Wren watering a very smug-looking plant while a Caphopper naps on her desk. Best not to disturb her.' });
     }

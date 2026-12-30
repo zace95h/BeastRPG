@@ -388,7 +388,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (!battle || !enemy || !activeMon || battle.phase !== 'items') return;
     const item = ITEMS[itemId];
     if (!item || item.cat !== 'balls') return;
-    if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's monster!"] }); return; }
+    if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's beast!"] }); return; }
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} Beast Coins at the shop.`] }); return; }
     changeInventory(itemId, -1);
     trackDaily('itemUse');
@@ -566,9 +566,10 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (battle.kind === 'trainer' || battle.kind === 'gym') { setBattle({ ...battle, log: ["You can't run from a trainer battle!"] }); return; }
     /* A legendary's aura makes escaping hard; if you do slip away it
        flees and its shrine simply resets for another try. */
-    const chance = battle.kind === 'legendary' || battle.rarity === 'legendary'
+    const rawChance = battle.kind === 'legendary' || battle.rarity === 'legendary'
       ? 0.3 + battle.boosts.spd * 0.12
       : 0.72 + (statsOf(activeMon).spd * (1 + 0.3 * battle.boosts.spd) - statsOf(enemy).spd) * 0.004;
+    const chance = Math.min(0.95, Math.max(0.05, rawChance));
     if (Math.random() < chance) {
       setBattle(null);
       showNotice(battle.rarity === 'legendary'

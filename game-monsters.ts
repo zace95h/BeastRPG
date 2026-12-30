@@ -71,60 +71,60 @@ export const MOVES: Record<string, MoveDef> = {
   magmaeruption: { name: 'Magma Eruption', type: 'Ember', power: 106, acc: 88, fx: 'The ground splits and a volcano erupts beneath the foe!' },
   chronostrike: { name: 'Chrono Strike', type: 'Time', power: 102, acc: 90, fx: 'Clock hands spin backwards — the blow lands before it is thrown!' },
   /* ---- final-form signature moves ---- */
-  eclipsevanemove: { name: 'Eclipse Wing', type: 'Shade', power: 84, acc: 88, fx: 'Eclipsevane unleashes its final-form power!' },
-  granititanmove: { name: 'Titan Slam', type: 'Stone', power: 84, acc: 88, fx: 'Granititan unleashes its final-form power!' },
-  rosalunamove: { name: 'Moonrose Storm', type: 'Gale', power: 84, acc: 88, fx: 'Rosaluna unleashes its final-form power!' },
-  frostpaladinmove: { name: 'Paladin Lance', type: 'Frost', power: 84, acc: 88, fx: 'Frostpaladin unleashes its final-form power!' },
-  volcaniclawmove: { name: 'Volcano Claw', type: 'Ember', power: 84, acc: 88, fx: 'Volcaniclaw unleashes its final-form power!' },
-  voltitanmove: { name: 'Titan Charge', type: 'Spark', power: 84, acc: 88, fx: 'Voltitan unleashes its final-form power!' },
-  cosmovantmove: { name: 'Cosmic Nova', type: 'Shade', power: 84, acc: 88, fx: 'Cosmovant unleashes its final-form power!' },
-  sporelordmove: { name: 'Spore Empire', type: 'Leaf', power: 84, acc: 88, fx: 'Sporelord unleashes its final-form power!' },
-  helimanemove: { name: 'Helios Roar', type: 'Ember', power: 84, acc: 88, fx: 'Helimane unleashes its final-form power!' },
-  aegititanmove: { name: 'Aegis Charge', type: 'Stone', power: 84, acc: 88, fx: 'Aegititan unleashes its final-form power!' },
-  abyssagamove: { name: 'Abyss Spiral', type: 'Splash', power: 84, acc: 88, fx: 'Abyssaga unleashes its final-form power!' },
-  crystagionmove: { name: 'Crystal Burst', type: 'Frost', power: 84, acc: 88, fx: 'Crystagion unleashes its final-form power!' },
-  mirewraithmove: { name: 'Mire Lantern', type: 'Splash', power: 84, acc: 88, fx: 'Mirewraith unleashes its final-form power!' },
-  calderatitanmove: { name: 'Caldera Quake', type: 'Ember', power: 84, acc: 88, fx: 'Calderatitan unleashes its final-form power!' },
-  tempestferretmove: { name: 'Tempest Spiral', type: 'Gale', power: 84, acc: 88, fx: 'Tempestferret unleashes its final-form power!' },
-  avalaharemove: { name: 'Avalanche Hop', type: 'Frost', power: 84, acc: 88, fx: 'Avalahare unleashes its final-form power!' },
-  amperlynxmove: { name: 'Arc Crown', type: 'Spark', power: 84, acc: 88, fx: 'Amperlynx unleashes its final-form power!' },
-  reefsovereignmove: { name: 'Coral Sovereign', type: 'Splash', power: 84, acc: 88, fx: 'Reefsovereign unleashes its final-form power!' },
-  eclipsemothmove: { name: 'Eclipse Dust', type: 'Shade', power: 84, acc: 88, fx: 'Eclipsemoth unleashes its final-form power!' },
-  oaksovereignmove: { name: 'Oak Sovereign', type: 'Leaf', power: 84, acc: 88, fx: 'Oaksovereign unleashes its final-form power!' },
-  dewyrmmove: { name: 'Dew Rainbow', type: 'Splash', power: 84, acc: 88, fx: 'Dewyrm unleashes its final-form power!' },
-  ashenfangmove: { name: 'Ashen Fang', type: 'Ember', power: 84, acc: 88, fx: 'Ashenfang unleashes its final-form power!' },
-  galepetrelmove: { name: 'Gale Petrel', type: 'Gale', power: 84, acc: 88, fx: 'Galepetrel unleashes its final-form power!' },
-  bouldertitanmove: { name: 'Boulder Titan', type: 'Stone', power: 84, acc: 88, fx: 'Bouldertitan unleashes its final-form power!' },
-  lumenqueenmove: { name: 'Lumen Festival', type: 'Spark', power: 84, acc: 88, fx: 'Lumenqueen unleashes its final-form power!' },
-  moonfangmove: { name: 'Moon Fang', type: 'Shade', power: 84, acc: 88, fx: 'Moonfang unleashes its final-form power!' },
-  ursaglaciamove: { name: 'Glacier Ursa', type: 'Frost', power: 84, acc: 88, fx: 'Ursaglacia unleashes its final-form power!' },
-  tidelordmove: { name: 'Tide Lord', type: 'Splash', power: 84, acc: 88, fx: 'Tidelord unleashes its final-form power!' },
-  empressbloommove: { name: 'Empress Bloom', type: 'Leaf', power: 84, acc: 88, fx: 'Empressbloom unleashes its final-form power!' },
-  magmadrakemove: { name: 'Magma Drake', type: 'Ember', power: 84, acc: 88, fx: 'Magmadrake unleashes its final-form power!' },
-  tempestratmove: { name: 'Tempest Rat', type: 'Spark', power: 84, acc: 88, fx: 'Tempestrat unleashes its final-form power!' },
-  elderhartmove: { name: 'Elder Hart', type: 'Leaf', power: 84, acc: 88, fx: 'Elderhart unleashes its final-form power!' },
-  sonivampiremove: { name: 'Sonic Echo', type: 'Shade', power: 84, acc: 88, fx: 'Sonivampire unleashes its final-form power!' },
-  saharawyrmmove: { name: 'Sahara Wyrm', type: 'Stone', power: 84, acc: 88, fx: 'Saharawyrm unleashes its final-form power!' },
-  foamkingmove: { name: 'Foam King', type: 'Splash', power: 84, acc: 88, fx: 'Foamking unleashes its final-form power!' },
-  briarlordmove: { name: 'Briar Lord', type: 'Leaf', power: 84, acc: 88, fx: 'Briarlord unleashes its final-form power!' },
-  megalosharkmove: { name: 'Megalo Volt', type: 'Spark', power: 84, acc: 88, fx: 'Megaloshark unleashes its final-form power!' },
-  floracentaurmove: { name: 'Flora Gallop', type: 'Leaf', power: 84, acc: 88, fx: 'Floracentaur unleashes its final-form power!' },
-  permatitanmove: { name: 'Perma Titan', type: 'Frost', power: 84, acc: 88, fx: 'Permatitan unleashes its final-form power!' },
-  tempestwolfmove: { name: 'Tempest Wolf', type: 'Gale', power: 84, acc: 88, fx: 'Tempestwolf unleashes its final-form power!' },
-  kelptitanmove: { name: 'Kelp Titan', type: 'Splash', power: 84, acc: 88, fx: 'Kelptitan unleashes its final-form power!' },
-  emberempressmove: { name: 'Ember Empress', type: 'Ember', power: 84, acc: 88, fx: 'Emberempress unleashes its final-form power!' },
-  crystalordmove: { name: 'Crystal Lord', type: 'Frost', power: 84, acc: 88, fx: 'Crystalord unleashes its final-form power!' },
-  tempesthoundmove: { name: 'Tempest Hound', type: 'Spark', power: 84, acc: 88, fx: 'Tempesthound unleashes its final-form power!' },
-  mountaintitanmove: { name: 'Mountain Titan', type: 'Stone', power: 84, acc: 88, fx: 'Mountaintitan unleashes its final-form power!' },
-  mistsovereignmove: { name: 'Mist Sovereign', type: 'Splash', power: 84, acc: 88, fx: 'Mistsovereign unleashes its final-form power!' },
-  solarkoimove: { name: 'Solar Koi', type: 'Ember', power: 84, acc: 88, fx: 'Solarkoi unleashes its final-form power!' },
-  sageowlmove: { name: 'Sage Wisdom', type: 'Leaf', power: 84, acc: 88, fx: 'Sageowl unleashes its final-form power!' },
-  auroraempressmove: { name: 'Aurora Empress', type: 'Frost', power: 84, acc: 88, fx: 'Auroraempress unleashes its final-form power!' },
-  galvadrakemove: { name: 'Galva Drake', type: 'Spark', power: 84, acc: 88, fx: 'Galvadrake unleashes its final-form power!' },
-  reeflordmove: { name: 'Reef Lord', type: 'Splash', power: 84, acc: 88, fx: 'Reeflord unleashes its final-form power!' },
-  granitelordmove: { name: 'Granite Lord', type: 'Stone', power: 84, acc: 88, fx: 'Granitelord unleashes its final-form power!' },
-  tsunamilordmove: { name: 'Tsunami Lord', type: 'Splash', power: 84, acc: 88, fx: 'Tsunamilord unleashes its final-form power!' },
-  pyrelordmove: { name: 'Pyre Lord', type: 'Ember', power: 84, acc: 88, fx: 'Pyrelord unleashes its final-form power!' },
+  eclipsevanemove: { name: 'Eclipse Wing', type: 'Shade', power: 96, acc: 78, fx: 'Eclipsevane unleashes its final-form power!' },
+  granititanmove: { name: 'Titan Slam', type: 'Stone', power: 80, acc: 94, fx: 'Granititan unleashes its final-form power!' },
+  rosalunamove: { name: 'Moonrose Storm', type: 'Gale', power: 88, acc: 86, fx: 'Rosaluna unleashes its final-form power!' },
+  frostpaladinmove: { name: 'Paladin Lance', type: 'Frost', power: 80, acc: 94, fx: 'Frostpaladin unleashes its final-form power!' },
+  volcaniclawmove: { name: 'Volcano Claw', type: 'Ember', power: 90, acc: 84, fx: 'Volcaniclaw unleashes its final-form power!' },
+  voltitanmove: { name: 'Titan Charge', type: 'Spark', power: 96, acc: 78, fx: 'Voltitan unleashes its final-form power!' },
+  cosmovantmove: { name: 'Cosmic Nova', type: 'Shade', power: 92, acc: 82, fx: 'Cosmovant unleashes its final-form power!' },
+  sporelordmove: { name: 'Spore Empire', type: 'Leaf', power: 86, acc: 88, fx: 'Sporelord unleashes its final-form power!' },
+  helimanemove: { name: 'Helios Roar', type: 'Ember', power: 96, acc: 78, fx: 'Helimane unleashes its final-form power!' },
+  aegititanmove: { name: 'Aegis Charge', type: 'Stone', power: 86, acc: 88, fx: 'Aegititan unleashes its final-form power!' },
+  abyssagamove: { name: 'Abyss Spiral', type: 'Splash', power: 82, acc: 92, fx: 'Abyssaga unleashes its final-form power!' },
+  crystagionmove: { name: 'Crystal Burst', type: 'Frost', power: 82, acc: 92, fx: 'Crystagion unleashes its final-form power!' },
+  mirewraithmove: { name: 'Mire Lantern', type: 'Splash', power: 84, acc: 90, fx: 'Mirewraith unleashes its final-form power!' },
+  calderatitanmove: { name: 'Caldera Quake', type: 'Ember', power: 82, acc: 92, fx: 'Calderatitan unleashes its final-form power!' },
+  tempestferretmove: { name: 'Tempest Spiral', type: 'Gale', power: 88, acc: 86, fx: 'Tempestferret unleashes its final-form power!' },
+  avalaharemove: { name: 'Avalanche Hop', type: 'Frost', power: 82, acc: 92, fx: 'Avalahare unleashes its final-form power!' },
+  amperlynxmove: { name: 'Arc Crown', type: 'Spark', power: 90, acc: 84, fx: 'Amperlynx unleashes its final-form power!' },
+  reefsovereignmove: { name: 'Coral Sovereign', type: 'Splash', power: 84, acc: 90, fx: 'Reefsovereign unleashes its final-form power!' },
+  eclipsemothmove: { name: 'Eclipse Dust', type: 'Shade', power: 88, acc: 86, fx: 'Eclipsemoth unleashes its final-form power!' },
+  oaksovereignmove: { name: 'Oak Sovereign', type: 'Leaf', power: 80, acc: 94, fx: 'Oaksovereign unleashes its final-form power!' },
+  dewyrmmove: { name: 'Dew Rainbow', type: 'Splash', power: 78, acc: 96, fx: 'Dewyrm unleashes its final-form power!' },
+  ashenfangmove: { name: 'Ashen Fang', type: 'Ember', power: 78, acc: 96, fx: 'Ashenfang unleashes its final-form power!' },
+  galepetrelmove: { name: 'Gale Petrel', type: 'Gale', power: 94, acc: 80, fx: 'Galepetrel unleashes its final-form power!' },
+  bouldertitanmove: { name: 'Boulder Titan', type: 'Stone', power: 88, acc: 86, fx: 'Bouldertitan unleashes its final-form power!' },
+  lumenqueenmove: { name: 'Lumen Festival', type: 'Spark', power: 90, acc: 84, fx: 'Lumenqueen unleashes its final-form power!' },
+  moonfangmove: { name: 'Moon Fang', type: 'Shade', power: 82, acc: 92, fx: 'Moonfang unleashes its final-form power!' },
+  ursaglaciamove: { name: 'Glacier Ursa', type: 'Frost', power: 94, acc: 80, fx: 'Ursaglacia unleashes its final-form power!' },
+  tidelordmove: { name: 'Tide Lord', type: 'Splash', power: 94, acc: 80, fx: 'Tidelord unleashes its final-form power!' },
+  empressbloommove: { name: 'Empress Bloom', type: 'Leaf', power: 94, acc: 80, fx: 'Empressbloom unleashes its final-form power!' },
+  magmadrakemove: { name: 'Magma Drake', type: 'Ember', power: 86, acc: 88, fx: 'Magmadrake unleashes its final-form power!' },
+  tempestratmove: { name: 'Tempest Rat', type: 'Spark', power: 84, acc: 90, fx: 'Tempestrat unleashes its final-form power!' },
+  elderhartmove: { name: 'Elder Hart', type: 'Leaf', power: 88, acc: 86, fx: 'Elderhart unleashes its final-form power!' },
+  sonivampiremove: { name: 'Sonic Echo', type: 'Shade', power: 86, acc: 88, fx: 'Sonivampire unleashes its final-form power!' },
+  saharawyrmmove: { name: 'Sahara Wyrm', type: 'Stone', power: 90, acc: 84, fx: 'Saharawyrm unleashes its final-form power!' },
+  foamkingmove: { name: 'Foam King', type: 'Splash', power: 88, acc: 86, fx: 'Foamking unleashes its final-form power!' },
+  briarlordmove: { name: 'Briar Lord', type: 'Leaf', power: 86, acc: 88, fx: 'Briarlord unleashes its final-form power!' },
+  megalosharkmove: { name: 'Megalo Volt', type: 'Spark', power: 78, acc: 96, fx: 'Megaloshark unleashes its final-form power!' },
+  floracentaurmove: { name: 'Flora Gallop', type: 'Leaf', power: 84, acc: 90, fx: 'Floracentaur unleashes its final-form power!' },
+  permatitanmove: { name: 'Perma Titan', type: 'Frost', power: 86, acc: 88, fx: 'Permatitan unleashes its final-form power!' },
+  tempestwolfmove: { name: 'Tempest Wolf', type: 'Gale', power: 82, acc: 92, fx: 'Tempestwolf unleashes its final-form power!' },
+  kelptitanmove: { name: 'Kelp Titan', type: 'Splash', power: 96, acc: 78, fx: 'Kelptitan unleashes its final-form power!' },
+  emberempressmove: { name: 'Ember Empress', type: 'Ember', power: 84, acc: 90, fx: 'Emberempress unleashes its final-form power!' },
+  crystalordmove: { name: 'Crystal Lord', type: 'Frost', power: 88, acc: 86, fx: 'Crystalord unleashes its final-form power!' },
+  tempesthoundmove: { name: 'Tempest Hound', type: 'Spark', power: 88, acc: 86, fx: 'Tempesthound unleashes its final-form power!' },
+  mountaintitanmove: { name: 'Mountain Titan', type: 'Stone', power: 82, acc: 92, fx: 'Mountaintitan unleashes its final-form power!' },
+  mistsovereignmove: { name: 'Mist Sovereign', type: 'Splash', power: 82, acc: 92, fx: 'Mistsovereign unleashes its final-form power!' },
+  solarkoimove: { name: 'Solar Koi', type: 'Ember', power: 88, acc: 86, fx: 'Solarkoi unleashes its final-form power!' },
+  sageowlmove: { name: 'Sage Wisdom', type: 'Leaf', power: 94, acc: 80, fx: 'Sageowl unleashes its final-form power!' },
+  auroraempressmove: { name: 'Aurora Empress', type: 'Frost', power: 96, acc: 78, fx: 'Auroraempress unleashes its final-form power!' },
+  galvadrakemove: { name: 'Galva Drake', type: 'Spark', power: 84, acc: 90, fx: 'Galvadrake unleashes its final-form power!' },
+  reeflordmove: { name: 'Reef Lord', type: 'Splash', power: 80, acc: 94, fx: 'Reeflord unleashes its final-form power!' },
+  granitelordmove: { name: 'Granite Lord', type: 'Stone', power: 80, acc: 94, fx: 'Granitelord unleashes its final-form power!' },
+  tsunamilordmove: { name: 'Tsunami Lord', type: 'Splash', power: 88, acc: 86, fx: 'Tsunamilord unleashes its final-form power!' },
+  pyrelordmove: { name: 'Pyre Lord', type: 'Ember', power: 82, acc: 92, fx: 'Pyrelord unleashes its final-form power!' },
 };
 export const TYPE_POWER: Record<string, string> = {
   Ember: 'flamefang', Leaf: 'spore', Splash: 'tide', Spark: 'voltbite',
@@ -175,18 +175,18 @@ export const SPECIES: Record<string, Species> = {
   aegihorn: { id: 'aegihorn', name: 'Aegihorn', type: 'Stone', type2: 'Spark', desc: 'A polished war-beetle whose horn hums with stored static.', hp: 76, atk: 84, def: 94, spd: 48, moves: ['steelhorn', 'basaltbash'], body: '#96a2ac', accent: '#46525c', belly: '#e8eef2', feature: 'horns', sheet: 7, col: 0, row: 0, stage: 2, scale: 1.18, evoMove: 'aegicharge' },
   lagoonaga: { id: 'lagoonaga', name: 'Lagoonaga', type: 'Splash', type2: 'Gale', desc: 'A seahorse dragon that rides lake mists in great spirals.', hp: 70, atk: 84, def: 68, spd: 80, moves: ['tidewyrm', 'tide'], body: '#1eb8a8', accent: '#12549a', belly: '#d8f5e8', feature: 'fins', sheet: 7, col: 1, row: 0, stage: 2, scale: 1.18, evoMove: 'abyssalspiral' },
   prismastag: { id: 'prismastag', name: 'Prismastag', type: 'Frost', type2: 'Shade', desc: 'A crystal stag whose antlers scatter rainbows over the summit.', hp: 72, atk: 86, def: 72, spd: 88, moves: ['crystalprance', 'icicle'], body: '#8a4ad9', accent: '#46207c', belly: '#e9dcff', feature: 'horns', sheet: 7, col: 0, row: 1, stage: 2, scale: 1.18, evoMove: 'prismaburst' },
-  infernovix: { id: 'infernovix', name: 'Infernovix', type: 'Ember', type2: 'Gale', desc: 'A nine-tailed inferno fox said to light lost travellers home.', hp: 78, atk: 95, def: 76, spd: 94, moves: ['flamefang', 'cyclone'], body: '#e85a1d', accent: '#8a2408', belly: '#ffe3c2', feature: 'ears', sheet: 7, col: 1, row: 1, stage: 3, scale: 1.34, evoMove: 'solarinferno' , apex: true },
-  sylvatitan: { id: 'sylvatitan', name: 'Sylvatitan', type: 'Leaf', type2: 'Stone', desc: 'An eldergrove titan with a miniature forest growing on its back.', hp: 90, atk: 88, def: 96, spd: 66, moves: ['spore', 'rockroll'], body: '#3d8a44', accent: '#1c4a26', belly: '#eef7cf', feature: 'leafcap', sheet: 8, col: 0, row: 0, stage: 3, scale: 1.34, evoMove: 'eldergrove' , apex: true },
-  aegislume: { id: 'aegislume', name: 'Aegislume', type: 'Splash', type2: 'Stone', desc: 'A fortress turtle whose pearl crown can calm any storm.', hp: 86, atk: 90, def: 94, spd: 74, moves: ['tide', 'icicle'], body: '#2e96c9', accent: '#14548a', belly: '#e3f6fd', feature: 'shell', sheet: 8, col: 1, row: 0, stage: 3, scale: 1.34, evoMove: 'aegistide' , apex: true },
+  infernovix: { id: 'infernovix', name: 'Infernovix', type: 'Ember', type2: 'Gale', desc: 'A nine-tailed inferno fox said to light lost travellers home.', hp: 89, atk: 106, def: 76, spd: 94, moves: ['flamefang', 'cyclone'], body: '#e85a1d', accent: '#8a2408', belly: '#ffe3c2', feature: 'ears', sheet: 7, col: 1, row: 1, stage: 3, scale: 1.34, evoMove: 'solarinferno' , apex: true },
+  sylvatitan: { id: 'sylvatitan', name: 'Sylvatitan', type: 'Leaf', type2: 'Stone', desc: 'An eldergrove titan with a miniature forest growing on its back.', hp: 102, atk: 101, def: 96, spd: 66, moves: ['spore', 'rockroll'], body: '#3d8a44', accent: '#1c4a26', belly: '#eef7cf', feature: 'leafcap', sheet: 8, col: 0, row: 0, stage: 3, scale: 1.34, evoMove: 'eldergrove' , apex: true },
+  aegislume: { id: 'aegislume', name: 'Aegislume', type: 'Splash', type2: 'Stone', desc: 'A fortress turtle whose pearl crown can calm any storm.', hp: 96, atk: 101, def: 94, spd: 74, moves: ['tide', 'icicle'], body: '#2e96c9', accent: '#14548a', belly: '#e3f6fd', feature: 'shell', sheet: 8, col: 1, row: 0, stage: 3, scale: 1.34, evoMove: 'aegistide' , apex: true },
   solarix: { id: 'solarix', name: 'Solarix', type: 'Ember', type2: 'Gale', desc: 'A legendary golden phoenix glimpsed over sun-baked rocky hills.', hp: 92, atk: 102, def: 84, spd: 98, moves: ['solflare', 'cyclone'], body: '#f2b33d', accent: '#d92c1a', belly: '#fff3c4', feature: 'wings', sheet: 8, col: 0, row: 1, stage: 1, scale: 1.42, evoMove: 'phoenixflare', legendary: true },
   pelagorath: { id: 'pelagorath', name: 'Pelagorath', type: 'Splash', type2: 'Shade', desc: 'A legendary deep-sea leviathan sleeping beneath Mirror Lake.', hp: 98, atk: 100, def: 92, spd: 78, moves: ['tidewyrm', 'umbral'], body: '#1668b8', accent: '#0c2c54', belly: '#cdeef7', feature: 'fins', sheet: 8, col: 1, row: 1, stage: 1, scale: 1.46, evoMove: 'leviathansurge', legendary: true },
   /* ---- 8 shrine legendaries: sheets 9-10 are the supplied legendary sheets ---- */
   solmira: { id: 'solmira', name: 'Solmira', type: 'Celestial', type2: 'Gale', desc: 'A celestial white-gold dragon wreathed in rings of dawn light, said to judge the worthy from the sunny heights.', hp: 122, atk: 124, def: 112, spd: 118, moves: ['solflare', 'cyclone'], body: '#f7ead0', accent: '#d9a400', belly: '#fffaf0', feature: 'wings', sheet: 9, col: 0, row: 0, stage: 1, scale: 1.55, evoMove: 'celestialjudgment', legendary: true },
   nyxalor: { id: 'nyxalor', name: 'Nyxalor', type: 'Void', type2: 'Shade', desc: 'A void galaxy serpent whose coils hold a pocket of deep space; stars go out where its shadow passes.', hp: 118, atk: 128, def: 108, spd: 122, moves: ['moonbeam', 'umbral'], body: '#3b1a6a', accent: '#12082e', belly: '#7a3fd1', feature: 'fins', sheet: 9, col: 1, row: 0, stage: 1, scale: 1.55, evoMove: 'voidcollapse', legendary: true },
   terrathos: { id: 'terrathos', name: 'Terrathos', type: 'Earth', type2: 'Stone', desc: 'A mountain titan golem with pine forests on its shoulders and glowing runes carved by the first miners.', hp: 140, atk: 122, def: 136, spd: 62, moves: ['basaltbash', 'rockroll'], body: '#8a7968', accent: '#4a3a28', belly: '#c9b896', feature: 'spikes', sheet: 9, col: 0, row: 1, stage: 1, scale: 1.6, evoMove: 'tectonicwrath', legendary: true },
-  aurorune: { id: 'aurorune', name: 'Aurorune', type: 'Frost', type2: 'Aurora', desc: 'An aurora ice stag whose crystal antlers paint ribbons of light over the far shore of Mirror Lake.', hp: 116, atk: 118, def: 110, spd: 124, moves: ['glintshard', 'icicle'], body: '#cdeef7', accent: '#5b4a9a', belly: '#ffffff', feature: 'horns', sheet: 9, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'auroraveil', legendary: true, crop: { x: 0.08, y: 0.36, w: 0.84, h: 0.64 } },
+  aurorune: { id: 'aurorune', name: 'Aurorune', type: 'Aurora', type2: 'Frost', desc: 'An aurora ice stag whose crystal antlers paint ribbons of light over the far shore of Mirror Lake.', hp: 116, atk: 118, def: 110, spd: 124, moves: ['glintshard', 'icicle'], body: '#cdeef7', accent: '#5b4a9a', belly: '#ffffff', feature: 'horns', sheet: 9, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'auroraveil', legendary: true, crop: { x: 0.08, y: 0.36, w: 0.84, h: 0.64 } },
   voltris: { id: 'voltris', name: 'Voltris', type: 'Spark', type2: 'Gale', desc: 'A storm thunder tiger that races the route hills inside its own personal thunderstorm.', hp: 114, atk: 126, def: 104, spd: 134, moves: ['voltbite', 'cyclone'], body: '#2e4a9a', accent: '#16265c', belly: '#cdd9ff', feature: 'ears', sheet: 10, col: 0, row: 0, stage: 1, scale: 1.5, evoMove: 'tempestfang', legendary: true },
-  sakuriel: { id: 'sakuriel', name: 'Sakuriel', type: 'Leaf', type2: 'Life', desc: 'A blossom life guardian deer; wherever its hooves touch, the forest flowers out of season.', hp: 124, atk: 116, def: 114, spd: 112, moves: ['petaldance', 'spore'], body: '#f7e8ef', accent: '#c9577b', belly: '#ffffff', feature: 'horns', sheet: 10, col: 1, row: 0, stage: 1, scale: 1.5, evoMove: 'bloomrequiem', legendary: true },
+  sakuriel: { id: 'sakuriel', name: 'Sakuriel', type: 'Life', type2: 'Leaf', desc: 'A blossom life guardian deer; wherever its hooves touch, the forest flowers out of season.', hp: 124, atk: 116, def: 114, spd: 112, moves: ['petaldance', 'spore'], body: '#f7e8ef', accent: '#c9577b', belly: '#ffffff', feature: 'horns', sheet: 10, col: 1, row: 0, stage: 1, scale: 1.5, evoMove: 'bloomrequiem', legendary: true },
   pyrovex: { id: 'pyrovex', name: 'Pyrovex', type: 'Ember', type2: 'Stone', desc: 'A magma phoenix dragon nesting in the volcanic corner of the hills, reborn in every eruption.', hp: 120, atk: 130, def: 108, spd: 116, moves: ['magmabite', 'flamefang'], body: '#d93a1a', accent: '#5c0f08', belly: '#ffd9c2', feature: 'wings', sheet: 10, col: 0, row: 1, stage: 1, scale: 1.55, evoMove: 'magmaeruption', legendary: true },
   chronowl: { id: 'chronowl', name: 'Chronowl', type: 'Time', type2: 'Shade', desc: 'A timekeeper clockwork owl that winds the hours of the valley and hoots a minute before it happens.', hp: 118, atk: 120, def: 116, spd: 108, moves: ['hootgust', 'moonbeam'], body: '#2e4a7a', accent: '#8a6a1d', belly: '#e8dcc4', feature: 'wings', sheet: 10, col: 1, row: 1, stage: 1, scale: 1.5, evoMove: 'chronostrike', legendary: true },
   /* ---- wave 2: drawn-sprite species (sheet 99 = procedural sprite) ---- */
@@ -305,14 +305,14 @@ export const SPECIES: Record<string, Species> = {
   worldrootwyrm: { id: 'worldrootwyrm', name: 'Worldrootwyrm', type: 'Leaf', type2: 'Gale', desc: 'A flowering world-tree grows from its back; its roots are said to hold the whole forest together.', hp: 106, atk: 114, def: 98, spd: 92, moves: ['eldergrove', 'cyclone'], body: '#5e9a3a', accent: '#3d7a2e', belly: '#f2f9d8', feature: 'wings', sheet: 37, col: 1, row: 0, stage: 3, scale: 1.38 , apex: true },
   polariswolf: { id: 'polariswolf', name: 'Polariswolf', type: 'Frost', type2: 'Spark', desc: 'Aurora wings and the north star on its brow; lost climbers follow it down from the Summit.', hp: 100, atk: 116, def: 92, spd: 110, moves: ['auroraveil', 'tempestfang'], body: '#eef6fb', accent: '#3aa8c9', belly: '#ffffff', feature: 'wings', sheet: 37, col: 0, row: 1, stage: 3, scale: 1.38 , apex: true },
   /* ---- apex final forms for every two-stage line (reuse stage-2 art, golden aura) ---- */
-  eclipsevane: { id: 'eclipsevane', name: 'Eclipsevane', type: 'Shade', type2: 'Gale', desc: 'Its wings blot out the moon; Whisperwood goes silent when it crosses the sky.', hp: 86, atk: 102, def: 76, spd: 100, moves: ['umbral', 'cyclone'], body: '#612ea9', accent: '#230e43', belly: '#cbbde8', feature: 'wings', sheet: 38, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'eclipsevanemove', apex: true },
+  eclipsevane: { id: 'eclipsevane', name: 'Eclipsevane', type: 'Gale', type2: 'Shade', desc: 'Its wings blot out the moon; Whisperwood goes silent when it crosses the sky.', hp: 86, atk: 102, def: 76, spd: 100, moves: ['umbral', 'cyclone'], body: '#612ea9', accent: '#230e43', belly: '#cbbde8', feature: 'wings', sheet: 38, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'eclipsevanemove', apex: true },
   granititan: { id: 'granititan', name: 'Granititan', type: 'Stone', desc: 'A mountain of a hound; wildflower meadows grow across its granite back.', hp: 102, atk: 96, def: 102, spd: 62, moves: ['rockroll', 'tackle'], body: '#8d7054', accent: '#49321b', belly: '#e8ded0', feature: 'ears', sheet: 38, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'granititanmove', apex: true },
-  rosaluna: { id: 'rosaluna', name: 'Rosaluna', type: 'Gale', type2: 'Leaf', desc: 'The moon-rose empress; her wings bloom with a new rose for every admirer.', hp: 86, atk: 96, def: 76, spd: 98, moves: ['petaldance', 'vine'], body: '#db749a', accent: '#932e51', belly: '#ffe9ef', feature: 'wings', sheet: 38, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'rosalunamove', apex: true },
-  frostpaladin: { id: 'frostpaladin', name: 'Frostpaladin', type: 'Frost', type2: 'Stone', desc: 'A glacier-armoured paladin whose lance has never once melted.', hp: 90, atk: 96, def: 86, spd: 80, moves: ['icicle', 'bubble'], body: '#2a9ab8', accent: '#185486', belly: '#ffffff', feature: 'wings', sheet: 38, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'frostpaladinmove', apex: true },
+  rosaluna: { id: 'rosaluna', name: 'Rosaluna', type: 'Gale', type2: 'Leaf', desc: 'The moon-rose empress; her wings bloom with a new rose for every admirer.', hp: 90, atk: 101, def: 76, spd: 98, moves: ['petaldance', 'vine'], body: '#db749a', accent: '#932e51', belly: '#ffe9ef', feature: 'wings', sheet: 38, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'rosalunamove', apex: true },
+  frostpaladin: { id: 'frostpaladin', name: 'Frostpaladin', type: 'Frost', type2: 'Stone', desc: 'A glacier-armoured paladin whose lance has never once melted.', hp: 96, atk: 103, def: 86, spd: 80, moves: ['icicle', 'bubble'], body: '#2a9ab8', accent: '#185486', belly: '#ffffff', feature: 'wings', sheet: 38, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'frostpaladinmove', apex: true },
   volcaniclaw: { id: 'volcaniclaw', name: 'Volcaniclaw', type: 'Ember', type2: 'Stone', desc: 'A living volcano crab; rivers of lava run between the plates of its shell.', hp: 98, atk: 106, def: 94, spd: 66, moves: ['magmabite', 'basaltbash'], body: '#b8261a', accent: '#490c06', belly: '#ffd9c2', feature: 'spikes', sheet: 39, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'volcaniclawmove', apex: true },
-  voltitan: { id: 'voltitan', name: 'Voltitan', type: 'Spark', type2: 'Gale', desc: 'A thunder titan ram; its charge is heard three valleys away.', hp: 92, atk: 98, def: 86, spd: 78, moves: ['stormwool', 'voltbite'], body: '#decaa0', accent: '#5486a5', belly: '#ffffff', feature: 'horns', sheet: 39, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'voltitanmove', apex: true },
+  voltitan: { id: 'voltitan', name: 'Voltitan', type: 'Spark', type2: 'Gale', desc: 'A thunder titan ram; its charge is heard three valleys away.', hp: 97, atk: 104, def: 86, spd: 78, moves: ['stormwool', 'voltbite'], body: '#decaa0', accent: '#5486a5', belly: '#ffffff', feature: 'horns', sheet: 39, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'voltitanmove', apex: true },
   cosmovant: { id: 'cosmovant', name: 'Cosmovant', type: 'Shade', type2: 'Spark', desc: 'It has seen the first star born and keeps the memory behind its eyes.', hp: 90, atk: 104, def: 80, spd: 90, moves: ['moonbeam', 'zap'], body: '#1f3570', accent: '#0c1636', belly: '#cdd9ff', feature: 'wings', sheet: 39, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'cosmovantmove', apex: true },
-  sporelord: { id: 'sporelord', name: 'Sporelord', type: 'Leaf', type2: 'Shade', desc: 'Emperor of the pond court; its cap carries a whole glowing mushroom city.', hp: 98, atk: 96, def: 88, spd: 72, moves: ['spore', 'mudsplash'], body: '#389a45', accent: '#1c4924', belly: '#eef7cf', feature: 'leafcap', sheet: 39, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'sporelordmove', apex: true },
+  sporelord: { id: 'sporelord', name: 'Sporelord', type: 'Leaf', type2: 'Shade', desc: 'Emperor of the pond court; its cap carries a whole glowing mushroom city.', hp: 103, atk: 102, def: 88, spd: 72, moves: ['spore', 'mudsplash'], body: '#389a45', accent: '#1c4924', belly: '#eef7cf', feature: 'leafcap', sheet: 39, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'sporelordmove', apex: true },
   helimane: { id: 'helimane', name: 'Helimane', type: 'Ember', type2: 'Gale', desc: 'The sun lion king; noon lasts a little longer wherever it roars.', hp: 92, atk: 108, def: 80, spd: 92, moves: ['solflare', 'flamefang'], body: '#d58e1a', accent: '#a03b17', belly: '#fff3c4', feature: 'tail', sheet: 40, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'helimanemove', apex: true },
   aegititan: { id: 'aegititan', name: 'Aegititan', type: 'Stone', type2: 'Spark', desc: 'A fortress beetle; lightning dances harmlessly across its polished shell.', hp: 100, atk: 106, def: 110, spd: 64, moves: ['steelhorn', 'basaltbash'], body: '#8a959e', accent: '#384149', belly: '#e8eef2', feature: 'horns', sheet: 40, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'aegititanmove', apex: true },
   abyssaga: { id: 'abyssaga', name: 'Abyssaga', type: 'Splash', type2: 'Gale', desc: 'A deep-lake dragon whose spirals can pull mist down from the clouds.', hp: 94, atk: 106, def: 84, spd: 96, moves: ['tidewyrm', 'tide'], body: '#1ba99a', accent: '#0e437b', belly: '#d8f5e8', feature: 'fins', sheet: 40, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'abyssagamove', apex: true },
@@ -320,12 +320,12 @@ export const SPECIES: Record<string, Species> = {
   mirewraith: { id: 'mirewraith', name: 'Mirewraith', type: 'Splash', type2: 'Shade', desc: 'The marsh wraith; its lantern eyes now burn through any fog.', hp: 94, atk: 108, def: 84, spd: 94, moves: ['tide', 'umbral'], body: '#304973', accent: '#111c31', belly: '#a8c8e8', feature: 'wings', sheet: 41, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'mirewraithmove', apex: true },
   calderatitan: { id: 'calderatitan', name: 'Calderatitan', type: 'Ember', type2: 'Stone', desc: 'A walking mountain caldera; hot springs bubble up in its footprints.', hp: 108, atk: 106, def: 104, spd: 60, moves: ['lavaclaw', 'basaltbash'], body: '#7e381f', accent: '#341409', belly: '#ffd9b8', feature: 'spikes', sheet: 41, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'calderatitanmove', apex: true },
   tempestferret: { id: 'tempestferret', name: 'Tempestferret', type: 'Gale', type2: 'Spark', desc: 'It rides the heart of a tornado and steers it like a boat.', hp: 90, atk: 102, def: 78, spd: 112, moves: ['cyclone', 'voltbite'], body: '#83c6b8', accent: '#165548', belly: '#f2fffb', feature: 'longears', sheet: 41, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'tempestferretmove', apex: true },
-  avalahare: { id: 'avalahare', name: 'Avalahare', type: 'Frost', type2: 'Gale', desc: 'Every hop triggers a friendly avalanche that buries only snowmen.', hp: 92, atk: 104, def: 80, spd: 110, moves: ['icicle', 'cyclone'], body: '#bcd6e3', accent: '#306193', belly: '#ffffff', feature: 'longears', sheet: 41, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'avalaharemove', apex: true },
+  avalahare: { id: 'avalahare', name: 'Avalahare', type: 'Gale', type2: 'Frost', desc: 'Every hop triggers a friendly avalanche that buries only snowmen.', hp: 92, atk: 104, def: 80, spd: 110, moves: ['icicle', 'cyclone'], body: '#bcd6e3', accent: '#306193', belly: '#ffffff', feature: 'longears', sheet: 41, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'avalaharemove', apex: true },
   amperlynx: { id: 'amperlynx', name: 'Amperlynx', type: 'Spark', type2: 'Shade', desc: 'Blue lightning forms a crown between its ears when it purrs.', hp: 90, atk: 110, def: 78, spd: 106, moves: ['voltbite', 'umbral'], body: '#d5a938', accent: '#2f3b61', belly: '#fff3c4', feature: 'ears', sheet: 42, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'amperlynxmove', apex: true },
   reefsovereign: { id: 'reefsovereign', name: 'Reefsovereign', type: 'Splash', type2: 'Leaf', desc: 'Sovereign of the reef; coral castles grow wherever it rests.', hp: 102, atk: 102, def: 98, spd: 78, moves: ['coral', 'tide'], body: '#d57056', accent: '#6e251b', belly: '#fff0e6', feature: 'horns', sheet: 42, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'reefsovereignmove', apex: true },
-  eclipsemoth: { id: 'eclipsemoth', name: 'Eclipsemoth', type: 'Shade', type2: 'Gale', desc: 'Its wings carry a permanent eclipse; moths gather to worship the dark.', hp: 92, atk: 108, def: 80, spd: 100, moves: ['umbral', 'cyclone'], body: '#563d8a', accent: '#1c1133', belly: '#cbbde8', feature: 'wings', sheet: 42, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'eclipsemothmove', apex: true },
+  eclipsemoth: { id: 'eclipsemoth', name: 'Eclipsemoth', type: 'Gale', type2: 'Shade', desc: 'Its wings carry a permanent eclipse; moths gather to worship the dark.', hp: 92, atk: 108, def: 80, spd: 100, moves: ['umbral', 'cyclone'], body: '#563d8a', accent: '#1c1133', belly: '#cbbde8', feature: 'wings', sheet: 42, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'eclipsemothmove', apex: true },
   oaksovereign: { id: 'oaksovereign', name: 'Oaksovereign', type: 'Leaf', type2: 'Stone', desc: 'The first oak of Whisperwood walks again, crowned in golden leaves.', hp: 102, atk: 102, def: 102, spd: 64, moves: ['fernlash', 'rockroll'], body: '#704b2c', accent: '#30481b', belly: '#c9a876', feature: 'horns', sheet: 42, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'oaksovereignmove', apex: true },
-  dewyrm: { id: 'dewyrm', name: 'Dewyrm', type: 'Splash', type2: 'Gale', desc: 'A mist dragon that weaves rainbows through morning fog over the lake.', hp: 92, atk: 106, def: 78, spd: 104, moves: ['tide', 'cyclone'], body: '#448dc6', accent: '#163b61', belly: '#eaf7ff', feature: 'fins', sheet: 43, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'dewyrmmove', apex: true },
+  dewyrm: { id: 'dewyrm', name: 'Dewyrm', type: 'Gale', type2: 'Splash', desc: 'A mist dragon that weaves rainbows through morning fog over the lake.', hp: 92, atk: 106, def: 78, spd: 104, moves: ['tide', 'cyclone'], body: '#448dc6', accent: '#163b61', belly: '#eaf7ff', feature: 'fins', sheet: 43, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'dewyrmmove', apex: true },
   ashenfang: { id: 'ashenfang', name: 'Ashenfang', type: 'Ember', type2: 'Shade', desc: 'Its flame mane burns white-hot; shepherds swear it guards the whole hills.', hp: 96, atk: 110, def: 80, spd: 98, moves: ['flamefang', 'shade'], body: '#656168', accent: '#281e21', belly: '#e8e0d8', feature: 'ears', sheet: 43, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'ashenfangmove', apex: true },
   galepetrel: { id: 'galepetrel', name: 'Galepetrel', type: 'Gale', type2: 'Spark', desc: 'It outflies storms and laughs at lightning from inside the clouds.', hp: 90, atk: 106, def: 76, spd: 114, moves: ['cyclone', 'zap'], body: '#19707f', accent: '#092e3b', belly: '#eafbfb', feature: 'wings', sheet: 43, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'galepetrelmove', apex: true },
   bouldertitan: { id: 'bouldertitan', name: 'Bouldertitan', type: 'Stone', type2: 'Leaf', desc: 'A mountain toad; the pine on its back is now a whole forest.', hp: 110, atk: 100, def: 110, spd: 54, moves: ['rockroll', 'vine'], body: '#7e7e86', accent: '#36393e', belly: '#e2e0d2', feature: 'spikes', sheet: 43, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'bouldertitanmove', apex: true },
@@ -333,7 +333,7 @@ export const SPECIES: Record<string, Species> = {
   moonfang: { id: 'moonfang', name: 'Moonfang', type: 'Shade', desc: 'The moon wolf; its crescent brow is always full.', hp: 94, atk: 112, def: 78, spd: 108, moves: ['umbral', 'quickjab'], body: '#2a213e', accent: '#0b0818', belly: '#7a68a8', feature: 'ears', sheet: 44, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'moonfangmove', apex: true },
   ursaglacia: { id: 'ursaglacia', name: 'Ursaglacia', type: 'Frost', type2: 'Stone', desc: 'A glacier bear so vast that summit climbers camp in its shadow.', hp: 108, atk: 108, def: 100, spd: 68, moves: ['icicle', 'rockroll'], body: '#d7e0e6', accent: '#4b769c', belly: '#ffffff', feature: 'spikes', sheet: 44, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'ursaglaciamove', apex: true },
   tidelord: { id: 'tidelord', name: 'Tidelord', type: 'Splash', type2: 'Stone', desc: 'Lord of the tides; Mirror Lake rises to greet it.', hp: 100, atk: 108, def: 100, spd: 64, moves: ['tide', 'rockroll'], body: '#197f8d', accent: '#093641', belly: '#e2f7f5', feature: 'antenna', sheet: 44, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'tidelordmove', apex: true },
-  empressbloom: { id: 'empressbloom', name: 'Empressbloom', type: 'Leaf', type2: 'Gale', desc: 'Empress of Sunpetal; her gown is a garden that blooms year-round.', hp: 92, atk: 108, def: 78, spd: 96, moves: ['petaldance', 'cyclone'], body: '#e3c56a', accent: '#6e4e10', belly: '#fff8e2', feature: 'wings', sheet: 45, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'empressbloommove', apex: true },
+  empressbloom: { id: 'empressbloom', name: 'Empressbloom', type: 'Life', type2: 'Leaf', desc: 'Empress of Sunpetal; her gown is a garden that blooms year-round.', hp: 92, atk: 108, def: 78, spd: 96, moves: ['petaldance', 'cyclone'], body: '#e3c56a', accent: '#6e4e10', belly: '#fff8e2', feature: 'wings', sheet: 45, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'empressbloommove', apex: true },
   magmadrake: { id: 'magmadrake', name: 'Magmadrake', type: 'Ember', type2: 'Splash', desc: 'A magma drake that swims through lava like warm bathwater.', hp: 102, atk: 110, def: 90, spd: 68, moves: ['magmabite', 'tide'], body: '#442e22', accent: '#180e09', belly: '#f2a65a', feature: 'spikes', sheet: 45, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'magmadrakemove', apex: true },
   tempestrat: { id: 'tempestrat', name: 'Tempestrat', type: 'Spark', desc: 'The storm rat king; thunder is just it clearing its throat.', hp: 90, atk: 110, def: 74, spd: 114, moves: ['voltbite', 'quickjab'], body: '#707e93', accent: '#242e3e', belly: '#e2ecf7', feature: 'ears', sheet: 45, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'tempestratmove', apex: true },
   elderhart: { id: 'elderhart', name: 'Elderhart', type: 'Leaf', desc: 'The forest hart; spring follows wherever its flowering antlers pass.', hp: 102, atk: 108, def: 90, spd: 88, moves: ['fernlash', 'thorn'], body: '#a98d68', accent: '#3e5524', belly: '#fbf3e2', feature: 'horns', sheet: 45, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'elderhartmove', apex: true },
@@ -353,7 +353,7 @@ export const SPECIES: Record<string, Species> = {
   mistsovereign: { id: 'mistsovereign', name: 'Mistsovereign', type: 'Splash', type2: 'Shade', desc: 'Sovereign of mist; it can vanish a whole lake into fog.', hp: 94, atk: 112, def: 78, spd: 112, moves: ['tide', 'umbral'], body: '#a0afbb', accent: '#4b5b6a', belly: '#eef4f8', feature: 'ears', sheet: 49, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'mistsovereignmove', apex: true },
   solarkoi: { id: 'solarkoi', name: 'Solarkoi', type: 'Ember', type2: 'Splash', desc: 'A solar koi whose fire wings light the lake like a second sunrise.', hp: 96, atk: 114, def: 80, spd: 104, moves: ['flamefang', 'tide'], body: '#de5217', accent: '#932e09', belly: '#fff0dd', feature: 'wings', sheet: 49, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'solarkoimove', apex: true },
   sageowl: { id: 'sageowl', name: 'Sageowl', type: 'Leaf', type2: 'Shade', desc: 'The sage of Whisperwood; even the wind asks it for advice.', hp: 98, atk: 110, def: 88, spd: 90, moves: ['fernlash', 'umbral'], body: '#8d7052', accent: '#3e5524', belly: '#f7efdd', feature: 'wings', sheet: 49, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'sageowlmove', apex: true },
-  auroraempress: { id: 'auroraempress', name: 'Auroraempress', type: 'Frost', type2: 'Gale', desc: 'Empress of the aurora; the whole sky dresses up when she flies.', hp: 92, atk: 112, def: 78, spd: 106, moves: ['icicle', 'cyclone'], body: '#d5e0e6', accent: '#246f7b', belly: '#ffffff', feature: 'wings', sheet: 50, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'auroraempressmove', apex: true },
+  auroraempress: { id: 'auroraempress', name: 'Auroraempress', type: 'Aurora', type2: 'Frost', desc: 'Empress of the aurora; the whole sky dresses up when she flies.', hp: 92, atk: 112, def: 78, spd: 106, moves: ['icicle', 'cyclone'], body: '#d5e0e6', accent: '#246f7b', belly: '#ffffff', feature: 'wings', sheet: 50, col: 0, row: 0, stage: 3, scale: 1.38, evoMove: 'auroraempressmove', apex: true },
   galvadrake: { id: 'galvadrake', name: 'Galvadrake', type: 'Spark', type2: 'Splash', desc: 'A lightning drake; power lines hum in harmony as it passes.', hp: 96, atk: 114, def: 80, spd: 102, moves: ['voltbite', 'tide'], body: '#19447f', accent: '#2e86b9', belly: '#dff4fd', feature: 'fins', sheet: 50, col: 1, row: 0, stage: 3, scale: 1.38, evoMove: 'galvadrakemove', apex: true },
   reeflord: { id: 'reeflord', name: 'Reeflord', type: 'Splash', type2: 'Leaf', desc: 'Lord of the reef; a living coral reef walks at its side.', hp: 96, atk: 110, def: 84, spd: 100, moves: ['tide', 'fernlash'], body: '#2aa99a', accent: '#b96048', belly: '#eafaf5', feature: 'ears', sheet: 50, col: 0, row: 1, stage: 3, scale: 1.38, evoMove: 'reeflordmove', apex: true },
   granitelord: { id: 'granitelord', name: 'Granitelord', type: 'Stone', type2: 'Gale', desc: 'Lord of the summit winds; its crystal talons carve the clouds.', hp: 98, atk: 112, def: 96, spd: 100, moves: ['basaltbash', 'cyclone'], body: '#656168', accent: '#2e2b31', belly: '#d8d2cc', feature: 'wings', sheet: 50, col: 1, row: 1, stage: 3, scale: 1.38, evoMove: 'granitelordmove', apex: true },
@@ -514,20 +514,24 @@ export const TYPE_COLORS: Record<string, string> = {
   Stone: '#8a7968', Gale: '#2e8b7a', Shade: '#5b4a7a', Frost: '#6aa8cf', Plain: '#8b8b7a',
   Celestial: '#d9a400', Void: '#3b1a6a', Earth: '#7a5a34', Aurora: '#7a3fd1', Life: '#c9577b', Time: '#8a6a1d',
 };
+/* STRONG is the single source of truth; WEAK below is derived as its
+   exact inverse so matchups can never be one-directional. */
 export const STRONG: Record<string, string[]> = {
-  Ember: ['Leaf', 'Frost'], Leaf: ['Splash', 'Stone'], Splash: ['Ember', 'Stone'],
-  Spark: ['Splash', 'Gale'], Stone: ['Ember', 'Spark', 'Gale', 'Frost'],
-  Gale: ['Leaf'], Frost: ['Gale', 'Leaf'], Shade: ['Shade'], Plain: [],
-  Celestial: ['Shade', 'Void'], Void: ['Celestial', 'Shade'], Earth: ['Ember', 'Spark'],
-  Aurora: ['Shade', 'Gale'], Life: ['Stone', 'Splash'], Time: ['Gale', 'Shade'],
+  Ember: ['Leaf', 'Frost', 'Aurora', 'Life'], Leaf: ['Splash', 'Stone', 'Earth'],
+  Splash: ['Ember', 'Stone', 'Earth'], Spark: ['Splash', 'Gale'],
+  Stone: ['Ember', 'Spark', 'Gale', 'Frost', 'Plain'], Gale: ['Leaf'],
+  Frost: ['Gale', 'Leaf', 'Life'], Shade: ['Shade'],
+  Plain: [], Celestial: ['Shade', 'Void'],
+  Void: ['Celestial', 'Shade', 'Time'], Earth: ['Ember', 'Spark'],
+  Aurora: ['Shade', 'Gale'], Life: ['Stone', 'Splash'],
+  Time: ['Gale', 'Shade'],
 };
-export const WEAK: Record<string, string[]> = {
-  Ember: ['Splash', 'Stone'], Leaf: ['Ember', 'Gale', 'Frost'], Splash: ['Leaf', 'Spark'],
-  Spark: ['Stone'], Stone: ['Leaf', 'Splash'], Gale: ['Spark', 'Stone', 'Frost'],
-  Frost: ['Ember', 'Stone'], Shade: [], Plain: ['Stone'],
-  Celestial: ['Void'], Void: ['Celestial'], Earth: ['Leaf', 'Splash'],
-  Aurora: ['Ember'], Life: ['Ember', 'Frost'], Time: ['Void'],
-};
+export const WEAK: Record<string, string[]> = (() => {
+  const w: Record<string, string[]> = {};
+  for (const t of Object.keys(STRONG)) w[t] = [];
+  for (const [a, bs] of Object.entries(STRONG)) for (const b of bs) (w[b] ??= []).push(a);
+  return w;
+})();
 
 export type StatKey = 'hp' | 'atk' | 'def' | 'spd';
 export type StatSpread = Record<StatKey, number>;
@@ -614,7 +618,10 @@ export const statsOf = (m: Monster) => {
   const calc = (base: number, k: StatKey) => Math.floor((base + m.level * 2 + ivBonus(iv[k], m.level) + evBonus(ev[k], m.level)) * natureMult(m, k) * (k === 'atk' && m.status === 'burn' ? 0.5 : 1) * (k === 'spd' && m.status === 'paralysis' ? 0.5 : 1));
   return { atk: calc(s.atk, 'atk'), def: calc(s.def, 'def'), spd: calc(s.spd, 'spd') };
 };
-export const xpNeed = (level: number) => 30 + level * 15;
+/* Steepening curve (feature53): a same-level win is ~1 level early,
+   ~3 wins/level at 50, ~5 at 90, so beasts no longer outrace the
+   trainer-level gates. */
+export const xpNeed = (level: number) => Math.round(30 + level * 12 + level * level * 0.45);
 export function movesOf(m: Monster): string[] {
   const s = speciesOf(m);
   /* Evolved forms lead with the stronger move learned on evolution,
@@ -761,11 +768,12 @@ export function makeMonster(speciesId: string, level: number, shiny = false): Mo
 export function awardXp(mon: Monster, amount: number): { mon: Monster; logs: string[] } {
   let m = { ...mon, xp: mon.xp + amount };
   const logs = [`${speciesOf(m).name} gained ${amount} XP.`];
-  while (m.xp >= xpNeed(m.level)) {
+  while (m.level < 100 && m.xp >= xpNeed(m.level)) {
     m = { ...m, xp: m.xp - xpNeed(m.level), level: m.level + 1 };
     m = { ...m, hp: Math.max(m.hp, Math.min(maxHp(m), m.hp + 6)) };
     logs.push(`${speciesOf(m).name} grew to level ${m.level}!`);
   }
+  if (m.level >= 100) m = { ...m, level: 100, xp: 0 };
   return { mon: m, logs };
 }
 export function effectiveness(moveType: string, defType: string) {
@@ -783,6 +791,8 @@ export const ABILITIES: Record<string, { name: string; desc: string }> = {
   Shade: { name: 'Sniper', desc: 'Critical hits happen twice as often.' },
   Frost: { name: 'Snow Veil', desc: 'Takes 10% less damage; Frost moves hit 10% harder.' },
   Plain: { name: 'Adaptability', desc: 'Same-type moves get a bigger bonus (1.5x).' },
+  Aurora: { name: 'Cosmic Aura', desc: 'Its own-type moves hit 15% harder.' },
+  Life: { name: 'Overgrow', desc: 'Life moves hit 30% harder below 1/3 HP.' },
 };
 export const abilityOf = (mon: Monster) => ABILITIES[speciesOf(mon).type] ?? { name: 'Cosmic Aura', desc: 'Its own-type moves hit 15% harder.' };
 /* Apply a hit: ability immunities/absorbs, Sturdy, Focus Sash, Sitrus. */
@@ -840,6 +850,6 @@ export function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, 
   const critChance = (abName === 'Sniper' || attacker.heldItem === 'scopeLens') ? 1 / 8 : 1 / 16;
   const crit = Math.random() < critChance ? 1.5 : 1;
   const rand = 0.88 + Math.random() * 0.24;
-  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.24 + attacker.level * 0.032) * eff * stab * bonus * crit * rand));
+  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.34 + attacker.level * 0.022) * eff * stab * bonus * crit * rand));
   return { dmg, eff, crit: crit > 1 };
 }

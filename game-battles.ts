@@ -1,4 +1,4 @@
-import { ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
+import { ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
 import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
@@ -18,8 +18,6 @@ export function useBattleStarters(ctx: Record<string, any>) {
     const idx = firstAlive(party);
     const pp: Record<string, number> = {};
     movesOf(party[idx]).forEach((id) => { pp[`${party[idx].uid}:${id}`] = ppMax(id); });
-    setBattleWeather(weatherAtMinute(clockMinRef.current));
-    if (kind === 'wild') team.forEach((mm) => { const r = Math.random(); if (!mm.heldItem && r < 0.1) mm.heldItem = 'sitrusBerry'; else if (!mm.heldItem && r < 0.12) mm.heldItem = 'leftovers'; else if (!mm.heldItem && r < 0.14) mm.heldItem = 'muscleBand'; });
     setBattle({ kind, trainerId, title, rarity, enemyTeam: team, enemyIndex: 0, playerIndex: idx, log: [intro], phase: 'menu', pp, boosts: { ...ZERO_BOOSTS } });
   }
   /* Shared wild-encounter entry (grass rolls + visible roamers). Dex seen
@@ -50,7 +48,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
   function startShrineBattle(shrine: Shrine) {
     setShrinePopup(null);
     announceLegend('encounter', shrine.speciesId);
-    /* Shrine legendaries roll shiny at the same 1/2500 rate when
+    /* Shrine legendaries roll shiny at the same 1/500 rate when
        challenged; a shiny catch is still the one catch per save. */
     const shiny = rollShiny();
     if (shiny) announceShiny('encounter', shrine.speciesId);
@@ -225,7 +223,7 @@ export function useBattleActions(ctx: Record<string, any>) {
       * (SHRINE_LEGENDARIES.includes(enemy.speciesId) ? 0.09
         : foe.legendary ? 0.32
         : stageOf(foe) >= 3 ? 0.38 : stageOf(foe) === 2 ? 0.72 : 1)
-      * (item.ballMult || 1) * typeMult * (enemy.status ? (enemy.status === 'sleep' || enemy.status === 'freeze' ? 2 : 1.5) : 1)));
+      * (item.ballMult || 1) * typeMult));
   };
 
   function applyWinRewards(b: Battle, logs: string[]) {
@@ -305,12 +303,8 @@ export function useBattleActions(ctx: Record<string, any>) {
     let result: Battle['result'];
     setLunge('player'); setTimeout(() => setLunge(null), spd(520));
     setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
-    const stCheck = statusBlock(newParty[newActive]);
-    newParty[newActive] = stCheck.mon;
-    if (!stCheck.canMove) logs.splice(0, logs.length, ...stCheck.logs);
-    else if (stCheck.logs.length) logs.unshift(...stCheck.logs);
-    if (!stCheck.canMove || Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
-      if (stCheck.canMove) logs.push('But it missed!');
+    if (Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
+      logs.push('But it missed!');
       playFx('enemy', move.type, false, 1, 200, true);
       const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
       newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
@@ -320,7 +314,7 @@ export function useBattleActions(ctx: Record<string, any>) {
       enemyLungeSoon();
     } else {
       const { dmg, eff, crit } = damageCalc(activeMon, foe, move, 1 + 0.3 * battle.boosts.atk);
-      const hitRes = applyHit(foe, move, dmg); Object.assign(foe, hitRes.mon); logs.push(...hitRes.logs);
+      foe.hp = Math.max(0, foe.hp - dmg);
       showDmgPop('enemy', { dmg, crit, eff });
       playFx('enemy', move.type, crit, eff);
       if (crit) logs.push('A critical hit!');
@@ -339,8 +333,6 @@ export function useBattleActions(ctx: Record<string, any>) {
         const awarded = awardXp(newParty[newActive], baseXp * (incenseBoost ? 2 : 1) * (gemXpBoost ? 2 : 1));
         trackDaily('levelUp', awarded.mon.level - newParty[newActive].level);
         newParty[newActive] = awarded.mon; logs.push(...awarded.logs);
-        const evAward = awardEvs(newParty[newActive], foe);
-        newParty[newActive] = evAward.mon; logs.push(...evAward.logs);
         /* Trainer XP scales with foe level; trainer/gym foes pay 1.5x,
            legendaries 3x. */
         const trainerGain = Math.round((25 + foe.level * 10) / 2
@@ -364,7 +356,6 @@ export function useBattleActions(ctx: Record<string, any>) {
           phase = 'done'; result = 'won';
         }
       } else {
-        const chip = statusChip(foe); Object.assign(foe, chip.mon); logs.push(...chip.logs);
         const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
         newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
         if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
@@ -418,7 +409,7 @@ export function useBattleActions(ctx: Record<string, any>) {
           ...capturedBattle, phase: 'done', result: 'caught',
           log: [caught.shiny
             ? `✨ Gotcha! The SHINY ${speciesOf(caught).name} was caught and joined your party! ✨`
-            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!${caught.heldItem ? ` It was holding a ${ITEMS[caught.heldItem]?.name}!` : ''}`,
+            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!`,
           ...(catchTrainerLog ? [catchTrainerLog] : [])],
         });
       } else {

@@ -2,7 +2,7 @@ import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConica
 import { Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { formatLastPlayed, legendaryCaughtCount, profileDisplayName, sbEnsureSession, sbFetch } from './game-systems';
 import { ArrowLeftRight, Heart, Minus } from 'lucide-react';
-import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, evOf, evTotal, ivOf, ivPercent, ivRating, statsOf } from './game-monsters';
+import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
 import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
@@ -10,7 +10,7 @@ import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, PREMIUM_UPGRADES, GEM_BOOSTS, 
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
-import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, applyHit, abilityOf, natureOf, statusBlock, statusChip, STATUS_ICON, getBattleWeather, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
+import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
 import type { ItemDef, Monster, Species } from './game-monsters';
 import { ZERO_BOOSTS, formatCountdown, rewardLabel } from './game-systems';
 import { NPCS, WEATHER_ICON, isNightMinute, shrineOf, weatherAtMinute, zoneAt } from './game-world';
@@ -251,13 +251,6 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
   const move = MOVES[moveId];
   const target = party[activeIndex];
-  const enemyCheck = statusBlock(enemy); Object.assign(enemy, enemyCheck.mon);
-  if (!enemyCheck.canMove) {
-    logs.push(...enemyCheck.logs);
-    const chip0 = statusChip(target); Object.assign(target, chip0.mon); logs.push(...chip0.logs);
-    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
-  }
-  logs.push(...enemyCheck.logs);
   logs.push(`${speciesOf(enemy).name} used ${move.name}!`);
   if (move.fx) logs.push(move.fx);
   /* Swift Charm stages raise evasion, so foe accuracy drops. */
@@ -266,7 +259,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
   }
   const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
-  const hitRes = applyHit(target, move, dmg); Object.assign(target, hitRes.mon); logs.push(...hitRes.logs);
+  target.hp = Math.max(0, target.hp - dmg);
   if (crit) logs.push('A critical hit!');
   if (eff > 1) logs.push("It's super effective!");
   if (eff < 1) logs.push("It's not very effective...");
@@ -276,11 +269,6 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
     return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
-  }
-  const chip = statusChip(target); Object.assign(target, chip.mon); logs.push(...chip.logs);
-  if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
-    target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
-    logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
   }
   return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
 }
@@ -496,7 +484,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* battle log */}
             <div className="battle-log mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
-              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()} · {WEATHER_ICON[getBattleWeather() as keyof typeof WEATHER_ICON]} {getBattleWeather()}</p>
+              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
               {battle.log.map((line, i) => (
                 <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
                   style={line.includes('critical') ? { color: '#ffd54d' }
@@ -720,7 +708,7 @@ export function Hud(ctx: Record<string, any>) {
                       <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
                     )}
                     {gemBoosts.shinyCharmUntil > storeNow && (
-                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/250 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
+                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/100 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
                     )}
                   </p>
                 )}
@@ -1665,7 +1653,7 @@ export function Panels(ctx: Record<string, any>) {
   const tradeValue = (speciesId: string, level: number, shiny?: boolean) => {
     const s = SPECIES[speciesId]; if (!s) return 0;
     const stage = s.legendary ? 3.2 : stageLabel(s).includes('Final') ? 1.9 : stageLabel(s).includes('Stage 2') ? 1.35 : 1;
-    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 3.5 : 1));
+    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 2.6 : 1));
   };
   const makeOffers = (seed: number) => {
     let r = seed * 9301 + 49297;
@@ -1678,7 +1666,7 @@ export function Panels(ctx: Record<string, any>) {
       const cands = pool.filter((s: any) => stageLabel(s).includes(wantStage));
       const sp: any = cands[Math.floor(rnd() * cands.length)] || pool[Math.floor(rnd() * pool.length)];
       const level = Math.max(3, Math.min(95, avg + Math.floor(rnd() * 17) - 6));
-      const shiny = rnd() < 0.0025;
+      const shiny = rnd() < 0.01;
       const types = ['Ember', 'Splash', 'Leaf', 'Spark', 'Frost', 'Stone', 'Gale', 'Shade'];
       return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
         speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
@@ -1882,22 +1870,6 @@ export function Panels(ctx: Record<string, any>) {
                             <p className="mt-2 text-sm font-bold">
                               {movesOf(m).map((mv) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}
                             </p>
-                            {(() => { const iv = ivOf(m); const ev = evOf(m); return (
-                              <div className="mt-2 rounded-xl bg-black/25 px-3 py-2">
-                                <p className="text-xs font-black">{ivRating(m)} IVs · {ivPercent(m)}% <span className="text-white/50">· EVs {evTotal(m)}/510</span></p>
-                                <div className="mt-1 grid grid-cols-4 gap-1 text-center text-[11px] font-black">
-                                  {(['hp', 'atk', 'def', 'spd'] as const).map((k) => (
-                                    <span key={k} className="rounded-lg bg-white/10 px-1 py-1">
-                                      <span className="block text-white/50">{k.toUpperCase()}</span>
-                                      <span className={iv[k] === 31 ? 'text-[#ffd54d]' : iv[k] >= 25 ? 'text-[#7ee2c0]' : ''}>{iv[k]}</span>
-                                      <span className="block text-white/45">EV {ev[k]}</span>
-                                    </span>
-                                  ))}
-                                </div>
-                              </div> ); })()}
-                            <p className="mt-1.5 text-xs font-bold text-white/70">✨ <span className="text-[#ffd54d]">{abilityOf(m).name}</span> — {abilityOf(m).desc}<br />🧬 Nature: <span className="text-[#ffd54d]">{natureOf(m).name}</span>{natureOf(m).up ? ` (+${natureOf(m).up!.toUpperCase()} −${natureOf(m).down!.toUpperCase()})` : ' (neutral)'}{m.status ? ` · ${STATUS_ICON[m.status]} ${m.status}` : ''}</p>
-                            <p className="text-xs font-bold text-white/70">{m.heldItem && ITEMS[m.heldItem] ? `${ITEMS[m.heldItem].emoji} Holding: ${ITEMS[m.heldItem].name}` : '🎒 Holding: nothing — equip from the bag'}</p>
-                            {m.heldItem && <button type="button" className="btn btn-soft mt-1 !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i)}>Take held item</button>}
                             <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
                             <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
                               <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
@@ -1967,14 +1939,14 @@ export function Panels(ctx: Record<string, any>) {
                       return (
                         <div key={cat.id} className="mt-4">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
-                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : cat.id === 'tms' ? '💿' : cat.id === 'held' ? '🎒' : '💎'} {cat.label}
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : '💎'} {cat.label}
                           </h3>
                           {owned.length === 0 ? (
                             <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
                           ) : (
                             <div className="mt-2 grid gap-2">
                               {owned.map((item) => {
-                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts' || item.cat === 'tms' || item.cat === 'held';
+                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts';
                                 return (
                                   <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5">
                                     <ItemIcon item={item} size={42} />
@@ -2255,7 +2227,7 @@ export function Panels(ctx: Record<string, any>) {
                   const wantBonus = offer && mySpecies && (mySpecies.type === offer.wantType || mySpecies.type2 === offer.wantType) ? 1.25 : 1;
                   const myVal = mine ? Math.round(tradeValue(mine.speciesId, mine.level, mine.shiny) * wantBonus) : 0;
                   const ratio = offerVal ? myVal / offerVal : 0;
-                  const acceptChance = ratio >= 0.88 ? 1 : ratio >= 0.7 ? 0.05 + ((ratio - 0.7) / 0.18) * 0.35 : 0;
+                  const acceptChance = ratio >= 0.88 ? 1 : ratio >= 0.7 ? 0.2 + ((ratio - 0.7) / 0.18) * 0.6 : 0;
                   const verdict = !mine ? '' : ratio >= 1.15 ? 'Generous offer — they will love this' : ratio >= 0.88 ? 'Fair trade — guaranteed' : ratio >= 0.7 ? `A bit light — ${Math.round(acceptChance * 100)}% chance they accept` : 'Lowball — expect a no';
                   const propose = () => {
                     if (!offer || !mine) return;
@@ -2804,8 +2776,8 @@ export function TitleScreens(ctx: Record<string, any>) {
                   <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
                   <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
                   <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
-                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in every town. Weather also affects battle: sun boosts Ember, rain boosts Splash, storms boost Spark, snow boosts Frost, fog boosts Shade.</li>
-                  <li>Shops (or the hotbar store button) sell balls, tonics, battle charms, TMs & HMs, held items and EV vitamins — and buy items back at half price. Every beast has IVs, EVs, a nature and an ability: check its party card, ask Judge Vera in Bramblevale to read its IVs, or pay Tutor Kai to teach it a move.</li>
+                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
+                  <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 60%, Stage 2 30%, Final form 9%, Legendary 1% where each stage is eligible.</li>
                   <li>🔁 Trades: open the Trade Centre (T or the hotbar arrows). Trainers post beasts hourly; offer one of yours, match their wanted type for a bonus, and keep it fair or they walk away.</li>

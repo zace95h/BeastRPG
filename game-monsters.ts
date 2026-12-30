@@ -4,10 +4,6 @@
 export type MoveDef = { name: string; type: string; power: number; acc: number; fx?: string };
 export const MOVES: Record<string, MoveDef> = {
   tackle: { name: 'Tackle', type: 'Plain', power: 38, acc: 100 },
-  hmcut: { name: 'Verdant Cut', type: 'Leaf', power: 70, acc: 95 },
-  hmstrength: { name: 'Boulder Heave', type: 'Stone', power: 80, acc: 100 },
-  hmsurf: { name: 'Mirror Surf', type: 'Splash', power: 90, acc: 100 },
-  hmfly: { name: 'Sky Soar', type: 'Gale', power: 90, acc: 95 },
   quickjab: { name: 'Quick Jab', type: 'Plain', power: 34, acc: 100 },
   ember: { name: 'Ember Puff', type: 'Ember', power: 46, acc: 95 },
   flamefang: { name: 'Flame Fang', type: 'Ember', power: 58, acc: 90 },
@@ -529,75 +525,16 @@ export const WEAK: Record<string, string[]> = {
   Aurora: ['Ember'], Life: ['Ember', 'Frost'], Time: ['Void'],
 };
 
-export type StatKey = 'hp' | 'atk' | 'def' | 'spd';
-export type StatSpread = Record<StatKey, number>;
-export type Monster = { uid: string; speciesId: string; level: number; xp: number; hp: number; shiny?: boolean; ivs?: StatSpread; evs?: StatSpread; tmMoves?: string[]; heldItem?: string; nature?: string; status?: StatusKind; statusTurns?: number };
-/* IVs: innate 0-31 per stat, rolled at birth. EVs: trained 0-252 per
-   stat, 510 total, earned by defeating foes. Old saves have neither:
-   IVs derive deterministically from uid so a beast keeps its genes,
-   EVs start at 0. */
-const hashStr = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-export const ivOf = (m: Monster): StatSpread => m.ivs ?? {
-  hp: hashStr(m.uid + 'hp') % 32, atk: hashStr(m.uid + 'atk') % 32,
-  def: hashStr(m.uid + 'def') % 32, spd: hashStr(m.uid + 'spd') % 32,
-};
-export const evOf = (m: Monster): StatSpread => ({ hp: 0, atk: 0, def: 0, spd: 0, ...(m.evs ?? {}) });
-export const evTotal = (m: Monster) => { const e = evOf(m); return e.hp + e.atk + e.def + e.spd; };
-export const ivPercent = (m: Monster) => { const i = ivOf(m); return Math.round(((i.hp + i.atk + i.def + i.spd) / 124) * 100); };
-export const ivRating = (m: Monster) => { const p = ivPercent(m); return p >= 95 ? '👑 Flawless' : p >= 85 ? '⭐ Amazing' : p >= 70 ? '💪 Great' : p >= 50 ? '👍 Good' : p >= 30 ? '🙂 Decent' : '🌱 Humble'; };
-export type StatusKind = 'burn' | 'poison' | 'paralysis' | 'sleep' | 'freeze';
-export const STATUS_ICON: Record<StatusKind, string> = { burn: '🔥', poison: '☠️', paralysis: '⚡', sleep: '💤', freeze: '🧊' };
-export const NATURES: { name: string; up?: StatKey; down?: StatKey }[] = [
-  { name: 'Hardy' }, { name: 'Docile' }, { name: 'Serious' },
-  { name: 'Adamant', up: 'atk', down: 'spd' }, { name: 'Brave', up: 'atk', down: 'def' },
-  { name: 'Bold', up: 'def', down: 'atk' }, { name: 'Impish', up: 'def', down: 'spd' },
-  { name: 'Timid', up: 'spd', down: 'atk' }, { name: 'Jolly', up: 'spd', down: 'def' },
-
-];
-export const natureOf = (mon: Monster) => NATURES.find((n) => n.name === ({ Careful: 'Bold', Naughty: 'Brave', Lonely: 'Brave', Hasty: 'Jolly', Modest: 'Jolly' } as Record<string, string>)[mon.nature ?? ''] ?? mon.nature) ?? NATURES[hashStr(mon.uid + 'nature') % NATURES.length];
-const natureMult = (mon: Monster, k: StatKey) => { const n = natureOf(mon); return n.up === k ? 1.1 : n.down === k ? 0.9 : 1; };
-let battleWeather = 'Sunny';
-export function setBattleWeather(w: string) { battleWeather = w; }
-export const getBattleWeather = () => battleWeather;
-export function statusBlock(mon: Monster): { mon: Monster; canMove: boolean; logs: string[] } {
-  const name = speciesOf(mon).name; let next = { ...mon };
-  if (mon.status === 'sleep' || mon.status === 'freeze') {
-    const left = (mon.statusTurns ?? 2) - 1;
-    if (left <= 0) { next = { ...next, status: undefined, statusTurns: undefined }; return { mon: next, canMove: true, logs: [`${name} ${mon.status === 'sleep' ? 'woke up' : 'thawed out'}!`] }; }
-    next.statusTurns = left;
-    return { mon: next, canMove: false, logs: [`${STATUS_ICON[mon.status]} ${name} is ${mon.status === 'sleep' ? 'fast asleep' : 'frozen solid'}!`] };
-  }
-  if (mon.status === 'paralysis' && Math.random() < 0.25) return { mon: next, canMove: false, logs: [`⚡ ${name} is paralyzed and can't move!`] };
-  return { mon: next, canMove: true, logs: [] };
-}
-export function statusChip(mon: Monster): { mon: Monster; logs: string[] } {
-  if ((mon.status !== 'burn' && mon.status !== 'poison') || mon.hp <= 1) return { mon, logs: [] };
-  const dmg = Math.max(1, Math.floor(maxHp(mon) / 16));
-  const next = { ...mon, hp: Math.max(1, mon.hp - dmg) };
-  return { mon: next, logs: [`${STATUS_ICON[mon.status]} ${speciesOf(mon).name} took ${dmg} ${mon.status} damage!`] };
-}
-const ivBonus = (iv: number, level: number) => Math.floor((iv * level) / 100);
-const evBonus = (ev: number, level: number) => Math.floor((Math.floor(ev / 4) * level) / 100);
-export function awardEvs(mon: Monster, foe: Monster): { mon: Monster; logs: string[] } {
-  const fs = speciesOf(foe);
-  const key = (['hp', 'atk', 'def', 'spd'] as StatKey[]).reduce((a, b) => (fs[b] > fs[a] ? b : a));
-  const amount = fs.legendary ? 4 : (fs.stage ?? 1) + 1;
-  const evs = evOf(mon); const total = evTotal(mon);
-  const gain = Math.max(0, Math.min(amount, 252 - evs[key], 510 - total));
-  if (!gain) return { mon, logs: [] };
-  const next = { ...mon, evs: { ...evs, [key]: evs[key] + gain } };
-  if (key === 'hp') next.hp = Math.min(maxHp(next), next.hp + (maxHp(next) - maxHp(mon)));
-  return { mon: next, logs: [`💪 +${gain} ${key.toUpperCase()} EV (${next.evs[key]}/252)`] };
-}
+export type Monster = { uid: string; speciesId: string; level: number; xp: number; hp: number; shiny?: boolean };
 /* Shiny monsters: a rare alternate-color variant. Rolled independently
    (after the species/stage/legendary roll) for every wild encounter,
    shrine challenge, and visible grass roamer. Same stats and catch rate. */
-export const SHINY_RATE = 1 / 2500;
+export const SHINY_RATE = 1 / 500;
 /* Gem-store Shiny Charm: while active (timestamp set from the
-   profile's saved boost state) shiny odds improve to 1/250. */
+   profile's saved boost state) shiny odds improve to 1/100. */
 let shinyCharmUntilMs = 0;
 export function setShinyCharmUntilMs(v: number) { shinyCharmUntilMs = v; }
-export const rollShiny = () => Math.random() < (Date.now() < shinyCharmUntilMs ? 1 / 250 : SHINY_RATE);
+export const rollShiny = () => Math.random() < (Date.now() < shinyCharmUntilMs ? 1 / 100 : SHINY_RATE);
 /* One deterministic hue shift per species, shared by DOM sprites (CSS
    filter) and canvas drawing (ctx.filter) so a shiny looks the same
    everywhere — clearly different, still recognizable. */
@@ -608,11 +545,10 @@ export function shinyFilter(speciesId: string) {
   return `hue-rotate(${hue}deg) saturate(1.45) brightness(1.08)`;
 }
 export const speciesOf = (m: Monster) => SPECIES[resolveSpeciesId(m.speciesId)];
-export const maxHp = (m: Monster) => speciesOf(m).hp + m.level * 4 + ivBonus(ivOf(m).hp, m.level) + evBonus(evOf(m).hp, m.level);
+export const maxHp = (m: Monster) => speciesOf(m).hp + m.level * 4;
 export const statsOf = (m: Monster) => {
-  const s = speciesOf(m); const iv = ivOf(m); const ev = evOf(m);
-  const calc = (base: number, k: StatKey) => Math.floor((base + m.level * 2 + ivBonus(iv[k], m.level) + evBonus(ev[k], m.level)) * natureMult(m, k) * (k === 'atk' && m.status === 'burn' ? 0.5 : 1) * (k === 'spd' && m.status === 'paralysis' ? 0.5 : 1));
-  return { atk: calc(s.atk, 'atk'), def: calc(s.def, 'def'), spd: calc(s.spd, 'spd') };
+  const s = speciesOf(m);
+  return { atk: s.atk + m.level * 2, def: s.def + m.level * 2, spd: s.spd + m.level * 2 };
 };
 export const xpNeed = (level: number) => 30 + level * 15;
 export function movesOf(m: Monster): string[] {
@@ -623,44 +559,21 @@ export function movesOf(m: Monster): string[] {
     ? [s.evoMove, s.moves[0], TYPE_POWER[s.type], s.moves[1]]
     : [s.moves[0], TYPE_POWER[s.type], s.moves[1], 'quickjab'];
   const out: string[] = [];
-  for (const id of [...(m.tmMoves ?? []), ...list]) if (MOVES[id] && !out.includes(id)) out.push(id);
+  for (const id of list) if (!out.includes(id)) out.push(id);
   if (!out.includes('tackle')) out.push('tackle');
   return out.slice(0, 4);
-}
-export const HM_MOVE_IDS = ['hmcut', 'hmstrength', 'hmsurf', 'hmfly'];
-export const canLearnMove = (mon: Monster, moveId: string) => {
-  const mv = MOVES[moveId]; const s = speciesOf(mon);
-  return !!mv && (mv.type === 'Plain' || mv.type === s.type || mv.type === s.type2);
-};
-export function teachMove(mon: Monster, moveId: string): { mon: Monster; forgot?: string } | { error: string } {
-  const s = speciesOf(mon); const mv = MOVES[moveId];
-  if (!mv) return { error: 'That disc is blank.' };
-  if (movesOf(mon).includes(moveId)) return { error: `${s.name} already knows ${mv.name}.` };
-  if (!canLearnMove(mon, moveId)) return { error: `${s.name} (${s.type}${s.type2 ? '/' + s.type2 : ''}) can't learn ${mv.type}-type ${mv.name}.` };
-  const taught = [...(mon.tmMoves ?? [])];
-  let forgot: string | undefined;
-  if (taught.length >= 2) {
-    const idx = taught.findIndex((id) => !HM_MOVE_IDS.includes(id));
-    if (idx < 0) return { error: `${s.name} knows two HM moves, and HM moves can't be forgotten.` };
-    forgot = MOVES[taught[idx]].name;
-    taught.splice(idx, 1);
-  }
-  taught.push(moveId);
-  return { mon: { ...mon, tmMoves: taught }, forgot };
 }
 export const ppMax = (moveId: string) => (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId].power >= 44 ? 15 : 25);
 
 /* ---------------- items / shop catalog ---------------- */
 
-export type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts' | 'tools' | 'tms' | 'held';
+export type ItemCategory = 'balls' | 'healing' | 'battle' | 'boosts' | 'tools';
 export const ITEM_CATEGORIES: { id: ItemCategory; label: string }[] = [
   { id: 'balls', label: 'Balls' },
   { id: 'healing', label: 'Healing' },
   { id: 'battle', label: 'Battle' },
   { id: 'boosts', label: 'Evolution/Boosts' },
   { id: 'tools', label: 'Tools' },
-  { id: 'tms', label: 'TMs & HMs' },
-  { id: 'held', label: 'Held Items' },
 ];
 export type ItemDef = {
   id: string; name: string; cat: ItemCategory; price: number; emoji: string; color: string;
@@ -668,7 +581,7 @@ export type ItemDef = {
   ballMult?: number; typeBoost?: string; guaranteed?: boolean;
   heal?: number; revive?: boolean; fullHeal?: boolean; cure?: boolean;
   boostStat?: 'atk' | 'def' | 'spd' | 'acc'; ppRestore?: boolean; escape?: boolean;
-  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean; keyItem?: boolean; bait?: boolean; teachMove?: string; hm?: boolean; held?: boolean; evStat?: StatKey;
+  xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean; keyItem?: boolean; bait?: boolean;
 };
 export const ITEMS: Record<string, ItemDef> = {
   valeBall: { id: 'valeBall', name: 'Vale Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
@@ -696,37 +609,6 @@ export const ITEMS: Record<string, ItemDef> = {
   xpIncense: { id: 'xpIncense', name: 'XP Incense', cat: 'boosts', price: 700, emoji: '🪔', color: '#e89b0c', xpIncense: true, desc: 'Light it to double the next 3 XP awards your party earns in battle.' },
   valeRod: { id: 'valeRod', name: 'Vale Fishing Rod', cat: 'tools', price: 500, emoji: '🎣', color: '#2e86c9', keyItem: true, sellable: false, desc: 'Key item. Stand by any water — Mirror Lake, the river — and press E to cast. Splash monsters you cannot find in grass bite here!' },
   sweetBait: { id: 'sweetBait', name: 'Sweet Bait', cat: 'tools', price: 60, emoji: '🪱', color: '#c9577b', bait: true, desc: 'Used automatically when fishing: guarantees a bite and doubles the chance of a rare catch. One per cast.' },
-  tm01: { id: 'tm01', name: 'TM01 Flame Fang', cat: 'tms', price: 2500, emoji: '💿', color: '#e4572e', teachMove: 'flamefang', desc: 'Teaches Flame Fang (Ember, 58 power) to a Ember-type beast. One use. A beast can hold 2 taught moves.' },
-  tm02: { id: 'tm02', name: 'TM02 Spore Burst', cat: 'tms', price: 2500, emoji: '💿', color: '#4c9a4c', teachMove: 'spore', desc: 'Teaches Spore Burst (Leaf, 56 power) to a Leaf-type beast. One use. A beast can hold 2 taught moves.' },
-  tm03: { id: 'tm03', name: 'TM03 Tide Slap', cat: 'tms', price: 2500, emoji: '💿', color: '#2e86c9', teachMove: 'tide', desc: 'Teaches Tide Slap (Splash, 58 power) to a Splash-type beast. One use. A beast can hold 2 taught moves.' },
-  tm04: { id: 'tm04', name: 'TM04 Volt Bite', cat: 'tms', price: 2500, emoji: '💿', color: '#d9a400', teachMove: 'voltbite', desc: 'Teaches Volt Bite (Spark, 58 power) to a Spark-type beast. One use. A beast can hold 2 taught moves.' },
-  tm05: { id: 'tm05', name: 'TM05 Rock Roll', cat: 'tms', price: 2500, emoji: '💿', color: '#8a6a4a', teachMove: 'rockroll', desc: 'Teaches Rock Roll (Stone, 60 power) to a Stone-type beast. One use. A beast can hold 2 taught moves.' },
-  tm06: { id: 'tm06', name: 'TM06 Cyclone Spin', cat: 'tms', price: 2500, emoji: '💿', color: '#2e8b7a', teachMove: 'cyclone', desc: 'Teaches Cyclone Spin (Gale, 58 power) to a Gale-type beast. One use. A beast can hold 2 taught moves.' },
-  tm07: { id: 'tm07', name: 'TM07 Umbral Claw', cat: 'tms', price: 2500, emoji: '💿', color: '#5b3a8a', teachMove: 'umbral', desc: 'Teaches Umbral Claw (Shade, 60 power) to a Shade-type beast. One use. A beast can hold 2 taught moves.' },
-  tm08: { id: 'tm08', name: 'TM08 Icicle Jab', cat: 'tms', price: 2500, emoji: '💿', color: '#3fa7c9', teachMove: 'icicle', desc: 'Teaches Icicle Jab (Frost, 60 power) to a Frost-type beast. One use. A beast can hold 2 taught moves.' },
-  tm09: { id: 'tm09', name: 'TM09 Pyre Whirl', cat: 'tms', price: 7000, emoji: '💿', color: '#e4572e', teachMove: 'pyrewhirl', desc: 'Teaches Pyre Whirl (Ember, 72 power) to a Ember-type beast. One use. A beast can hold 2 taught moves.' },
-  tm10: { id: 'tm10', name: 'TM10 Verdant Quake', cat: 'tms', price: 7000, emoji: '💿', color: '#4c9a4c', teachMove: 'verdantquake', desc: 'Teaches Verdant Quake (Leaf, 74 power) to a Leaf-type beast. One use. A beast can hold 2 taught moves.' },
-  tm11: { id: 'tm11', name: 'TM11 Tidal Surge', cat: 'tms', price: 7000, emoji: '💿', color: '#2e86c9', teachMove: 'tidalsurge', desc: 'Teaches Tidal Surge (Splash, 74 power) to a Splash-type beast. One use. A beast can hold 2 taught moves.' },
-  tm12: { id: 'tm12', name: 'TM12 Tempest Ram', cat: 'tms', price: 7500, emoji: '💿', color: '#d9a400', teachMove: 'tempestram', desc: 'Teaches Tempest Ram (Spark, 76 power) to a Spark-type beast. One use. A beast can hold 2 taught moves.' },
-  tm13: { id: 'tm13', name: 'TM13 Granite Slam', cat: 'tms', price: 7500, emoji: '💿', color: '#8a6a4a', teachMove: 'graniteslam', desc: 'Teaches Granite Slam (Stone, 76 power) to a Stone-type beast. One use. A beast can hold 2 taught moves.' },
-  tm14: { id: 'tm14', name: 'TM14 Rose Storm', cat: 'tms', price: 7000, emoji: '💿', color: '#2e8b7a', teachMove: 'rosestorm', desc: 'Teaches Rose Storm (Gale, 74 power) to a Gale-type beast. One use. A beast can hold 2 taught moves.' },
-  tm15: { id: 'tm15', name: 'TM15 Galaxy Nova', cat: 'tms', price: 8000, emoji: '💿', color: '#5b3a8a', teachMove: 'galaxynova', desc: 'Teaches Galaxy Nova (Shade, 78 power) to a Shade-type beast. One use. A beast can hold 2 taught moves.' },
-  tm16: { id: 'tm16', name: 'TM16 Prisma Burst', cat: 'tms', price: 8000, emoji: '💿', color: '#3fa7c9', teachMove: 'prismaburst', desc: 'Teaches Prisma Burst (Frost, 78 power) to a Frost-type beast. One use. A beast can hold 2 taught moves.' },
-  hm01: { id: 'hm01', name: 'HM01 Verdant Cut', cat: 'tms', price: 6000, emoji: '📀', color: '#4c9a4c', teachMove: 'hmcut', hm: true, sellable: false, desc: 'Hidden Machine: teaches Verdant Cut (Leaf, 70 power). Reusable forever, never consumed, and HM moves cannot be forgotten.' },
-  hm02: { id: 'hm02', name: 'HM02 Boulder Heave', cat: 'tms', price: 10000, emoji: '📀', color: '#8a6a4a', teachMove: 'hmstrength', hm: true, sellable: false, desc: 'Hidden Machine: teaches Boulder Heave (Stone, 80 power). Reusable forever, never consumed, and HM moves cannot be forgotten.' },
-  hm03: { id: 'hm03', name: 'HM03 Mirror Surf', cat: 'tms', price: 15000, emoji: '📀', color: '#2e86c9', teachMove: 'hmsurf', hm: true, sellable: false, desc: 'Hidden Machine: teaches Mirror Surf (Splash, 90 power). Reusable forever, never consumed, and HM moves cannot be forgotten.' },
-  hm04: { id: 'hm04', name: 'HM04 Sky Soar', cat: 'tms', price: 15000, emoji: '📀', color: '#2e8b7a', teachMove: 'hmfly', hm: true, sellable: false, desc: 'Hidden Machine: teaches Sky Soar (Gale, 90 power). Reusable forever, never consumed, and HM moves cannot be forgotten.' },
-  leftovers: { id: 'leftovers', name: 'Leftovers', cat: 'held', price: 4000, emoji: '🍱', color: '#c98a4a', held: true, desc: 'Held: restores 1/16 max HP at the end of each turn. Use from the bag to equip; equipping another swaps it back.' },
-  muscleBand: { id: 'muscleBand', name: 'Muscle Band', cat: 'held', price: 3500, emoji: '💪', color: '#c92a1d', held: true, desc: 'Held: all moves deal 10% more damage. Use from the bag to equip; equipping another swaps it back.' },
-  expertBelt: { id: 'expertBelt', name: 'Expert Belt', cat: 'held', price: 5000, emoji: '🥋', color: '#5b3a8a', held: true, desc: 'Held: super-effective moves deal 20% more damage. Use from the bag to equip; equipping another swaps it back.' },
-  scopeLens: { id: 'scopeLens', name: 'Scope Lens', cat: 'held', price: 4000, emoji: '🔭', color: '#2e86c9', held: true, desc: 'Held: critical hits happen twice as often. Use from the bag to equip; equipping another swaps it back.' },
-  focusSash: { id: 'focusSash', name: 'Focus Sash', cat: 'held', price: 3000, emoji: '🎗️', color: '#d92c6a', held: true, desc: 'Held: if hit from full HP would faint it, survives on 1 HP. Consumed. Use from the bag to equip; equipping another swaps it back.' },
-  sitrusBerry: { id: 'sitrusBerry', name: 'Sitrus Berry', cat: 'held', price: 800, emoji: '🍋', color: '#d9a400', held: true, desc: 'Held: eats it below half HP to restore 25% HP. Consumed. Use from the bag to equip; equipping another swaps it back.' },
-  quickPowder: { id: 'quickPowder', name: 'Swift Feather', cat: 'held', price: 2500, emoji: '🪶', color: '#2e8b7a', held: true, desc: 'Held: Gale-style speed — moves deal 10% more if faster than the foe. Use from the bag to equip; equipping another swaps it back.' },
-  hpVitamin: { id: 'hpVitamin', name: 'HP Vitamin', cat: 'boosts', price: 1200, emoji: '❤️', color: '#3fa7e8', evStat: 'hp', desc: 'Grants +10 HP EVs to one beast (caps: 252 per stat, 510 total).' },
-  atkVitamin: { id: 'atkVitamin', name: 'Attack Vitamin', cat: 'boosts', price: 1200, emoji: '⚔️', color: '#3fa7e8', evStat: 'atk', desc: 'Grants +10 ATK EVs to one beast (caps: 252 per stat, 510 total).' },
-  defVitamin: { id: 'defVitamin', name: 'Defense Vitamin', cat: 'boosts', price: 1200, emoji: '🛡️', color: '#3fa7e8', evStat: 'def', desc: 'Grants +10 DEF EVs to one beast (caps: 252 per stat, 510 total).' },
-  spdVitamin: { id: 'spdVitamin', name: 'Speed Vitamin', cat: 'boosts', price: 1200, emoji: '💨', color: '#3fa7e8', evStat: 'spd', desc: 'Grants +10 SPD EVs to one beast (caps: 252 per stat, 510 total).' },
 };
 export const ITEM_LIST = Object.values(ITEMS);
 export const sellPriceOf = (item: ItemDef) => Math.floor(item.price / 2);
@@ -750,11 +632,7 @@ export function normalizeInventory(v: { inventory?: Record<string, number>; ball
 }
 let uidCounter = 0;
 export function makeMonster(speciesId: string, level: number, shiny = false): Monster {
-  const rollIv = () => Math.floor(Math.random() * 32);
-  const ivs: StatSpread = { hp: rollIv(), atk: rollIv(), def: rollIv(), spd: rollIv() };
-  const sp = SPECIES[resolveSpeciesId(speciesId)];
-  if (sp?.legendary) { const keys: StatKey[] = ['hp', 'atk', 'def', 'spd']; for (let i = 0; i < 3; i++) ivs[keys.splice(Math.floor(Math.random() * keys.length), 1)[0]] = 31; }
-  const m: Monster = { uid: `m${Date.now()}-${uidCounter++}`, speciesId, level, xp: 0, hp: 1, shiny: shiny || undefined, ivs, evs: { hp: 0, atk: 0, def: 0, spd: 0 }, nature: NATURES[Math.floor(Math.random() * NATURES.length)].name };
+  const m: Monster = { uid: `m${Date.now()}-${uidCounter++}`, speciesId, level, xp: 0, hp: 1, shiny: shiny || undefined };
   m.hp = maxHp(m);
   return m;
 }
@@ -773,73 +651,15 @@ export function effectiveness(moveType: string, defType: string) {
   if ((WEAK[moveType] || []).includes(defType)) return 0.6;
   return 1;
 }
-export const ABILITIES: Record<string, { name: string; desc: string }> = {
-  Ember: { name: 'Flash Fire', desc: 'Immune to Ember moves; Ember moves hit 30% harder below 1/3 HP.' },
-  Leaf: { name: 'Overgrow', desc: 'Leaf moves hit 30% harder below 1/3 HP.' },
-  Splash: { name: 'Water Absorb', desc: 'Splash moves heal it instead of hurting; Splash moves hit 30% harder below 1/3 HP.' },
-  Spark: { name: 'Volt Absorb', desc: 'Immune to Spark moves; its Spark moves hit 10% harder.' },
-  Stone: { name: 'Sturdy', desc: 'Survives a knockout hit from full HP on 1 HP.' },
-  Gale: { name: 'Swift Wings', desc: 'Moves hit 10% harder while faster than the foe.' },
-  Shade: { name: 'Sniper', desc: 'Critical hits happen twice as often.' },
-  Frost: { name: 'Snow Veil', desc: 'Takes 10% less damage; Frost moves hit 10% harder.' },
-  Plain: { name: 'Adaptability', desc: 'Same-type moves get a bigger bonus (1.5x).' },
-};
-export const abilityOf = (mon: Monster) => ABILITIES[speciesOf(mon).type] ?? { name: 'Cosmic Aura', desc: 'Its own-type moves hit 15% harder.' };
-/* Apply a hit: ability immunities/absorbs, Sturdy, Focus Sash, Sitrus. */
-export function applyHit(def: Monster, move: MoveDef, dmg: number): { mon: Monster; logs: string[] } {
-  const s = speciesOf(def); const ab = abilityOf(def).name; const logs: string[] = [];
-  let mon = { ...def };
-  if ((ab === 'Flash Fire' && move.type === 'Ember') || (ab === 'Volt Absorb' && move.type === 'Spark')) {
-    logs.push(`✨ ${s.name}'s ${ab} made it immune!`); return { mon, logs };
-  }
-  if (ab === 'Water Absorb' && move.type === 'Splash') {
-    mon.hp = Math.min(maxHp(mon), mon.hp + Math.floor(maxHp(mon) / 4));
-    logs.push(`💧 ${s.name}'s Water Absorb healed it!`); return { mon, logs };
-  }
-  const wasFull = mon.hp >= maxHp(mon);
-  mon.hp = Math.max(0, mon.hp - dmg);
-  if (mon.hp <= 0 && wasFull && ab === 'Sturdy') { mon.hp = 1; logs.push(`🪨 ${s.name} hung on with Sturdy!`); }
-  else if (mon.hp <= 0 && wasFull && mon.heldItem === 'focusSash') { mon.hp = 1; mon.heldItem = undefined; logs.push(`🎗️ ${s.name} hung on with its Focus Sash!`); }
-  if (mon.hp > 0 && mon.heldItem === 'sitrusBerry' && mon.hp < maxHp(mon) / 2) {
-    mon.hp = Math.min(maxHp(mon), mon.hp + Math.floor(maxHp(mon) / 4)); mon.heldItem = undefined;
-    logs.push(`🍋 ${s.name} ate its Sitrus Berry and recovered HP!`);
-  }
-  if (mon.hp <= 0) { mon.status = undefined; mon.statusTurns = undefined; }
-  if (mon.hp > 0 && !mon.status) {
-    const table: Record<string, [StatusKind, number]> = { Ember: ['burn', 0.1], Leaf: ['poison', 0.1], Spark: ['paralysis', 0.1], Frost: ['freeze', 0.1], Shade: ['sleep', 0.06] };
-    const roll = table[move.type];
-    if (roll && s.type !== move.type && s.type2 !== move.type && Math.random() < roll[1]) {
-      mon.status = roll[0]; mon.statusTurns = roll[0] === 'sleep' || roll[0] === 'freeze' ? 2 + Math.floor(Math.random() * 2) : undefined;
-      logs.push(`${STATUS_ICON[roll[0]]} ${s.name} was ${roll[0] === 'burn' ? 'burned' : roll[0] === 'poison' ? 'poisoned' : roll[0] === 'paralysis' ? 'paralyzed' : roll[0] === 'sleep' ? 'put to sleep' : 'frozen'}!`);
-    }
-  }
-  return { mon, logs };
-}
 export function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, atkMult = 1, defMult = 1) {
   const a = statsOf(attacker); const d = statsOf(defender);
   const defSpecies = speciesOf(defender);
   const eff = effectiveness(move.type, defSpecies.type)
     * (defSpecies.type2 ? effectiveness(move.type, defSpecies.type2) : 1);
   const atkSpecies = speciesOf(attacker);
-  const abName = abilityOf(attacker).name;
-  const stab = move.type === atkSpecies.type || move.type === atkSpecies.type2 ? (abName === 'Adaptability' ? 1.5 : 1.2) : 1;
-  let bonus = 1;
-  if ((abName === 'Flash Fire' || abName === 'Overgrow' || abName === 'Water Absorb') && move.type === atkSpecies.type && attacker.hp <= maxHp(attacker) / 3) bonus *= 1.3;
-  if (abName === 'Volt Absorb' && move.type === 'Spark') bonus *= 1.1;
-  if (abName === 'Snow Veil' && move.type === 'Frost') bonus *= 1.1;
-  if (abName === 'Cosmic Aura' && move.type === atkSpecies.type) bonus *= 1.15;
-  if ((abName === 'Swift Wings' || attacker.heldItem === 'quickPowder') && a.spd > d.spd) bonus *= 1.1;
-  if (attacker.heldItem === 'muscleBand') bonus *= 1.1;
-  if (attacker.heldItem === 'expertBelt' && eff > 1) bonus *= 1.2;
-  if (abilityOf(defender).name === 'Snow Veil') bonus *= 0.9;
-  if (battleWeather === 'Sunny') { if (move.type === 'Ember') bonus *= 1.3; if (move.type === 'Splash') bonus *= 0.7; }
-  if (battleWeather === 'Rain') { if (move.type === 'Splash') bonus *= 1.3; if (move.type === 'Ember') bonus *= 0.7; }
-  if (battleWeather === 'Storm' && move.type === 'Spark') bonus *= 1.3;
-  if (battleWeather === 'Snow' && move.type === 'Frost') bonus *= 1.3;
-  if (battleWeather === 'Fog' && move.type === 'Shade') bonus *= 1.2;
-  const critChance = (abName === 'Sniper' || attacker.heldItem === 'scopeLens') ? 1 / 8 : 1 / 16;
-  const crit = Math.random() < critChance ? 1.5 : 1;
+  const stab = move.type === atkSpecies.type || move.type === atkSpecies.type2 ? 1.2 : 1;
+  const crit = Math.random() < 1 / 16 ? 1.5 : 1;
   const rand = 0.88 + Math.random() * 0.24;
-  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.24 + attacker.level * 0.032) * eff * stab * bonus * crit * rand));
+  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.24 + attacker.level * 0.032) * eff * stab * crit * rand));
   return { dmg, eff, crit: crit > 1 };
 }

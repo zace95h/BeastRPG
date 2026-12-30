@@ -674,8 +674,6 @@ export function findPath(sx: number, sy: number, tx: number, ty: number, lockedZ
 export type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
 export const NPCS: Npc[] = [
   { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The gym road runs north to Verdant Hollow first. Badge gates guard each region beyond, win badges to open the whole valley!'] },
-  { id: 'judge_vera', name: 'Judge Vera', x: 19, y: 93, color: '#7a3fd1', hair: '#2c1a4a', kind: 'folk', lines: ['I judge a beast\'s innate talent. Put the one you want read at the front of your party and talk to me.'] },
-  { id: 'tutor_kai', name: 'Tutor Kai', x: 23, y: 93, color: '#0e7c86', hair: '#123a3a', kind: 'folk', lines: ['For 5,000 coins I\'ll teach your lead beast a powerful move of its own type.'] },
   { id: 'bram', name: 'Old Bram', x: 29, y: 99, color: '#7a5fa8', hair: '#d8d8d8', kind: 'folk', lines: ['Type matchups matter, kid. Ember scorches Leaf, Leaf drinks up Splash, Splash douses Ember. Spark zaps Splash and Gale alike!'] },
   { id: 'pip', name: 'Pip', x: 57, y: 93, color: '#f2b33d', hair: '#2e86c9', kind: 'folk', lines: ['I saw a Noctivane giggling in Whisperwood Forest, north of town! You can spot wild monsters roaming the tall grass — weaken them first, then throw a Vale Ball.'] },
   { id: 'rowan', name: 'Trainer Rowan', x: 77, y: 93, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },

@@ -18,10 +18,12 @@ export const BUILDINGS: Building[] = [
   { x: 142, y: 44, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
   { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
-  { x: 164, y: 84, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
+  { x: 168, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#c93a12', wall: '#fff1e6', kind: 'house' },
+  { x: 191, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+  { x: 191, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
   { x: 170, y: 26, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
-  { x: 166, y: 102, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
-  { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+  { x: 179, y: 98, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
+  { x: 168, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 52, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff8ee', kind: 'house' },
@@ -68,7 +70,7 @@ export const BUILDINGS: Building[] = [
 export const TOWN_SHRINE_CENTERS = [
   { x: 30, y: 30 }, { x: 58, y: 50 }, { x: 140, y: 24 }, { x: 172, y: 20 },
   { x: 136, y: 56 }, { x: 166, y: 62 }, { x: 136, y: 92 }, { x: 66, y: 100 },
-  { x: 100, y: 112 },
+  { x: 100, y: 112 }, { x: 182, y: 92 },
 ];
 /* Door direction toward the town shrine: 0 south, 1 north, 2 east, 3 west.
    -1 = no shrine town nearby, keep the default south door. */
@@ -97,24 +99,24 @@ export const SIGNS: Record<string, string> = {
   '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
   '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
   '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
-  '68,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
+  '66,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
   '122,36': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
   '134,54': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
-  '160,28': 'Summit Gym Grounds — Gym 4. Captain Marisol waits in the gym, team level 34-37. Heal in Frostpeak first! Win her Summit Badge to open Crystalford.',
-  '144,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
-  '160,92': 'Emberfall Basin — Gym 6. Gym Leader Pyra waits in the red-roofed gym south; her team is level 48-51. Heal center east. Win her Emberfall Badge to open Coral Bay!',
+  '184,42': 'Frostpeak Village south — Gym 4, Captain Marisol, team level 34-37, in the gym at the south of town. Win her Summit Badge to open Crystalford.',
+  '162,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
+  '164,98': 'Emberfall Basin — heal center west, shop east, shrine in the plaza. Gym Leader Pyra waits in Gym 6 south; her team is level 48-51. Win her Emberfall Badge to open Coral Bay!',
   '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
   '66,92': 'Sunpetal Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '58,42': 'Mirrorport — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '30,22': 'Verdant Hollow — heal center and shop in the plaza. Follow the cobble roads to the next town.',
-  '172,12': 'Frostpeak Village — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+  '172,16': 'Frostpeak Village — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '136,84': 'Coral Bay Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '100,104': 'Dunehaven — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '166,54': 'Crystalford — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '140,16': 'Stormreach Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
 };
-export const LAMPS = [[18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
-export const FLOWERBEDS = [[6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
+export const LAMPS = [[176, 86], [188, 98], [18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
+export const FLOWERBEDS = [[170, 90], [6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
 export const FOUNTAIN = { x: 21, y: 101 };
 
 /* ---- legendary shrines: one altar at the centre of each town
@@ -128,7 +130,7 @@ export const SHRINES: Shrine[] = [
   { speciesId: 'chronowl', x: 136, y: 56, level: 51, color: '#e8c87a', hint: 'Centre of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
   { speciesId: 'terrathos', x: 166, y: 62, level: 52, color: '#7ee2c0', hint: 'Centre of Crystalford', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill beneath Crystalford breathes in its sleep.' },
   { speciesId: 'nyxalor', x: 136, y: 92, level: 54, color: '#b388eb', hint: 'Centre of Coral Bay Town', lore: 'The sea goes quiet around this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
-  { speciesId: 'pyrovex', x: 66, y: 100, level: 53, color: '#ff8a5c', hint: 'Centre of Sunpetal Town', lore: 'The altar stone is warm to the touch and veined with cooling magma, even here among the sunpetals.' },
+  { speciesId: 'pyrovex', x: 182, y: 92, level: 53, color: '#ff8a5c', hint: 'Centre of Emberfall Basin', lore: 'The altar stone is warm to the touch and veined with cooling magma. The whole town was built facing it.' },
 ];
 /* Empty shrine in the last town: no legendary sleeps here. Reserved as
    the future teleport to a new region and map. */
@@ -138,11 +140,16 @@ export const PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
    longer instead. Spawn zones/pools are unchanged, only relocated with
    their town. oldPosShift migrates pre-expansion save positions. */
 export const TOWN_MOVES = [
-  { cx: 58, cy: 50, dx: 0, dy: 10 },    // Mirrorport south, away from Verdant Hollow
-  { cx: 172, cy: 20, dx: 18, dy: 0 },   // Frostpeak east, away from Stormreach
-  { cx: 166, cy: 62, dx: 16, dy: 0 },   // Crystalford east, away from Pebblebrook
-  { cx: 136, cy: 92, dx: 6, dy: 16 },   // Coral Bay south-east, clear of Emberfall
-  { cx: 100, cy: 112, dx: 6, dy: 0 },   // Dunehaven east, away from Sunpetal
+  { cx: 58, cy: 50, dx: 0, dy: 14 },    // Mirrorport south, away from Verdant Hollow
+  { cx: 172, cy: 20, dx: 24, dy: 0 },   // Frostpeak east, away from Stormreach
+  { cx: 166, cy: 62, dx: 16, dy: -6 },   // Crystalford east, away from Pebblebrook
+  { cx: 136, cy: 92, dx: 10, dy: 18 },   // Coral Bay south-east, clear of Emberfall
+  { cx: 100, cy: 112, dx: 2, dy: 2 },   // Dunehaven east, away from Sunpetal
+  { cx: 30, cy: 30, dx: -6, dy: -6 },   // Verdant Hollow NW, away from Mirrorport
+  { cx: 140, cy: 24, dx: -6, dy: -6 },  // Stormreach NW, away from Frostpeak/Pebblebrook
+  { cx: 66, cy: 100, dx: -6, dy: 0 },   // Sunpetal west, away from Dunehaven
+  { cx: 136, cy: 56, dx: -6, dy: 0 },   // Pebblebrook west, away from Crystalford
+  { cx: 182, cy: 92, dx: 4, dy: 6 },    // Emberfall SE, away from Crystalford/Coral Bay
 ];
 export function oldPosShift(x: number, y: number): { x: number; y: number } {
   for (const m of TOWN_MOVES) if (Math.hypot(x - m.cx, y - m.cy) < 20) return { x: x + m.dx, y: y + m.dy };
@@ -163,14 +170,14 @@ export const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId =
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
 export function zoneAt(x: number, y: number): string {
-  if (x >= 49 && x < 83 && y >= 87 && y < 113) return 'Sunpetal Town';
-  if (x >= 41 && x < 75 && y >= 47 && y < 73) return 'Mirrorport';
-  if (x >= 13 && x < 47 && y >= 17 && y < 43) return 'Verdant Hollow';
-  if (x >= 173 && x < 207 && y >= 7 && y < 33) return 'Frostpeak Village';
-  if (x >= 125 && x < 159 && y >= 95 && y < 121) return 'Coral Bay Town';
-  if (x >= 89 && x < 123 && y >= 99 && y < 125) return 'Dunehaven';
-  if (x >= 165 && x < 199 && y >= 49 && y < 75) return 'Crystalford';
-  if (x >= 123 && x < 157 && y >= 11 && y < 37) return 'Stormreach Town';
+  if (x >= 43 && x < 77 && y >= 87 && y < 113) return 'Sunpetal Town';
+  if (x >= 41 && x < 75 && y >= 51 && y < 77) return 'Mirrorport';
+  if (x >= 7 && x < 41 && y >= 11 && y < 37) return 'Verdant Hollow';
+  if (x >= 179 && x < 213 && y >= 7 && y < 33) return 'Frostpeak Village';
+  if (x >= 129 && x < 163 && y >= 97 && y < 123) return 'Coral Bay Town';
+  if (x >= 85 && x < 119 && y >= 101 && y < 127) return 'Dunehaven';
+  if (x >= 165 && x < 199 && y >= 43 && y < 69) return 'Crystalford';
+  if (x >= 117 && x < 151 && y >= 5 && y < 31) return 'Stormreach Town';
   if (x >= 160 && y < 60) return 'Summit Gym Grounds';
   if (x >= 120 && y < 72) return 'Pebblebrook Village';
   if (x >= 160 && y >= 72) return 'Emberfall Basin';
@@ -182,14 +189,17 @@ export function zoneAt(x: number, y: number): string {
 }
 /* Town cores: wild roamers never spawn or wander inside these. */
 export function isTownTile(x: number, y: number): boolean {
-  return (x >= 49 && x < 83 && y >= 87 && y < 113)
-    || (x >= 41 && x < 75 && y >= 47 && y < 73)
-    || (x >= 13 && x < 47 && y >= 17 && y < 43)
-    || (x >= 173 && x < 207 && y >= 7 && y < 33)
-    || (x >= 125 && x < 159 && y >= 95 && y < 121)
-    || (x >= 89 && x < 123 && y >= 99 && y < 125)
-    || (x >= 165 && x < 199 && y >= 49 && y < 75)
-    || (x >= 123 && x < 157 && y >= 11 && y < 37);
+  return (x >= 43 && x < 77 && y >= 87 && y < 113)
+    || (x >= 41 && x < 75 && y >= 51 && y < 77)
+    || (x >= 7 && x < 41 && y >= 11 && y < 37)
+    || (x >= 179 && x < 213 && y >= 7 && y < 33)
+    || (x >= 129 && x < 163 && y >= 97 && y < 123)
+    || (x >= 85 && x < 119 && y >= 101 && y < 127)
+    || (x >= 165 && x < 199 && y >= 43 && y < 69)
+    || (x >= 117 && x < 151 && y >= 5 && y < 31)
+    || (x >= 169 && x < 203 && y >= 85 && y < 111)
+    || (x >= 4 && x < 38 && y >= 81 && y < 107)
+    || (x >= 113 && x < 147 && y >= 43 && y < 69);
 }
 /* Badge gates: the linear gym route. Each region beyond the start
    opens when the previous gym badge is won; with all 8 badges the
@@ -469,27 +479,11 @@ export function buildMap(): string[][] {
   /* Mirror Lake + river running south */
   rect(76, 20, 40, 40, 'W'); rect(72, 26, 48, 28, 'W'); rect(80, 16, 32, 48, 'W');
   rect(92, 60, 6, 36, 'W');
-  /* roads connecting everything (drawn over terrain/grass) */
-  rect(6, 94, 204, 4, '=');          // south main road: town -> route -> hills
-  rect(20, 38, 4, 78, '=');         // town <-> forest
-  rect(20, 38, 132, 4, '=');         // forest -> lake bridge -> village
-  rect(40, 16, 4, 26, '='); rect(20, 16, 24, 4, '='); // forest loop
-  rect(12, 40, 2, 22, '='); rect(12, 56, 32, 2, '='); rect(32, 40, 2, 26, '='); // forest trails
-  rect(64, 40, 4, 56, '=');         // lake west shore road down to route
-  rect(64, 68, 74, 2, '=');         // south shore trail to village
-  rect(136, 30, 4, 68, '=');         // village north-south spine
-  rect(120, 56, 40, 4, '=');         // village main street
-  rect(136, 30, 62, 4, '=');         // gym approach road
-  rect(176, 30, 4, 66, '=');         // east cliff road: gym grounds -> hills
-  rect(152, 56, 4, 56, '=');         // village -> hills
+  /* paved routes: one single path between each pair of nearby towns
+     (the roadTo list below); off-path stays open to explore. Here only
+     the lake bridge and Bramblevale fountain plaza remain. */
   rect(18, 98, 8, 8, '=');           // town fountain plaza
-  rect(12, 98, 2, 16, '='); rect(28, 98, 2, 16, '='); // spurs to lab / house doors
-  rect(128, 60, 2, 14, '='); rect(146, 60, 2, 14, '='); // village house spurs
-  rect(178, 28, 2, 4, '=');          // gym door spur
-  /* bridges over water */
-  rect(70, 38, 52, 4, 'B');         // long lake bridge
-  rect(92, 94, 6, 4, 'B');          // river bridge on south road
-  rect(92, 68, 6, 2, 'B');          // river bridge on shore trail
+  rect(70, 38, 52, 4, 'B');          // long lake bridge, Mirrorport -> Pebblebrook
   /* flower tiles + fences */
   [[6, 92], [36, 100], [44, 100], [122, 54], [154, 54], [168, 36], [60, 92], [116, 92]].forEach(([x, y]) => set(x, y, 'F'));
   rect(38, 100, 8, 2, '#'); rect(4, 100, 4, 2, '#'); rect(120, 80, 2, 8, '#'); rect(156, 62, 2, 8, '#');
@@ -498,41 +492,41 @@ export function buildMap(): string[][] {
     for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let k = -1; k <= 1; k++) if (g[y1 + k]?.[x] !== 'W') set(x, y1 + k, '='); else set(x, y1 + k, 'B');
     for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (let k = -1; k <= 1; k++) if (g[y]?.[x2 + k] !== 'W') set(x2 + k, y, '='); else set(x2 + k, y, 'B');
   };
-  rect(49, 87, 34, 26, '.'); // Sunpetal Town
-  rect(49, 96, 34, 3, '='); rect(65, 87, 3, 26, '='); rect(60, 94, 13, 9, '=');
-  rect(50, 110, 8, 5, ','); rect(75, 87, 7, 4, ',');
-  roadTo(66, 100, 66, 94);
-  rect(41, 47, 34, 26, 's'); // Mirrorport
-  rect(41, 56, 34, 3, '='); rect(57, 47, 3, 26, '='); rect(52, 54, 13, 9, '=');
-  rect(42, 70, 8, 5, ','); rect(67, 47, 7, 4, ',');
-  roadTo(58, 60, 64, 40);
-  rect(13, 17, 34, 26, 'f'); // Verdant Hollow
-  rect(13, 26, 34, 3, '='); rect(29, 17, 3, 26, '='); rect(24, 24, 13, 9, '=');
-  rect(14, 40, 8, 5, ','); rect(39, 17, 7, 4, ',');
-  roadTo(30, 30, 20, 38);
-  rect(173, 7, 34, 26, 'n'); // Frostpeak Village
-  rect(173, 16, 34, 3, '='); rect(189, 7, 3, 26, '='); rect(184, 14, 13, 9, '=');
-  rect(174, 30, 8, 5, ','); rect(199, 7, 7, 4, ',');
-  roadTo(190, 20, 190, 36);
-  rect(125, 95, 34, 26, 's'); // Coral Bay Town
-  rect(125, 104, 34, 3, '='); rect(141, 95, 3, 26, '='); rect(136, 102, 13, 9, '=');
-  rect(126, 118, 8, 5, ','); rect(151, 95, 7, 4, ',');
-  roadTo(142, 108, 142, 110);
-  rect(89, 99, 34, 26, 'd'); // Dunehaven
-  rect(89, 108, 34, 3, '='); rect(105, 99, 3, 26, '='); rect(100, 106, 13, 9, '=');
-  rect(90, 122, 8, 5, ','); rect(115, 99, 7, 4, ',');
-  roadTo(106, 112, 106, 94);
-  rect(165, 49, 34, 26, 'c'); // Crystalford
-  rect(165, 58, 34, 3, '='); rect(181, 49, 3, 26, '='); rect(176, 56, 13, 9, '=');
-  rect(166, 72, 8, 5, ','); rect(191, 49, 7, 4, ',');
-  roadTo(182, 62, 152, 56);
-  rect(123, 11, 34, 26, 'r'); // Stormreach Town
-  rect(123, 20, 34, 3, '='); rect(139, 11, 3, 26, '='); rect(134, 18, 13, 9, '=');
-  rect(124, 34, 8, 5, ','); rect(149, 11, 7, 4, ',');
-  roadTo(140, 24, 136, 30);
-  roadTo(66, 100, 106, 112); roadTo(106, 112, 142, 108); roadTo(142, 108, 182, 62);
-  roadTo(182, 62, 190, 20); roadTo(140, 24, 182, 62); roadTo(58, 60, 66, 100);
-  roadTo(30, 30, 58, 60); roadTo(30, 30, 21, 95);
+  rect(43, 87, 34, 26, '.'); // Sunpetal Town
+  rect(43, 96, 34, 3, '='); rect(59, 87, 3, 26, '='); rect(54, 94, 13, 9, '=');
+  rect(44, 110, 8, 5, ','); rect(69, 87, 7, 4, ',');
+  rect(41, 51, 34, 26, 's'); // Mirrorport
+  rect(41, 60, 34, 3, '='); rect(57, 51, 3, 26, '='); rect(52, 58, 13, 9, '=');
+  rect(42, 74, 8, 5, ','); rect(67, 51, 7, 4, ',');
+  rect(7, 11, 34, 26, 'f'); // Verdant Hollow
+  rect(7, 20, 34, 3, '='); rect(23, 11, 3, 26, '='); rect(18, 18, 13, 9, '=');
+  rect(8, 34, 8, 5, ','); rect(33, 11, 7, 4, ',');
+  rect(179, 7, 34, 26, 'n'); // Frostpeak Village
+  rect(179, 16, 34, 3, '='); rect(195, 7, 3, 26, '='); rect(190, 14, 13, 9, '=');
+  rect(180, 30, 8, 5, ','); rect(205, 7, 7, 4, ',');
+  rect(129, 97, 34, 26, 's'); // Coral Bay Town
+  rect(129, 106, 34, 3, '='); rect(145, 97, 3, 26, '='); rect(140, 104, 13, 9, '=');
+  rect(130, 120, 8, 5, ','); rect(155, 97, 7, 4, ',');
+  rect(85, 101, 34, 26, 'd'); // Dunehaven
+  rect(85, 110, 34, 3, '='); rect(101, 101, 3, 26, '='); rect(96, 108, 13, 9, '=');
+  rect(86, 124, 8, 5, ','); rect(111, 101, 7, 4, ',');
+  rect(165, 43, 34, 26, 'c'); // Crystalford
+  rect(165, 52, 34, 3, '='); rect(181, 43, 3, 26, '='); rect(176, 50, 13, 9, '=');
+  rect(166, 66, 8, 5, ','); rect(191, 43, 7, 4, ',');
+  rect(169, 85, 34, 26, 'r'); // Emberfall Basin town
+  rect(169, 94, 34, 3, '='); rect(185, 85, 3, 26, '='); rect(180, 92, 13, 9, '=');
+  rect(170, 108, 8, 5, ','); rect(195, 85, 7, 4, ',');
+  rect(117, 5, 34, 26, 'r'); // Stormreach Town
+  rect(117, 14, 34, 3, '='); rect(133, 5, 3, 26, '='); rect(128, 12, 13, 9, '=');
+  rect(118, 28, 8, 5, ','); rect(143, 5, 7, 4, ',');
+  /* one paved path between each pair of nearby towns, no duplicates */
+  roadTo(21, 95, 24, 24); roadTo(21, 95, 60, 100);
+  roadTo(24, 24, 58, 64); roadTo(58, 64, 60, 100);
+  roadTo(58, 64, 70, 40); roadTo(122, 40, 130, 56);
+  roadTo(60, 100, 102, 114); roadTo(102, 114, 146, 110);
+  roadTo(146, 110, 186, 98); roadTo(186, 98, 182, 56);
+  roadTo(130, 56, 182, 56); roadTo(130, 56, 134, 18);
+  roadTo(134, 18, 196, 20); roadTo(182, 56, 196, 20);
   /* tall grass flanking the inter-town paths, outside town cores so the
      spawn pool is whichever area the road is crossing, as before */
   const grassBeside = (x1: number, y1: number, x2: number, y2: number) => {
@@ -547,9 +541,26 @@ export function buildMap(): string[][] {
       if (hash(gx, gy, 7) < 0.78) set(gx, gy, ',');
     }
   };
-  grassBeside(66, 100, 106, 112); grassBeside(106, 112, 142, 108); grassBeside(142, 108, 182, 62);
-  grassBeside(182, 62, 190, 20); grassBeside(140, 24, 182, 62); grassBeside(58, 60, 66, 100);
-  grassBeside(30, 30, 58, 60); grassBeside(30, 30, 21, 95); grassBeside(190, 20, 190, 36);
+  grassBeside(21, 95, 24, 24); grassBeside(21, 95, 60, 100);
+  grassBeside(24, 24, 58, 64); grassBeside(58, 64, 60, 100);
+  grassBeside(58, 64, 70, 40); grassBeside(122, 40, 130, 56);
+  grassBeside(60, 100, 102, 114); grassBeside(102, 114, 146, 110);
+  grassBeside(146, 110, 186, 98); grassBeside(186, 98, 182, 56);
+  grassBeside(130, 56, 182, 56); grassBeside(130, 56, 134, 18);
+  grassBeside(134, 18, 196, 20); grassBeside(182, 56, 196, 20);
+  /* town floor: every town core is paved stone (biome-tinted in the
+     renderer), spawn grass kept; building plots get a paved apron so
+     no building sits on raw terrain. Runs before scatter so no trees
+     or rocks land inside towns. */
+  for (let y = 2; y < MAP_H - 2; y++) for (let x = 2; x < MAP_W - 2; x++) {
+    if (isTownTile(x, y) && ['.', 'f', 'F', 's', 'd', 'n', 'c', 'r', '='].includes(g[y][x])) set(x, y, 'P');
+  }
+  for (const b of BUILDINGS) {
+    for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) {
+      if (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2) continue;
+      if (g[y][x] !== 'W' && g[y][x] !== ',') set(x, y, 'P');
+    }
+  }
   /* scatter trees / rocks / mountains, keeping grass edges and door fronts clear */
   const nearBuilding = (x: number, y: number) => BUILDINGS.some(
     (b) => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h + 1);
@@ -581,7 +592,7 @@ export function buildMap(): string[][] {
   }
   /* keep a clear 3x3 clearing around every legendary shrine */
   for (const shrine of SHRINES) {
-    const base = zoneAt(shrine.x, shrine.y) === 'Whisperwood Forest' ? 'f'
+    const base = isTownTile(Math.floor(shrine.x), Math.floor(shrine.y)) ? 'P' : zoneAt(shrine.x, shrine.y) === 'Whisperwood Forest' ? 'f'
       : zoneAt(shrine.x, shrine.y) === 'Cinder Hills' || zoneAt(shrine.x, shrine.y) === 'Summit Gym Grounds' || zoneAt(shrine.x, shrine.y) === 'Emberfall Basin' ? 'r' : '.';
     for (let j = Math.floor(shrine.y) - 1; j <= Math.floor(shrine.y) + 1; j++) {
       for (let i = Math.floor(shrine.x) - 1; i <= Math.floor(shrine.x) + 1; i++) {
@@ -596,12 +607,12 @@ export function buildMap(): string[][] {
   };
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const bg = BIOME_GROUND[zoneAt(x, y)];
-    if (bg && (g[y][x] === '.' || g[y][x] === ',' || g[y][x] === 'F')) g[y][x] = bg;
+    if (bg && (g[y][x] === '.' || g[y][x] === 'F')) g[y][x] = bg;
   }
   /* town ground vs wilderness path: streets inside towns become boardwalk 'P' */
   const TOWN_ZONES = new Set(['Bramblevale Town', 'Pebblebrook Village', 'Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town']);
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (g[y][x] === '=' && TOWN_ZONES.has(zoneAt(x, y))) g[y][x] = 'P';
+    if (g[y][x] === '=' && (TOWN_ZONES.has(zoneAt(x, y)) || isTownTile(x, y))) g[y][x] = 'P';
   }
 
   /* path connectivity: join every isolated path piece to the main network,
@@ -610,7 +621,7 @@ export function buildMap(): string[][] {
   const inBuilding = (x: number, y: number) => BUILDINGS.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
   const paintPath = (x: number, y: number) => {
     if (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2 || inBuilding(x, y)) return;
-    g[y][x] = g[y][x] === 'W' ? 'B' : TOWN_ZONES.has(zoneAt(x, y)) ? 'P' : '=';
+    g[y][x] = g[y][x] === 'W' ? 'B' : (TOWN_ZONES.has(zoneAt(x, y)) || isTownTile(x, y)) ? 'P' : '=';
   };
   const carveL = (x1: number, y1: number, x2: number, y2: number, wide: boolean) => {
     const offs = wide ? [-1, 0, 1] : [0, 1];
@@ -681,7 +692,7 @@ export function buildMap(): string[][] {
     }
   }
   for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
-  Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); if (!isPathTile(g[y][x])) set(x, y, 'S'); });
+  Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); if (g[y][x] !== 'W' && g[y][x] !== 'H') set(x, y, 'S'); });
   return g;
 }
 export const MAP = buildMap();
@@ -760,23 +771,39 @@ export const NPCS: Npc[] = [
   { id: 'rowan', name: 'Trainer Rowan', x: 77, y: 93, color: '#4c9a4c', hair: '#2f4a1e', kind: 'trainer', lines: ['You stepped onto my route! Let\'s see what your partner can do.'] },
   { id: 'fern', name: 'Ranger Fern', x: 43, y: 39, color: '#2f7a3d', hair: '#1f4a26', kind: 'trainer', lines: ['Whisperwood tests every traveler. Show me you belong among these trees!'] },
   { id: 'sable', name: 'Trainer Sable', x: 33, y: 55, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
-  { id: 'marina', name: 'Trainer Marina', x: 67, y: 51, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
-  { id: 'fisher', name: 'Fisher Aldo', x: 123, y: 43, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Buy a Beast Fishing Rod at the shop, stand by the water and press E to cast — Tidellume and Lagoonaga bite here, and something huge stirs in the deep... Sweet Bait guarantees a bite!'] },
-  { id: 'noor', name: 'Noor', x: 133, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
+  { id: 'marina', name: 'Trainer Marina', x: 67, y: 55, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
+  { id: 'fisher', name: 'Fisher Aldo', x: 117, y: 43, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Buy a Beast Fishing Rod at the shop, stand by the water and press E to cast — Tidellume and Lagoonaga bite here, and something huge stirs in the deep... Sweet Bait guarantees a bite!'] },
+  { id: 'noor', name: 'Noor', x: 127, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
   { id: 'boulder', name: 'Trainer Boulder', x: 157, y: 93, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
-  { id: 'miner', name: 'Miner Gus', x: 173, y: 99, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
-  { id: 'vega', name: 'Trainer Vega', x: 169, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Gym 4 is Captain Marisol\'s. Only trainers who beat me may knock on her door. Prove yourself!'] },
-  { id: 'ashka', name: 'Trainer Ashka', x: 163, y: 89, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra is Gym 6 now, she only faces trainers who can stand the heat — like me!'] },
-  { id: 'brannock', name: 'Trainer Brannock', x: 185, y: 95, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
-  { id: 'liora', name: 'Elder Liora', x: 141, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
-  { id: 'folk_wren', name: 'Wren', x: 68.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Town grew up around the flower fields. Bramblevale is west, Dunehaven east, and the lake road runs north!'] },
-  { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 48.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook.'] },
-  { id: 'folk_fernwick', name: 'Fernwick', x: 32.5, y: 28.5, color: '#2f7a3d', hair: '#4a3226', kind: 'folk', lines: ['Verdant Hollow hides in the Whisperwood. Mind the tall grass, the owls judge everyone here.'] },
-  { id: 'folk_ingrid', name: 'Ingrid', x: 174.5, y: 18.5, color: '#7ec8f7', hair: '#4a3226', kind: 'folk', lines: ['Frostpeak Village, highest town in the valley. Aurorakit only shows on clear nights, keep your eyes up!'] },
-  { id: 'folk_coral', name: 'Coral', x: 144.5, y: 106.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
-  { id: 'folk_sahara', name: 'Sahara', x: 102.5, y: 110.5, color: '#d89a3d', hair: '#4a3226', kind: 'folk', lines: ['Dunehaven, oasis of the south. Dunewyrm surf the dunes at dawn, it never gets old.'] },
-  { id: 'folk_prisma', name: 'Prisma', x: 168.5, y: 60.5, color: '#7a5fa8', hair: '#4a3226', kind: 'folk', lines: ['Crystalford sparkles day and night. The crystals hum when a storm is coming from Stormreach.'] },
-  { id: 'folk_tempest', name: 'Tempest', x: 142.5, y: 22.5, color: '#3d6ac9', hair: '#4a3226', kind: 'folk', lines: ['Stormreach Town, where the thunderheads gather. Stormhound herd them away from our roofs!'] },
+  { id: 'miner', name: 'Miner Gus', x: 180, y: 101, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
+  { id: 'vega', name: 'Trainer Vega', x: 175, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Gym 4 is Captain Marisol\'s. Only trainers who beat me may knock on her door. Prove yourself!'] },
+  { id: 'ashka', name: 'Trainer Ashka', x: 167, y: 95, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra is Gym 6 now, she only faces trainers who can stand the heat — like me!'] },
+  { id: 'brannock', name: 'Trainer Brannock', x: 192, y: 101, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
+  { id: 'liora', name: 'Elder Liora', x: 135, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
+  { id: 'tamsin', name: 'Trainer Tamsin', x: 25, y: 60, color: '#5a8a3c', hair: '#2b1a12', kind: 'trainer', lines: ['The Whisperwood path is mine to guard. Show me what you caught!'] },
+  { id: 'orla', name: 'Trainer Orla', x: 42, y: 98, color: '#c9577b', hair: '#141414', kind: 'trainer', lines: ['Sunpetal road, best road. Battle me before the flowers distract you!'] },
+  { id: 'dario', name: 'Trainer Dario', x: 50, y: 52, color: '#3fa7e8', hair: '#22304a', kind: 'trainer', lines: ['Mirrorport is just ahead. I test everyone who comes down this path.'] },
+  { id: 'selin', name: 'Trainer Selin', x: 64, y: 82, color: '#e8a13d', hair: '#4a3226', kind: 'trainer', lines: ['Lake breeze, sunpetal scent, and me. In that order of danger.'] },
+  { id: 'casper', name: 'Trainer Casper', x: 126, y: 44, color: '#5b4a7a', hair: '#d8d8d8', kind: 'trainer', lines: ['You crossed the whole bridge. Let us see if your team crossed with you.'] },
+  { id: 'ingrid2', name: 'Trainer Ingrid', x: 128, y: 36, color: '#7ec8f7', hair: '#2e4a9a', kind: 'trainer', lines: ['Stormreach road climbs cold. Warm up with a battle.'] },
+  { id: 'falk', name: 'Trainer Falk', x: 164, y: 14, color: '#3d6ac9', hair: '#141414', kind: 'trainer', lines: ['Thunderheads gather over this road. So do I.'] },
+  { id: 'priya', name: 'Trainer Priya', x: 188, y: 40, color: '#b388eb', hair: '#2c1a4a', kind: 'trainer', lines: ['Crystalford sparkles south, Frostpeak freezes north. I stand between.'] },
+  { id: 'osman', name: 'Trainer Osman', x: 156, y: 52, color: '#8a7968', hair: '#141414', kind: 'trainer', lines: ['Pebblebrook to Crystalford, longest straight road in the valley. Pace yourself.'] },
+  { id: 'rhea', name: 'Trainer Rhea', x: 178, y: 78, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Feel that heat? Emberfall is close. So is your first loss today.'] },
+  { id: 'marco', name: 'Trainer Marco', x: 160, y: 102, color: '#e8795a', hair: '#22304a', kind: 'trainer', lines: ['Coral Bay behind me, Emberfall ahead. Nobody passes untested.'] },
+  { id: 'zainab', name: 'Trainer Zainab', x: 124, y: 106, color: '#d89a3d', hair: '#141414', kind: 'trainer', lines: ['Dunehaven sand gets in everything. Including battle plans.'] },
+  { id: 'theo', name: 'Trainer Theo', x: 82, y: 108, color: '#2e8b7a', hair: '#5a3a1a', kind: 'trainer', lines: ['I walked from Dunehaven. My team is levelled for the deep south, fair warning.'] },
+  { id: 'wren2', name: 'Trainer Wrenna', x: 14, y: 52, color: '#4c9a4c', hair: '#8a4a12', kind: 'trainer', lines: ['Deep Whisperwood. The trees judge, I battle.'] },
+  { id: 'bibi', name: 'Trainer Bibi', x: 88, y: 72, color: '#3a9ad4', hair: '#2c1a4a', kind: 'trainer', lines: ['South shore of Mirror Lake. Best fishing, second-best trainer. Me.'] },
+  { id: 'goran', name: 'Trainer Goran', x: 205, y: 115, color: '#6e4a3a', hair: '#d8d8d8', kind: 'trainer', lines: ['Far south-east corner. You explored this far, you earned a real fight.'] },
+  { id: 'folk_wren', name: 'Wren', x: 62.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Town grew up around the flower fields. Bramblevale is west, Dunehaven east, and the lake road runs north!'] },
+  { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 52.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook.'] },
+  { id: 'folk_fernwick', name: 'Fernwick', x: 26.5, y: 22.5, color: '#2f7a3d', hair: '#4a3226', kind: 'folk', lines: ['Verdant Hollow hides in the Whisperwood. Mind the tall grass, the owls judge everyone here.'] },
+  { id: 'folk_ingrid', name: 'Ingrid', x: 180.5, y: 18.5, color: '#7ec8f7', hair: '#4a3226', kind: 'folk', lines: ['Frostpeak Village, highest town in the valley. Aurorakit only shows on clear nights, keep your eyes up!'] },
+  { id: 'folk_coral', name: 'Coral', x: 148.5, y: 108.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
+  { id: 'folk_sahara', name: 'Sahara', x: 98.5, y: 112.5, color: '#d89a3d', hair: '#4a3226', kind: 'folk', lines: ['Dunehaven, oasis of the south. Dunewyrm surf the dunes at dawn, it never gets old.'] },
+  { id: 'folk_prisma', name: 'Prisma', x: 168.5, y: 54.5, color: '#7a5fa8', hair: '#4a3226', kind: 'folk', lines: ['Crystalford sparkles day and night. The crystals hum when a storm is coming from Stormreach.'] },
+  { id: 'folk_tempest', name: 'Tempest', x: 136.5, y: 16.5, color: '#3d6ac9', hair: '#4a3226', kind: 'folk', lines: ['Stormreach Town, where the thunderheads gather. Stormhound herd them away from our roofs!'] },
 ];
 export const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
   rowan: { team: [['caphopper', 6], ['nimbwool', 7]], reward: 180, winLine: 'Rowan: "Ha! You and your partner make a fine team. Follow the road east, or head north to the forest and lake."' },
@@ -787,6 +814,22 @@ export const TRAINERS: Record<string, { team: [string, number][]; reward: number
   ashka: { team: [['pyrovix', 45], ['erupticlaw', 47]], reward: 3400, winLine: 'Ashka: "Scorching! Pyra\'s gym is just south — heal east first, her ace is level 51."' },
   brannock: { team: [['aegihorn', 46], ['solmane', 48]], reward: 3600, winLine: 'Brannock: "Ha! Straight to the heal center for me. You\'re ready for Pyra, south in the basin."' },
   vega: { team: [['prismastag', 31], ['umbrivane', 32]], reward: 1600, winLine: 'Vega: "Magnificent. Captain Marisol awaits in the gym — heal in Pebblebrook first if you need to."' },
+  tamsin: { team: [['caphopper', 8], ['sproutodon', 9]], reward: 220, winLine: 'Tamsin: "Good battle. The road ahead is yours."' },
+  orla: { team: [['petalume', 10], ['nimbwool', 11]], reward: 300, winLine: 'Orla: "Good battle. The road ahead is yours."' },
+  dario: { team: [['lagoonix', 14], ['astrhoot', 15]], reward: 520, winLine: 'Dario: "Good battle. The road ahead is yours."' },
+  selin: { team: [['petalume', 18], ['noctivane', 19]], reward: 760, winLine: 'Selin: "Good battle. The road ahead is yours."' },
+  casper: { team: [['umbrivane', 24], ['prismastag', 25]], reward: 1100, winLine: 'Casper: "Good battle. The road ahead is yours."' },
+  ingrid2: { team: [['voltitan', 30], ['tempesthound', 31]], reward: 1500, winLine: 'Ingrid: "Good battle. The road ahead is yours."' },
+  falk: { team: [['tempesthound', 36], ['megaloshark', 37]], reward: 2100, winLine: 'Falk: "Good battle. The road ahead is yours."' },
+  priya: { team: [['prismastag', 38], ['crystagion', 39]], reward: 2400, winLine: 'Priya: "Good battle. The road ahead is yours."' },
+  osman: { team: [['aegihorn', 42], ['rosaluna', 43]], reward: 2800, winLine: 'Osman: "Good battle. The road ahead is yours."' },
+  rhea: { team: [['pyrovix', 46], ['volcaniclaw', 47]], reward: 3400, winLine: 'Rhea: "Good battle. The road ahead is yours."' },
+  marco: { team: [['reefsovereign', 52], ['infernovix', 53]], reward: 4200, winLine: 'Marco: "Good battle. The road ahead is yours."' },
+  zainab: { team: [['saharawyrm', 58], ['kelptitan', 59]], reward: 5200, winLine: 'Zainab: "Good battle. The road ahead is yours."' },
+  theo: { team: [['granititan', 60], ['reeflord', 61]], reward: 5600, winLine: 'Theo: "Good battle. The road ahead is yours."' },
+  wren2: { team: [['briarlord', 9], ['astrhoot', 10]], reward: 280, winLine: 'Wrenna: "Good battle. The road ahead is yours."' },
+  bibi: { team: [['tsunamilord', 24], ['lagoonix', 23]], reward: 1000, winLine: 'Bibi: "Good battle. The road ahead is yours."' },
+  goran: { team: [['mountaintitan', 55], ['eclipsemoth', 54]], reward: 4600, winLine: 'Goran: "Good battle. The road ahead is yours."' },
 };
 export const GYM_TEAM: [string, number][] = [['crystagion', 41], ['rosaluna', 42], ['helimane', 44]];
 export const GYM2_TEAM: [string, number][] = [['volcaniclaw', 55], ['helimane', 56], ['infernovix', 58]];

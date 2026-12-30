@@ -1612,7 +1612,7 @@ export function GemStore(ctx: Record<string, any>) {
     <>
         {storeOpen && !battle && (
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
-            <div className="flex h-full items-center justify-center">
+            <div className="flex min-h-full items-center justify-center">
               <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
                 role="dialog" aria-label="Beast Gem Store"
                 style={{ background: 'linear-gradient(180deg, #2b1a4a 0%, #16263e 42%, #0d1b2e 100%)' }}>
@@ -2294,12 +2294,12 @@ export function Panels(ctx: Record<string, any>) {
   return (
     <>
         {panel && (
-          <div className="fixed inset-0 z-50 bg-black/55 px-3 pb-4 pt-[max(1rem,var(--safe-area-inset-top))]">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
-              <section className="mmo-panel-solid anim-pop modal-card max-h-full overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-4" role="dialog"
+              <section className="mmo-panel-solid anim-pop modal-card my-auto px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
-                <div className="sticky -top-3 z-10 -mx-[18px] -mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-[18px] pb-2 pt-3.5 sm:-top-4 sm:-mx-[22px] sm:-mt-[18px] sm:px-[22px] sm:pt-[18px]" style={{ background: 'rgba(13,27,38,.98)' }}>
+                <div className="sticky top-0 z-10 -mx-4 -mt-3 flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-4 pb-2 pt-3 sm:-mx-5 sm:-mt-4 sm:px-5 sm:pt-4" style={{ background: 'rgba(13,27,38,.98)' }}>
                   <h2 className="font-display text-xl font-extrabold sm:text-2xl">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
                     {panel === 'box' && `📦 Beast Box (${(box || []).length})`}

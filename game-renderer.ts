@@ -291,7 +291,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const tileColor = (tile: string, x: number, y: number) => {
         const zone = zoneAt(x, y); const v = pseudo3(x, y, 4) * 0.055 - 0.027; const hv = pseudo3(x, y, 14) * 0.02 - 0.01;
         const base =
-          tile === 'W' ? '#1f6fb8' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
+          tile === 'W' ? '#1f6fb8' : tile === '=' ? '#c9a86a' : tile === 'P' ? (zone === 'Frostpeak Village' ? '#dbe7f2' : zone === 'Crystalford' ? '#d8cdea' : zone === 'Coral Bay Town' || zone === 'Mirrorport' || zone === 'Dunehaven' ? '#ecd9ae' : zone === 'Emberfall Basin' || zone === 'Cinder Hills' || zone === 'Stormreach Town' ? '#cfc0a8' : '#ddd2b8')
           : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
           : tile === 'n' ? '#eef6fd' : tile === 'c' ? '#cfc3ec' : tile === 'l' ? '#453a40'
           : tile === 'R' || tile === 'M' || tile === 'r' ? '#b3a284' : tile === ',' ? '#2e7d38'
@@ -586,8 +586,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.1), mat(b.roof, 0.7));
         signBoard.position.set(0, 2.38, b.h * 0.46 + 0.3); g.add(signBoard);
         /* foundation skirt, corner posts, door frame/step/knob, eave trim, flower boxes */
-        const skirt = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.98, 0.34, b.h * 0.98), mat('#8d9299', 0.95));
-        skirt.position.y = 0.17; skirt.receiveShadow = true; g.add(skirt);
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(b.w + 1.7, 0.14, b.h + 1.7), mat('#b8b0a0', 0.95));
+        slab.position.y = 0.07; slab.receiveShadow = true; g.add(slab);
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(b.w * 1.02, 0.44, b.h * 1.02), mat('#7d838a', 0.95));
+        skirt.position.y = 0.22; skirt.receiveShadow = true; g.add(skirt);
         for (const cx of [-b.w * 0.46, b.w * 0.46]) for (const cz of [-b.h * 0.46, b.h * 0.46]) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.18), new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.9, map: woodTex, bumpMap: woodTex, bumpScale: 0.080 }));
           post.position.set(cx, 1.25, cz); post.castShadow = true; g.add(post);
@@ -2796,7 +2798,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (ctx) {
       ctx.fillStyle = '#69b455'; ctx.fillRect(0, 0, base.width, base.height);
       const colors: Record<string, string> = {
-        '=': '#c9a86a', 'P': '#a97c50', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
+        '=': '#c9a86a', 'P': '#d9c9a3', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
         r: '#c2a878', s: '#f0dcab', B: '#a97c50', R: '#8d949c', M: '#7c8794', '#': '#a97c50', F: '#f29bb4',
       };
       for (let y = 0; y < MAP_H; y++) {
@@ -2857,10 +2859,10 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (labels) {
       /* town names only, centered on each town */
       const towns: [string, number, number][] = [
-        ['Verdant Hollow', 30, 30], ['Mirrorport', 58, 60], ['Stormreach Town', 140, 24],
-        ['Frostpeak Village', 190, 20], ['Pebblebrook Village', 136, 52], ['Crystalford', 182, 62],
-        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 66, 100], ['Dunehaven', 106, 112],
-        ['Coral Bay Town', 142, 108],
+        ['Verdant Hollow', 24, 24], ['Mirrorport', 58, 64], ['Stormreach Town', 134, 18],
+        ['Frostpeak Village', 196, 20], ['Pebblebrook Village', 130, 52], ['Crystalford', 182, 56],
+        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 60, 100], ['Dunehaven', 102, 114],
+        ['Coral Bay Town', 146, 110], ['Emberfall Basin', 186, 98],
       ];
       ctx.font = `800 ${Math.max(11, W / 42)}px 'Baloo 2', Nunito, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

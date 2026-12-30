@@ -215,7 +215,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp } = ctx;
+  const { announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
@@ -622,7 +622,8 @@ export function useBattleActions(ctx: Record<string, any>) {
     } else if (b.result === 'lost') {
       setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
       setMoney((m) => Math.max(0, m - 100));
-      const home = lastHeal && typeof lastHeal.x === 'number' ? lastHeal : { x: 13, y: 95, zone: 'Bramblevale Town' };
+      const home = lastHeal && typeof lastHeal.x === 'number' ? lastHeal : { x: 13, y: 95, zone: 'Bramblevale Town', region: 'vale' };
+      if (teleportRegion && (home.region || 'vale') !== (region || 'vale')) teleportRegion(home.region || 'vale');
       posRef.current = { x: home.x, y: home.y };
       zoneRef.current = home.zone; setLocation(home.zone);
       setDialogue({ name: 'Nurse Poppy', text: `Oh dear, your team fainted out in the valley! I patched everyone up here in ${home.zone}. Rest at any red-roofed heal center and you'll wake up at the last one you used.` });

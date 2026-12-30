@@ -5,9 +5,9 @@ import { EVOLUTIONS, rollShiny } from './game-monsters';
 /* One seamless open world: 216x128 tiles, ten towns, no zones or loading.
    Widened from 192 so neighbouring towns sit a proper road apart at full
    size instead of being shrunk toward each other. */
-export const MAP_W = 216; export const MAP_H = 128;
+export let MAP_W = 216; export let MAP_H = 128;
 export type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
-export const BUILDINGS: Building[] = [
+export let BUILDINGS: Building[] = [
   { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 24, y: 84, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 8, y: 102, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
@@ -67,7 +67,7 @@ export const BUILDINGS: Building[] = [
 ];
 /* Town shrine centres (starter Bramblevale excluded). Buildings in these
    towns face their shrine; Dunehaven faces the empty portal shrine. */
-export const TOWN_SHRINE_CENTERS = [
+export let TOWN_SHRINE_CENTERS = [
   { x: 30, y: 30 }, { x: 58, y: 50 }, { x: 140, y: 24 }, { x: 172, y: 20 },
   { x: 136, y: 56 }, { x: 166, y: 62 }, { x: 136, y: 92 }, { x: 66, y: 100 },
   { x: 100, y: 112 }, { x: 182, y: 92 },
@@ -95,7 +95,7 @@ export const doorFront = (b: Building) => {
     default: return { x: cx, y: b.y + b.h + 0.45 };
   }
 };
-export const SIGNS: Record<string, string> = {
+export let SIGNS: Record<string, string> = {
   '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
   '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
   '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
@@ -115,14 +115,14 @@ export const SIGNS: Record<string, string> = {
   '166,54': 'Crystalford — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '140,16': 'Stormreach Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
 };
-export const LAMPS = [[176, 86], [188, 98], [18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
-export const FLOWERBEDS = [[170, 90], [6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
-export const FOUNTAIN = { x: 21, y: 101 };
+export let LAMPS = [[176, 86], [188, 98], [18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
+export let FLOWERBEDS = [[170, 90], [6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
+export let FOUNTAIN = { x: 21, y: 101 };
 
 /* ---- legendary shrines: one altar at the centre of each town
    between the starter town and the last town ---- */
 export type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
-export const SHRINES: Shrine[] = [
+export let SHRINES: Shrine[] = [
   { speciesId: 'sakuriel', x: 30, y: 30, level: 48, color: '#f29bb4', hint: 'Centre of Verdant Hollow', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed. The whole town was built facing it.' },
   { speciesId: 'aurorune', x: 58, y: 50, level: 50, color: '#7ec8f7', hint: 'Centre of Mirrorport', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
   { speciesId: 'voltris', x: 140, y: 24, level: 45, color: '#a8ecff', hint: 'Centre of Stormreach Town', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
@@ -134,7 +134,7 @@ export const SHRINES: Shrine[] = [
 ];
 /* Empty shrine in the last town: no legendary sleeps here. Reserved as
    the future teleport to a new region and map. */
-export const PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
+export let PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
 /* ---- bigger map: whole town clusters moved out into the new space ----
    Towns keep their full 34x26 footprint; the roads between them got
    longer instead. Spawn zones/pools are unchanged, only relocated with
@@ -170,6 +170,7 @@ export const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId =
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
 export function zoneAt(x: number, y: number): string {
+  if (activeRegionId === 'astra') return astraZoneAt(x, y);
   if (x >= 43 && x < 77 && y >= 87 && y < 113) return 'Sunpetal Town';
   if (x >= 41 && x < 75 && y >= 51 && y < 77) return 'Mirrorport';
   if (x >= 7 && x < 41 && y >= 11 && y < 37) return 'Verdant Hollow';
@@ -189,6 +190,7 @@ export function zoneAt(x: number, y: number): string {
 }
 /* Town cores: wild roamers never spawn or wander inside these. */
 export function isTownTile(x: number, y: number): boolean {
+  if (activeRegionId === 'astra') return ASTRA_TOWNS.some((t) => x >= t.cx - 17 && x < t.cx + 17 && y >= t.cy - 13 && y < t.cy + 13);
   return (x >= 43 && x < 77 && y >= 87 && y < 113)
     || (x >= 41 && x < 75 && y >= 51 && y < 77)
     || (x >= 7 && x < 41 && y >= 11 && y < 37)
@@ -208,7 +210,7 @@ export function isTownTile(x: number, y: number): boolean {
    Route: 1 Verdant(badge4) -> 2 Mirrorport(badge3) -> 3 Stormreach(badge8)
    -> 4 Summit(badge) -> 5 Crystalford(badge7) -> 6 Emberfall(badge2)
    -> 7 Coral Bay(badge5) -> 8 Dunehaven(badge6). */
-export const ZONE_LOCKS: Record<string, { flag: string; badgeName: string; gymLabel: string }> = {
+export let ZONE_LOCKS: Record<string, { flag: string; badgeName: string; gymLabel: string }> = {
   'Mirror Lake': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Mirrorport': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Pebblebrook Village': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
@@ -226,7 +228,7 @@ export function zoneUnlocked(zone: string, flags: Record<string, boolean>, badge
   if (!lock) return true;
   return lock.flag === 'badge' ? !!badge : !!flags[lock.flag];
 }
-export const ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
+export let ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
 /* Day/night + weather: weather rotates every 3 game hours on a fixed
    daily pattern (1 game minute = 1 real second, full day = 24 min).
    Night is 18:00-06:00. Both change wild spawn pools. */
@@ -235,14 +237,14 @@ export const WEATHER_PATTERN: Weather[] = ['Fog', 'Sunny', 'Sunny', 'Rain', 'Sun
 export const weatherAtMinute = (min: number): Weather => WEATHER_PATTERN[Math.floor(((min % 1440) + 1440) % 1440 / 180)];
 export const isNightMinute = (min: number) => { const h = Math.floor(min / 60) % 24; return h >= 18 || h < 6; };
 export const WEATHER_ICON: Record<Weather, string> = { Sunny: '☀️', Rain: '🌧️', Storm: '⛈️', Fog: '🌫️', Snow: '❄️' };
-export const NIGHT_POOL = ['astrhoot', 'noctivane', 'caphopper'];
-export const WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
+export let NIGHT_POOL = ['astrhoot', 'noctivane', 'caphopper'];
+export let WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
   Rain: ['lagoonix', 'shellume', 'chillipen'],
   Storm: ['nimbwool', 'astrhoot', 'noctivane'],
   Fog: ['astrhoot', 'noctivane', 'petalume'],
   Snow: ['chillipen', 'crystafawn', 'shellume'],
 };
-export const ZONE_FLAG: Record<string, string> = {
+export let ZONE_FLAG: Record<string, string> = {
   'Sunpetal Town': 'visited_sunpetal',
   'Mirrorport': 'visited_mirrorport',
   'Verdant Hollow': 'visited_verdant',
@@ -264,7 +266,7 @@ export const ZONE_FLAG: Record<string, string> = {
    evolution lines found nowhere else, plus shared lines from a common
    pool of 17. Stage 2/final pools only contain lines present in that
    location, so exclusivity holds at every stage. */
-export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
+export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
   'Sunpetal Town': { pool: ['thornowl', 'mossdeer', 'leafdragon', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup'], min: 5, max: 8 },
   'Mirrorport': { pool: ['coralcat', 'bubblefrog', 'kelpling', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'nimbwool'], min: 15, max: 19 },
   'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'shadefox', 'caphopper', 'astrhoot', 'noctivane', 'sproutodon', 'petalume'], min: 9, max: 13 },
@@ -295,7 +297,7 @@ export const ENCOUNTERS: Record<string, { pool: string[]; min: number; max: numb
    the Cinder Hills is carved out of the same single roll, and the stage
    weights split the remaining 99%. */
 export type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
-export const STAGE2_POOLS: Record<string, string[]> = {
+export let STAGE2_POOLS: Record<string, string[]> = {
   'Sunpetal Route': ['cycloferret', 'rosecentaur', 'lumenmoth', 'voltiram', 'granipaw', 'rosalume', 'myceliking', 'pyrovix', 'glacialier'],
   'Whisperwood Forest': ['umbramoth', 'echovampire', 'voidpanther', 'myceliking', 'cosmihoot', 'umbrivane', 'rosalume', 'verdanodon'],
   'Verdant Hollow': ['oakwarden', 'briarhog', 'nightkitsune', 'myceliking', 'cosmihoot', 'umbrivane', 'verdanodon', 'rosalume'],
@@ -313,7 +315,7 @@ export const STAGE2_POOLS: Record<string, string[]> = {
   'Sunpetal Town': ['elderowl', 'elderstag', 'verdantwyrm', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
   'Bramblevale Town': ['thornmane', 'queenbloom', 'ampercat', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
 };
-export const FINAL_POOLS: Record<string, string[]> = {
+export let FINAL_POOLS: Record<string, string[]> = {
   'Whisperwood Forest': ['eclipsemoth', 'sonivampire', 'nebulapanther', 'sporelord', 'cosmovant', 'eclipsevane', 'rosaluna', 'sylvatitan'],
   'Verdant Hollow': ['oaksovereign', 'briarlord', 'tsukikitsune', 'sporelord', 'cosmovant', 'eclipsevane', 'sylvatitan', 'rosaluna'],
   'Mirror Lake': ['mirewraith', 'dewyrm', 'mistsovereign', 'sporelord', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna'],
@@ -361,7 +363,7 @@ export function spawnStagePercents(zone: string) {
 }
 /* Stage 2 wild levels by area (approx Lv16-30); a species is never below
    the level it evolves at. Final forms roam at approx Lv34-42. */
-export const STAGE2_LEVELS: Record<string, [number, number]> = {
+export let STAGE2_LEVELS: Record<string, [number, number]> = {
   'Sunpetal Town': [12, 15],
   'Bramblevale Town': [10, 13],
   'Sunpetal Route': [16, 18],
@@ -379,7 +381,7 @@ export const STAGE2_LEVELS: Record<string, [number, number]> = {
   'Coral Bay Town': [49, 53],
   'Dunehaven': [56, 60],
 };
-export const FINAL_LEVELS: Record<string, [number, number]> = {
+export let FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
   'Sunpetal Town': [10, 13],
   'Bramblevale Town': [8, 11],
@@ -409,7 +411,7 @@ export const randLevel = ([lo, hi]: [number, number]) => lo + Math.floor(Math.ra
    the 60/30/9 spawn weighting), sparkle, and always show a name/level
    plate so an evolved spawn can be spotted. */
 export type Roamer = { speciesId: string; x: number; y: number; r: number; phase: number; level: number; tier: RarityTier; shiny?: boolean };
-export const WILD_ROAMERS: Roamer[] = [
+export let WILD_ROAMERS: Roamer[] = [
   { speciesId: 'petalume', x: 42, y: 88, r: 1.1, phase: 0.4, level: 4, tier: 'base' },
   { speciesId: 'nimbwool', x: 58, y: 85, r: 1.4, phase: 1.7, level: 5, tier: 'base' },
   { speciesId: 'pebblepaw', x: 86, y: 109, r: 1.2, phase: 3.1, level: 6, tier: 'base' },
@@ -695,7 +697,7 @@ export function buildMap(): string[][] {
   Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); if (g[y][x] !== 'W' && g[y][x] !== 'H') set(x, y, 'S'); });
   return g;
 }
-export const MAP = buildMap();
+export let MAP = buildMap();
 export const SOLID = new Set(['T', 'W', 'H', '#', 'S', 'R', 'M']);
 export const tileAt = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 'T' : MAP[y][x]);
 export function collides(px: number, py: number) {
@@ -762,7 +764,7 @@ export function findPath(sx: number, sy: number, tx: number, ty: number, lockedZ
 }
 
 export type Npc = { id: string; name: string; x: number; y: number; color: string; hair: string; kind: 'folk' | 'trainer'; lines: string[] };
-export const NPCS: Npc[] = [
+export let NPCS: Npc[] = [
   { id: 'mira', name: 'Mira', x: 17, y: 93, color: '#e77fa2', hair: '#7a3b1e', kind: 'folk', lines: ['Morning! The red-roofed heal center restores your whole party for free — just walk up to its door and press E. The gym road runs north to Verdant Hollow first. Badge gates guard each region beyond, win badges to open the whole valley!'] },
   { id: 'judge_vera', name: 'Judge Vera', x: 19, y: 93, color: '#7a3fd1', hair: '#2c1a4a', kind: 'folk', lines: ['I judge a beast\'s innate talent. Put the one you want read at the front of your party and talk to me.'] },
   { id: 'tutor_kai', name: 'Tutor Kai', x: 23, y: 93, color: '#0e7c86', hair: '#123a3a', kind: 'folk', lines: ['For 5,000 Beast Coins I\'ll teach your lead beast a powerful move of its own type.'] },
@@ -805,7 +807,7 @@ export const NPCS: Npc[] = [
   { id: 'folk_prisma', name: 'Prisma', x: 168.5, y: 54.5, color: '#7a5fa8', hair: '#4a3226', kind: 'folk', lines: ['Crystalford sparkles day and night. The crystals hum when a storm is coming from Stormreach.'] },
   { id: 'folk_tempest', name: 'Tempest', x: 136.5, y: 16.5, color: '#3d6ac9', hair: '#4a3226', kind: 'folk', lines: ['Stormreach Town, where the thunderheads gather. Stormhound herd them away from our roofs!'] },
 ];
-export const TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
+export let TRAINERS: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {
   rowan: { team: [['caphopper', 6], ['nimbwool', 7]], reward: 180, winLine: 'Rowan: "Ha! You and your partner make a fine team. Follow the road east, or head north to the forest and lake."' },
   fern: { team: [['sproutodon', 9], ['astrhoot', 10]], reward: 260, winLine: 'Fern: "The Whisperwood approves. The lake bridge is east — Marina guards its shore."' },
   sable: { team: [['noctivane', 10], ['petalume', 11]], reward: 300, winLine: 'Sable: "The shadows approve of you. Pebblebrook lies across the lake bridge."' },
@@ -846,6 +848,14 @@ export type Wanderer = {
   companion?: string; cx: number; cy: number;
 };
 export function makeWanderers(): Wanderer[] {
+  if (activeRegionId === 'astra') {
+    const astraBase = [
+      { name: 'StarlightSam', level: 60, color: '#7a5fa8', hair: '#2c1a4a', route: [[88.5, 106.5], [104.5, 106.5], [104.5, 110.5], [88.5, 110.5]] as [number, number][] },
+      { name: 'PrismPia', level: 63, color: '#2e86c9', hair: '#123a5c', route: [[42.5, 86.5], [54.5, 86.5]] as [number, number][] },
+      { name: 'EmberEli', level: 63, color: '#c93a12', hair: '#2b1206', route: [[138.5, 86.5], [150.5, 86.5]] as [number, number][] },
+    ];
+    return astraBase.map((w, i) => ({ ...w, x: w.route[0][0], y: w.route[0][1], wp: 1 % w.route.length, pause: i * 0.7, faceX: 0, faceY: 1, moving: false, cx: w.route[0][0] - 0.7, cy: w.route[0][1] + 0.3 }));
+  }
   const base = [
     { name: 'xXNovaXx', level: 12, color: '#3fa7e8', hair: '#22304a', route: [[8.5, 47.5], [17.5, 47.5], [17.5, 49.5], [8.5, 49.5]] as [number, number][] },
     { name: 'LunaMoon', level: 9, color: '#b388eb', hair: '#4a2a6a', route: [[10.5, 25.5], [10.5, 19.5], [18.5, 19.5], [10.5, 19.5]] as [number, number][] },
@@ -864,3 +874,206 @@ export function makeWanderers(): Wanderer[] {
 /* NPCs and roamers move with their town cluster on the bigger map. */
 NPCS.forEach((n) => { const q = oldPosShift(n.x, n.y); n.x = q.x; n.y = q.y; });
 WILD_ROAMERS.forEach((r) => { const q = oldPosShift(r.x, r.y); r.x = q.x; r.y = q.y; });
+
+/* ================= REGIONS =================
+   Each region is an INDEPENDENT dataset: its own map, buildings, NPCs,
+   signs, shrines, spawn tables and zones. Editing region 1 (the Vale)
+   never touches region 2 (the Astra Reach) and vice versa. The exports
+   above are live bindings; setActiveRegion swaps them to the active
+   region's dataset, so renderer/battles/overworld code is shared.
+   Events declare a scope: 'vale' | 'astra' | 'both'. */
+export type RegionId = 'vale' | 'astra';
+export type EventScope = RegionId | 'both';
+export const eventAppliesToRegion = (scope: EventScope, region: RegionId) => scope === 'both' || scope === region;
+export type RegionEvent = { id: string; scope: EventScope; name: string };
+export const REGION_EVENTS: RegionEvent[] = [
+  /* Future events go here, e.g. { id: 'starfall_weekend', scope: 'astra', name: 'Starfall Weekend' } */
+];
+export let activeRegionId: RegionId = 'vale';
+export const REGION_NAMES: Record<RegionId, string> = { vale: 'the Vale', astra: 'the Astra Reach' };
+/* Portal shrine endpoints per region. */
+export const PORTAL_POINTS: Record<RegionId, { x: number; y: number }> = {
+  vale: { x: 100, y: 112 },
+  astra: { x: 96, y: 108 },
+};
+export const REGION_ARRIVAL: Record<RegionId, { x: number; y: number }> = {
+  vale: { x: 100, y: 114.5 },
+  astra: { x: 96, y: 110.5 },
+};
+
+/* ---- Astra Reach towns: 7 towns + citadel, two branches converging north ---- */
+export const ASTRA_TOWNS = [
+  { name: 'Lumenfall', cx: 96, cy: 108, roof: '#7a5fa8', wall: '#f6f0ff', min: 60, max: 64, blurb: 'Arrival hub of the Astra Reach. The return shrine stands in the crater plaza.' },
+  { name: 'Prismere', cx: 48, cy: 88, roof: '#2e86c9', wall: '#eef6ff', min: 63, max: 67, blurb: 'Crystal lake town. Glass reeds chime when the wind crosses the water.' },
+  { name: 'Verdigris Hollow', cx: 32, cy: 56, roof: '#2e8b7a', wall: '#eafaf5', min: 67, max: 71, blurb: 'Copper-green crystal forest. The trees here grew around fallen stars.' },
+  { name: 'Frostveil', cx: 56, cy: 24, roof: '#7ec8f7', wall: '#fff8ee', min: 71, max: 75, blurb: 'Aurora snowfields. On clear nights the sky itself seems to breathe.' },
+  { name: 'Cindervault', cx: 144, cy: 88, roof: '#c93a12', wall: '#fff1e6', min: 63, max: 67, blurb: 'Ember caverns and obsidian streets, warm underfoot all year.' },
+  { name: 'Galewatch', cx: 160, cy: 56, roof: '#3d6ac9', wall: '#e8f6ff', min: 67, max: 71, blurb: 'Wind cliffs and sky bridges. Hold onto your hat, and your beast.' },
+  { name: 'Umbrafen', cx: 136, cy: 24, roof: '#5b4a7a', wall: '#f0eaf8', min: 71, max: 75, blurb: 'Shadow marsh lit by glowing fungi. Beautiful, if you watch your step.' },
+  { name: 'Astral Citadel', cx: 96, cy: 16, roof: '#b8860b', wall: '#fff8e6', min: 76, max: 82, blurb: 'Crystal spires above the clouds. The Archon waits within.' },
+];
+export function astraZoneAt(x: number, y: number): string {
+  for (const t of ASTRA_TOWNS) if (x >= t.cx - 17 && x < t.cx + 17 && y >= t.cy - 13 && y < t.cy + 13) return t.name;
+  if (y < 36 && x >= 76 && x < 116) return 'Citadel Approach';
+  if (x < 72 && y >= 76) return 'Prismere Shore';
+  if (x < 64 && y >= 40) return 'Verdigris Wilds';
+  if (x < 80) return 'Frostveil Expanse';
+  if (x >= 120 && y >= 76) return 'Cindervault Depths';
+  if (x >= 128 && y >= 40) return 'Galewatch Cliffs';
+  if (x >= 112) return 'Umbrafen Marsh';
+  return 'Lumenfall Fields';
+}
+const astraBuildings: Building[] = [];
+for (const t of ASTRA_TOWNS) {
+  astraBuildings.push(
+    { x: t.cx - 13, y: t.cy - 9, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+    { x: t.cx + 8, y: t.cy - 9, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+    { x: t.cx - 13, y: t.cy + 4, w: 5, h: 5, label: 'HOUSE', roof: t.roof, wall: t.wall, kind: 'house' },
+    { x: t.cx + 8, y: t.cy + 4, w: 5, h: 5, label: 'HOUSE', roof: t.roof, wall: t.wall, kind: 'house' },
+  );
+  if (t.name === 'Astral Citadel') astraBuildings.push({ x: t.cx - 3, y: t.cy - 11, w: 6, h: 6, label: 'CITADEL', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'citadel' });
+  else if (t.name !== 'Lumenfall') astraBuildings.push({ x: t.cx - 3, y: t.cy - 11, w: 6, h: 6, label: 'WARDEN HALL', roof: t.roof, wall: t.wall, kind: 'warden' });
+}
+const astraNpcs: Npc[] = [];
+const astraTrainers: Record<string, { team: [string, number][]; reward: number; winLine: string }> = {};
+const ASTRA_FOLK: [string, string, string][] = [
+  ['astra_folk_lumen', 'Selene', 'You came through the shrine! Welcome to Lumenfall. The west road leads to Prismere, the east to Cindervault. Both climb to the Citadel eventually.'],
+  ['astra_folk_prism', 'Maris', 'Prismere lake froze into crystal one winter and never quite melted. The reeds still chime at dawn.'],
+  ['astra_folk_verd', 'Copper', 'Verdigris Hollow. Mind the crystal roots, they grow an inch a year and trip everyone.'],
+  ['astra_folk_frost', 'Aurora', 'Frostveil nights are the best in the Reach. Wrap up warm and watch the sky.'],
+  ['astra_folk_cinder', 'Ember', 'Cindervault streets are warm underfoot. Great in winter, brave in summer.'],
+  ['astra_folk_gale', 'Zephyr', 'Galewatch! The sky bridges sing when the wind is right. Hold the rail.'],
+  ['astra_folk_umbra', 'Nocturne', 'Umbrafen glows after dark. Follow the fungi, they mark the safe paths.'],
+  ['astra_folk_citadel', 'Acolyte Lyra', 'The Astral Citadel. The Archon receives only trainers the Wardens have tested.'],
+];
+ASTRA_TOWNS.forEach((t, i) => {
+  const [fid, fname, line] = ASTRA_FOLK[i];
+  astraNpcs.push({ id: fid, name: fname, x: t.cx - 6.5, y: t.cy + 1.5, color: t.roof, hair: '#2c1a4a', kind: 'folk', lines: [line] });
+  if (t.name !== 'Lumenfall' && t.name !== 'Astral Citadel') {
+    const tid = `astra_trainer_${i}`;
+    astraNpcs.push({ id: tid, name: `Trainer ${['Vespera','Tarn','Isolde','Rook','Sirocco','Mirelle'][i - 1] || 'Astra'}`, x: t.cx + 6.5, y: t.cy + 1.5, color: t.roof, hair: '#141414', kind: 'trainer', lines: [`The ${t.name} road tests everyone. Show me your team!`] });
+    astraTrainers[tid] = { team: [['crystagion', t.min + 2], ['rosaluna', t.min + 3], ['helimane', t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
+  }
+});
+/* Placeholder spawns (existing species) until the Astra beast set lands. */
+const ASTRA_POOL = ['astrhoot', 'noctivane', 'caphopper', 'petalume', 'lagoonix'];
+const ASTRA_STAGE2 = ['prismastag', 'umbrivane', 'aegislume', 'moonfang'];
+const ASTRA_FINAL = ['crystagion', 'rosaluna', 'helimane', 'tsukikitsune', 'eclipsemoth'];
+const astraEncounters: Record<string, { pool: string[]; min: number; max: number }> = {};
+const astraStage2Pools: Record<string, string[]> = {};
+const astraFinalPools: Record<string, string[]> = {};
+const astraStage2Levels: Record<string, [number, number]> = {};
+const astraFinalLevels: Record<string, [number, number]> = {};
+const astraZoneFlag: Record<string, string> = {};
+for (const t of ASTRA_TOWNS) {
+  astraEncounters[t.name] = { pool: ASTRA_POOL, min: t.min, max: t.max };
+  astraStage2Pools[t.name] = ASTRA_STAGE2; astraFinalPools[t.name] = ASTRA_FINAL;
+  astraStage2Levels[t.name] = [t.min + 2, t.max + 2]; astraFinalLevels[t.name] = [t.min + 4, t.max + 5];
+  astraZoneFlag[t.name] = `visited_${t.name.toLowerCase().replace(/[^a-z]+/g, '_')}`;
+}
+for (const [zone, min, max] of [['Lumenfall Fields', 60, 65], ['Prismere Shore', 63, 68], ['Verdigris Wilds', 67, 72], ['Frostveil Expanse', 71, 76], ['Cindervault Depths', 63, 68], ['Galewatch Cliffs', 67, 72], ['Umbrafen Marsh', 71, 76], ['Citadel Approach', 76, 82]] as [string, number, number][]) {
+  astraEncounters[zone] = { pool: ASTRA_POOL, min, max };
+  astraStage2Pools[zone] = ASTRA_STAGE2; astraFinalPools[zone] = ASTRA_FINAL;
+  astraStage2Levels[zone] = [min + 2, max + 2]; astraFinalLevels[zone] = [min + 4, max + 5];
+  astraZoneFlag[zone] = `visited_${zone.toLowerCase().replace(/[^a-z]+/g, '_')}`;
+}
+function buildAstraMap(): string[][] {
+  const W = 192; const H = 128;
+  const g: string[][] = Array.from({ length: H }, () => Array(W).fill('.'));
+  const set = (x: number, y: number, c: string) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
+  const hash = (x: number, y: number, s: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const zone = astraZoneAt(x, y);
+    let c = '.';
+    if (zone === 'Frostveil' || zone === 'Frostveil Expanse') c = 'n';
+    else if (zone === 'Cindervault' || zone === 'Cindervault Depths') c = hash(x, y, 3) > 0.82 ? 'l' : 'r';
+    else if (zone === 'Umbrafen' || zone === 'Umbrafen Marsh') c = hash(x, y, 4) > 0.7 ? 'W' : '.';
+    else if (hash(x, y, 5) > 0.93) c = 'c';
+    if (hash(x, y, 6) > 0.86) c = ',';
+    g[y][x] = c;
+  }
+  /* Prismere crystal lake */
+  for (let y = 78; y < 98; y++) for (let x = 58; x < 76; x++) if (Math.hypot((x - 67) / 9, (y - 88) / 10) < 1) set(x, y, 'W');
+  /* Paths between town centres (L-shaped roads) */
+  const road = (ax: number, ay: number, bx: number, by: number) => {
+    let x = ax; let y = ay;
+    while (x !== bx) { set(x, y, '='); set(x, y + 1, '='); x += Math.sign(bx - x); }
+    while (y !== by) { set(x, y, '='); set(x + 1, y, '='); y += Math.sign(by - y); }
+    set(bx, by, '='); set(bx + 1, by + 1, '=');
+  };
+  const C = Object.fromEntries(ASTRA_TOWNS.map((t) => [t.name, t]));
+  road(C['Lumenfall'].cx, C['Lumenfall'].cy, C['Prismere'].cx, C['Prismere'].cy);
+  road(C['Prismere'].cx, C['Prismere'].cy, C['Verdigris Hollow'].cx, C['Verdigris Hollow'].cy);
+  road(C['Verdigris Hollow'].cx, C['Verdigris Hollow'].cy, C['Frostveil'].cx, C['Frostveil'].cy);
+  road(C['Frostveil'].cx, C['Frostveil'].cy, C['Astral Citadel'].cx, C['Astral Citadel'].cy);
+  road(C['Lumenfall'].cx, C['Lumenfall'].cy, C['Cindervault'].cx, C['Cindervault'].cy);
+  road(C['Cindervault'].cx, C['Cindervault'].cy, C['Galewatch'].cx, C['Galewatch'].cy);
+  road(C['Galewatch'].cx, C['Galewatch'].cy, C['Umbrafen'].cx, C['Umbrafen'].cy);
+  road(C['Umbrafen'].cx, C['Umbrafen'].cy, C['Astral Citadel'].cx, C['Astral Citadel'].cy);
+  /* Town plazas */
+  for (const t of ASTRA_TOWNS) for (let y = t.cy - 12; y < t.cy + 12; y++) for (let x = t.cx - 16; x < t.cx + 16; x++) {
+    if (Math.abs(x - t.cx) <= 15 && Math.abs(y - t.cy) <= 11 && g[y][x] !== 'W') set(x, y, hash(x, y, 7) > 0.9 ? 'f' : 'P');
+  }
+  /* Scatter trees/rocks outside towns and roads */
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    if (g[y][x] !== '.' && g[y][x] !== 'n') continue;
+    if (ASTRA_TOWNS.some((t) => Math.abs(x - t.cx) < 18 && Math.abs(y - t.cy) < 14)) continue;
+    const h = hash(x, y, 8);
+    if (h > 0.94) set(x, y, 'T'); else if (h > 0.905) set(x, y, 'R');
+  }
+  for (let x = 0; x < W; x++) for (const y of [0, 1, H - 2, H - 1]) set(x, y, (x + y) % 5 === 0 ? 'M' : 'T');
+  for (let y = 0; y < H; y++) for (const x of [0, 1, W - 2, W - 1]) set(x, y, (x + y) % 5 === 0 ? 'M' : 'T');
+  for (const b of astraBuildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) set(x, y, 'H');
+  Object.keys(astraSigns).forEach((k) => { const [x, y] = k.split(',').map(Number); if (g[y][x] !== 'H') set(x, y, 'S'); });
+  return g;
+}
+const astraSigns: Record<string, string> = {};
+for (const t of ASTRA_TOWNS) astraSigns[`${t.cx - 2},${t.cy + 6}`] = `${t.name} — ${t.blurb}`;
+type RegionData = {
+  mapW: number; mapH: number; map: string[][]; buildings: Building[]; npcs: Npc[];
+  trainers: typeof TRAINERS; signs: Record<string, string>; lamps: typeof LAMPS; flowerbeds: typeof FLOWERBEDS;
+  fountain: { x: number; y: number }; shrines: Shrine[]; portal: { x: number; y: number; color: string };
+  townCenters: { x: number; y: number }[]; allZones: string[]; zoneLocks: typeof ZONE_LOCKS; zoneFlag: Record<string, string>;
+  encounters: typeof ENCOUNTERS; stage2Pools: typeof STAGE2_POOLS; finalPools: typeof FINAL_POOLS;
+  stage2Levels: typeof STAGE2_LEVELS; finalLevels: typeof FINAL_LEVELS; roamers: Roamer[];
+  nightPool: string[]; weatherPools: typeof WEATHER_POOLS;
+};
+const VALE_REGION: RegionData = {
+  mapW: MAP_W, mapH: MAP_H, map: MAP, buildings: BUILDINGS, npcs: NPCS, trainers: TRAINERS,
+  signs: SIGNS, lamps: LAMPS, flowerbeds: FLOWERBEDS, fountain: FOUNTAIN, shrines: SHRINES,
+  portal: PORTAL_SHRINE, townCenters: TOWN_SHRINE_CENTERS, allZones: ALL_ZONES, zoneLocks: ZONE_LOCKS,
+  zoneFlag: ZONE_FLAG, encounters: ENCOUNTERS, stage2Pools: STAGE2_POOLS, finalPools: FINAL_POOLS,
+  stage2Levels: STAGE2_LEVELS, finalLevels: FINAL_LEVELS, roamers: WILD_ROAMERS,
+  nightPool: NIGHT_POOL, weatherPools: WEATHER_POOLS,
+};
+const ASTRA_REGION: RegionData = {
+  mapW: 192, mapH: 128, map: buildAstraMap(), buildings: astraBuildings, npcs: astraNpcs, trainers: astraTrainers,
+  signs: astraSigns,
+  lamps: ASTRA_TOWNS.flatMap((t) => [[t.cx - 8, t.cy - 4], [t.cx + 7, t.cy + 6]]) as unknown as typeof LAMPS,
+  flowerbeds: ASTRA_TOWNS.map((t) => [t.cx + 5, t.cy - 5]) as unknown as typeof FLOWERBEDS,
+  fountain: { x: 90, y: 104 }, shrines: [], portal: { x: 96, y: 108, color: '#c9b8ff' },
+  townCenters: ASTRA_TOWNS.map((t) => ({ x: t.cx, y: t.cy })),
+  allZones: [...ASTRA_TOWNS.map((t) => t.name), 'Lumenfall Fields', 'Prismere Shore', 'Verdigris Wilds', 'Frostveil Expanse', 'Cindervault Depths', 'Galewatch Cliffs', 'Umbrafen Marsh', 'Citadel Approach'],
+  zoneLocks: {}, zoneFlag: astraZoneFlag, encounters: astraEncounters,
+  stage2Pools: astraStage2Pools, finalPools: astraFinalPools, stage2Levels: astraStage2Levels,
+  finalLevels: astraFinalLevels,
+  roamers: [
+    { speciesId: 'tsukikitsune', x: 70, y: 70, r: 6, phase: 0, level: 68, tier: 'final' },
+    { speciesId: 'eclipsemoth', x: 122, y: 70, r: 6, phase: 2, level: 68, tier: 'final' },
+    { speciesId: 'helimane', x: 96, y: 44, r: 7, phase: 4, level: 78, tier: 'final' },
+  ],
+  nightPool: ['astrhoot', 'noctivane', 'moonfang'],
+  weatherPools: { Rain: ['lagoonix', 'aegislume'], Storm: ['tempesthound', 'voltitan'], Snow: ['avalahare', 'ursaglacia'], Fog: ['noctivane', 'umbrivane'] },
+};
+export const REGIONS: Record<RegionId, RegionData> = { vale: VALE_REGION, astra: ASTRA_REGION };
+export function setActiveRegion(id: RegionId) {
+  const r = REGIONS[id] || VALE_REGION;
+  activeRegionId = REGIONS[id] ? id : 'vale';
+  MAP_W = r.mapW; MAP_H = r.mapH; MAP = r.map; BUILDINGS = r.buildings; NPCS = r.npcs;
+  TRAINERS = r.trainers; SIGNS = r.signs; LAMPS = r.lamps; FLOWERBEDS = r.flowerbeds;
+  FOUNTAIN = r.fountain; SHRINES = r.shrines; PORTAL_SHRINE = r.portal;
+  TOWN_SHRINE_CENTERS = r.townCenters; ALL_ZONES = r.allZones; ZONE_LOCKS = r.zoneLocks;
+  ZONE_FLAG = r.zoneFlag; ENCOUNTERS = r.encounters; STAGE2_POOLS = r.stage2Pools;
+  FINAL_POOLS = r.finalPools; STAGE2_LEVELS = r.stage2Levels; FINAL_LEVELS = r.finalLevels;
+  WILD_ROAMERS = r.roamers; NIGHT_POOL = r.nightPool; WEATHER_POOLS = r.weatherPools;
+}

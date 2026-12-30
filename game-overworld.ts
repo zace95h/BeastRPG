@@ -7,7 +7,7 @@ import { GYM_GATES } from './game-systems';
 export function useOverworld(ctx: Record<string, any>) {
   const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
   function healParty(b?: any) {
-    if (b && setLastHeal) { const d = doorFront(b); setLastHeal({ x: d.x, y: d.y, zone: zoneAt(d.x, d.y) }); }
+    if (b && setLastHeal) { const d = doorFront(b); setLastHeal({ x: d.x, y: d.y, zone: zoneAt(d.x, d.y), region: region || 'vale' }); }
     trackDaily('heal');
     bumpCounters({ heals: 1 });
     setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
@@ -29,6 +29,8 @@ export function useOverworld(ctx: Record<string, any>) {
         return;
       }
     }
+    if (kind === 'warden') { setDialogue({ name: 'Warden Hall', text: 'The Warden is not receiving challengers yet. (Wardens arrive in a later update.)' }); return; }
+    if (kind === 'citadel') { setDialogue({ name: 'Astral Citadel', text: 'Crystal doors, sealed. The Archon receives only trainers the Wardens have tested. (Coming in a later update.)' }); return; }
     if (kind === 'heal') healParty(b);
     else if (kind === 'shop') {
       setDialogue({
@@ -179,7 +181,7 @@ export function useOverworld(ctx: Record<string, any>) {
       const d = doorFront(b);
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
-        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gymRoute4' || b.kind === 'gymRoute6' || b.kind === 'gymRoute2' || b.kind === 'gymRoute1' || b.kind === 'gymRoute7' || b.kind === 'gymRoute8' || b.kind === 'gymRoute5' || b.kind === 'gymRoute3' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
+        label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'warden' ? 'Enter Warden Hall' : b.kind === 'citadel' ? 'Enter the Citadel' : b.kind === 'gymRoute4' || b.kind === 'gymRoute6' || b.kind === 'gymRoute2' || b.kind === 'gymRoute1' || b.kind === 'gymRoute7' || b.kind === 'gymRoute8' || b.kind === 'gymRoute5' || b.kind === 'gymRoute3' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
         run: () => triggerDoor(b.kind, b),
       });
     }
@@ -194,8 +196,13 @@ export function useOverworld(ctx: Record<string, any>) {
       });
     }
     consider(Math.hypot(p.x - PORTAL_SHRINE.x, p.y - PORTAL_SHRINE.y), 2.1, {
-      key: 'shrine:portal', label: 'Examine the empty shrine',
-      run: () => setDialogue({ name: 'Empty Shrine', text: 'No legendary sleeps here. The crystal is cold and the runes form a ring like a doorway, sealed shut. Whatever this shrine was built for, it is not ready yet.' }),
+      key: 'shrine:portal',
+      label: region === 'astra' ? 'Return through the shrine' : 'Examine the portal shrine',
+      run: () => {
+        if (region === 'astra') { teleportRegion('vale'); return; }
+        if (playerLevel >= 60 || isAdmin) { teleportRegion('astra'); return; }
+        setDialogue({ name: 'Portal Shrine', text: `The crystal hums with violet light and the runes form a ring like a doorway. A voice like wind through crystal: "Only a trainer of level 60 may pass to the Astra Reach. You are level ${playerLevel}."` });
+      },
     });
     if (nearWater()) {
       consider(0.4, 1, { key: 'fish', label: inventory.valeRod > 0 ? '🎣 Fish here' : '🎣 Fish (need a rod)', run: goFishing });

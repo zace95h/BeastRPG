@@ -1459,7 +1459,7 @@ export function Hud(ctx: Record<string, any>) {
                 <span className="hotbar-key">X</span><span className="text-[22px] leading-none">📦</span>
                 <span className="hotbar-count">{(box || []).length}</span>
               </button>
-              <button type="button" className="hotbar-btn" aria-label="Open Monster Dex" title="Monster Dex (K)" onClick={() => setPanel('dex')}>
+              <button type="button" className="hotbar-btn" aria-label="Open Beast Dex" title="Beast Dex (K)" onClick={() => setPanel('dex')}>
                 <span className="hotbar-key">K</span><BookOpen size={24} />
                 <span className="hotbar-count">{dex.caught.length}</span>
               </button>
@@ -2068,7 +2068,7 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts, saveId } = ctx;
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
@@ -2176,7 +2176,7 @@ export function Panels(ctx: Record<string, any>) {
       const types = ['Ember', 'Splash', 'Leaf', 'Spark', 'Frost', 'Stone', 'Gale', 'Shade'];
       return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
         speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
-        patience: 3, note: ['Looking for a fair swap!', 'Raised this one myself 💪', 'Need to finish my Dex!', 'Open to offers, no lowballs 😤', 'Trading my spare!', 'Make me an offer!'][Math.floor(rnd() * 6)] };
+        patience: 3, note: ['Looking for a fair swap!', 'Raised this one myself 💪', 'Need to finish my Beast Dex!', 'Open to offers, no lowballs 😤', 'Trading my spare!', 'Make me an offer!'][Math.floor(rnd() * 6)] };
     });
   };
   const [tradeSeed, setTradeSeed] = useState(() => Math.floor(Date.now() / 3600000));
@@ -2298,7 +2298,7 @@ export function Panels(ctx: Record<string, any>) {
             <div className="flex h-full items-center justify-center">
               <section className="mmo-panel-solid anim-pop modal-card flex max-h-full flex-col overflow-hidden px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
-                aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
+                aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Beast Dex' : 'Help'}>
                 <div className="z-10 -mx-4 -mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-4 pb-2 pt-3 sm:-mx-5 sm:-mt-4 sm:px-5 sm:pt-4" style={{ background: 'rgba(13,27,38,.98)' }}>
                   <h2 className="font-display text-xl font-extrabold sm:text-2xl">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
@@ -2306,7 +2306,7 @@ export function Panels(ctx: Record<string, any>) {
                     {panel === 'bag' && '🎒 Inventory'}
                     {panel === 'shop' && '🏪 Beast Shop'}
                     {panel === 'map' && '🗺️ BeastRPG Map'}
-                    {panel === 'dex' && 'Monster Dex'}
+                    {panel === 'dex' && 'Beast Dex'}
                     {panel === 'help' && 'How to play'}
                     {panel === 'settings' && '⚙️ Settings'}
                     {panel === 'trade' && '🔁 Trade Centre'}
@@ -2626,7 +2626,7 @@ export function Panels(ctx: Record<string, any>) {
                     </p>
                     <div className="mt-3 grid gap-2">
                       <input value={dexQuery} onChange={(e) => setDexQuery(e.target.value)} placeholder="🔍 Search by name…"
-                        aria-label="Search Monster Dex by name"
+                        aria-label="Search Beast Dex by name"
                         className="w-full rounded-xl border border-white/25 bg-black/35 px-3 py-2.5 font-bold text-white placeholder:text-white/45" />
                       <div className="flex flex-wrap gap-1.5">
                         {(['all', 'caught', 'seen', 'unseen', 'shiny'] as const).map((f) => (
@@ -2950,14 +2950,15 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
-                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
+                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Beast Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for Beast Coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
                     <li><strong className="text-white">📦 Beast Box:</strong> open it from the hotbar (X key). Catches, trade claims and premium pets land there when your party is full. Edit your team there: add stored beasts to your party, swap your lead, send party members to the box, search and sort your collection. Tap any beast card, in Party or Box, to expand IVs, EVs, nature, ability, moves, and to use held items and TM/HM on it.</li>
                     <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the Beast Box, sort by level in one tap from the party screen, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
                     <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
-                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying Beast Coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime Beast Coins) paying Beast Coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
-                    <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
+                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying Beast Coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Beast Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime Beast Coins) paying Beast Coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
+                    <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Beast Dex. Save now or log out from the round menu buttons.</li>
+                    <li><strong className="text-white">Save ID:</strong> <span className="select-all break-all">{saveId || 'guest (no save ID)'}</span></li>
                     <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Beast Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>
                 )}
@@ -3189,7 +3190,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                       Delete “{profileDisplayName(deleteTarget)}”?
                     </h2>
                     <p className="mt-1 text-sm font-semibold leading-snug text-white/80">
-                      This permanently deletes only this trainer profile — its party, Dex, coins,
+                      This permanently deletes only this trainer profile — its party, Beast Dex, coins,
                       and progress. Other profiles are untouched. Type the trainer name to confirm.
                     </p>
                     <label htmlFor="delete-confirm" className="mt-3 block text-sm font-black text-white/75">

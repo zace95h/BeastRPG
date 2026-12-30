@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked, activeRegionId } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
@@ -16,7 +16,7 @@ function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number
   const lockKey = locked ? [...locked].sort().join('|') : '';
   const moved = !guideCache || Math.hypot(pos.x - guideCache.sx, pos.y - guideCache.sy) > 3;
   if (!guideCache || guideCache.mx !== marker.x || guideCache.my !== marker.y || guideCache.lockKey !== lockKey || moved) {
-    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, lockKey, pts: findPath(pos.x, pos.y, marker.x, marker.y, locked) };
+    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, lockKey: lockKey + activeRegionId, pts: findPath(pos.x, pos.y, marker.x, marker.y, locked) };
   }
   return guideCache.pts;
 }
@@ -38,7 +38,7 @@ function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: numb
 
 /* ---------- 3D world renderer hook (Three.js overlay; 2D loop still runs logic) ---------- */
 export function use3DRenderer(ctx: Record<string, any>) {
-  const { started, glRef, canvasRef, avatarRef, badge, setWorldLoading, setLoadStage, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
+  const { started, region, glRef, canvasRef, avatarRef, badge, setWorldLoading, setLoadStage, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
   useEffect(() => {
     if (!started) return;
     const glCanvas = glRef.current;
@@ -1441,7 +1441,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       glCanvas.style.opacity = '0';
       if (canvasRef.current) canvasRef.current.style.opacity = '1';
     };
-  }, [started]);
+  }, [started, region]);
 }
 
 /* ---------- canvas world hook (2D loop: movement, encounters, drawing, minimap) ---------- */

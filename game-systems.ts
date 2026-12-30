@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, teachMove, MOVES, evOf, evTotal, starterInventory, xpNeed } from './game-monsters';
 import type { Monster } from './game-monsters';
-import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, oldPosShift, rollRoamerPresence, zoneAt } from './game-world';
+import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, oldPosShift, rollRoamerPresence, setActiveRegion, zoneAt } from './game-world';
+import type { RegionId } from './game-world';
 import { preloadSprites } from './game-assets';
 import type { RarityTier } from './game-world';
 
@@ -97,7 +98,7 @@ export async function api(action: string, args: Record<string, any>) {
 export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
 export type SavedGame = {
   party: Monster[]; box?: Monster[]; player: { x: number; y: number }; money: number;
-  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean; lastHeal?: { x: number; y: number; zone: string } | null;
+  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean; lastHeal?: { x: number; y: number; zone: string; region?: RegionId } | null;
   /* Full item inventory (absent on old saves — derived from the legacy
      balls/ultraBalls/potions fields above, which are still written). */
   inventory?: Record<string, number>; xpBoostLeft?: number;
@@ -116,9 +117,15 @@ export type SavedGame = {
   /* Trainer level system: total trainer XP (absent on old saves —
      seeded from badges earned on load). */
   trainerXp?: number;
+  /* Active region dataset (absent on old saves = the Vale). */
+  region?: RegionId;
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
+/* Admin profiles by save record ID (unforgeable: IDs are server-assigned).
+   Admin bypasses the Astra portal Lv60 gate. Add IDs here. */
+export const ADMIN_SAVE_IDS: string[] = [];
+export const isAdminSaveId = (id?: string | null) => !!id && ADMIN_SAVE_IDS.includes(id);
 /* ---------------- Gem store catalog ----------------
    Preview only: no real payments exist anywhere in this store. Prices
    are illustrative GBP (VAT included) and checkout is a mock screen. */
@@ -1133,7 +1140,7 @@ export function coreJson(value: SavedGame): string {
 
 /* ---------- save / login-profile / logout hook ---------- */
 export function useSaveProfile(ctx: Record<string, any>) {
-  const { box, saveStateRef, setLastHeal, lastHeal, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
+  const { box, saveStateRef, setLastHeal, lastHeal, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, setRegion, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
   function buildSaveValue(): SavedGame {
     const s = saveStateRef.current;
     const nowIso = new Date().toISOString();
@@ -1149,7 +1156,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex,
+      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex, region: s.region || 'vale',
       trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
@@ -1228,6 +1235,8 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setDexShinyIds([]);
     evoCancelledRef.current.clear();
     setDialogue(null);
+    const loadedRegion: RegionId = v.region === 'astra' ? 'astra' : 'vale';
+    setActiveRegion(loadedRegion); if (setRegion) setRegion(loadedRegion);
     /* Saves from the old small map have no worldVersion: keep progress, respawn in town.
        worldVersion 2 = 192-wide map: shift positions that were in a moved town. */
     if ((v.worldVersion === 2 || v.worldVersion === 3) && v.player && typeof v.player.x === 'number') {

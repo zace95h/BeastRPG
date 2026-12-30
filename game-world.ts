@@ -141,7 +141,7 @@ export const TOWN_MOVES = [
   { cx: 58, cy: 50, dx: 0, dy: 10 },    // Mirrorport south, away from Verdant Hollow
   { cx: 172, cy: 20, dx: 18, dy: 0 },   // Frostpeak east, away from Stormreach
   { cx: 166, cy: 62, dx: 16, dy: 0 },   // Crystalford east, away from Pebblebrook
-  { cx: 136, cy: 92, dx: 20, dy: 0 },   // Coral Bay east, away from Dunehaven
+  { cx: 136, cy: 92, dx: 6, dy: 16 },   // Coral Bay south-east, clear of Emberfall
   { cx: 100, cy: 112, dx: 6, dy: 0 },   // Dunehaven east, away from Sunpetal
 ];
 export function oldPosShift(x: number, y: number): { x: number; y: number } {
@@ -167,7 +167,7 @@ export function zoneAt(x: number, y: number): string {
   if (x >= 41 && x < 75 && y >= 47 && y < 73) return 'Mirrorport';
   if (x >= 13 && x < 47 && y >= 17 && y < 43) return 'Verdant Hollow';
   if (x >= 173 && x < 207 && y >= 7 && y < 33) return 'Frostpeak Village';
-  if (x >= 139 && x < 173 && y >= 79 && y < 105) return 'Coral Bay Town';
+  if (x >= 125 && x < 159 && y >= 95 && y < 121) return 'Coral Bay Town';
   if (x >= 89 && x < 123 && y >= 99 && y < 125) return 'Dunehaven';
   if (x >= 165 && x < 199 && y >= 49 && y < 75) return 'Crystalford';
   if (x >= 123 && x < 157 && y >= 11 && y < 37) return 'Stormreach Town';
@@ -186,7 +186,7 @@ export function isTownTile(x: number, y: number): boolean {
     || (x >= 41 && x < 75 && y >= 47 && y < 73)
     || (x >= 13 && x < 47 && y >= 17 && y < 43)
     || (x >= 173 && x < 207 && y >= 7 && y < 33)
-    || (x >= 139 && x < 173 && y >= 79 && y < 105)
+    || (x >= 125 && x < 159 && y >= 95 && y < 121)
     || (x >= 89 && x < 123 && y >= 99 && y < 125)
     || (x >= 165 && x < 199 && y >= 49 && y < 75)
     || (x >= 123 && x < 157 && y >= 11 && y < 37);
@@ -514,10 +514,10 @@ export function buildMap(): string[][] {
   rect(173, 16, 34, 3, '='); rect(189, 7, 3, 26, '='); rect(184, 14, 13, 9, '=');
   rect(174, 30, 8, 5, ','); rect(199, 7, 7, 4, ',');
   roadTo(190, 20, 190, 36);
-  rect(139, 79, 34, 26, 's'); // Coral Bay Town
-  rect(139, 88, 34, 3, '='); rect(155, 79, 3, 26, '='); rect(150, 86, 13, 9, '=');
-  rect(140, 102, 8, 5, ','); rect(165, 79, 7, 4, ',');
-  roadTo(156, 92, 156, 94);
+  rect(125, 95, 34, 26, 's'); // Coral Bay Town
+  rect(125, 104, 34, 3, '='); rect(141, 95, 3, 26, '='); rect(136, 102, 13, 9, '=');
+  rect(126, 118, 8, 5, ','); rect(151, 95, 7, 4, ',');
+  roadTo(142, 108, 142, 110);
   rect(89, 99, 34, 26, 'd'); // Dunehaven
   rect(89, 108, 34, 3, '='); rect(105, 99, 3, 26, '='); rect(100, 106, 13, 9, '=');
   rect(90, 122, 8, 5, ','); rect(115, 99, 7, 4, ',');
@@ -530,7 +530,7 @@ export function buildMap(): string[][] {
   rect(123, 20, 34, 3, '='); rect(139, 11, 3, 26, '='); rect(134, 18, 13, 9, '=');
   rect(124, 34, 8, 5, ','); rect(149, 11, 7, 4, ',');
   roadTo(140, 24, 136, 30);
-  roadTo(66, 100, 106, 112); roadTo(106, 112, 156, 92); roadTo(156, 92, 182, 62);
+  roadTo(66, 100, 106, 112); roadTo(106, 112, 142, 108); roadTo(142, 108, 182, 62);
   roadTo(182, 62, 190, 20); roadTo(140, 24, 182, 62); roadTo(58, 60, 66, 100);
   roadTo(30, 30, 58, 60); roadTo(30, 30, 21, 95);
   /* tall grass flanking the inter-town paths, outside town cores so the
@@ -547,7 +547,7 @@ export function buildMap(): string[][] {
       if (hash(gx, gy, 7) < 0.78) set(gx, gy, ',');
     }
   };
-  grassBeside(66, 100, 106, 112); grassBeside(106, 112, 156, 92); grassBeside(156, 92, 182, 62);
+  grassBeside(66, 100, 106, 112); grassBeside(106, 112, 142, 108); grassBeside(142, 108, 182, 62);
   grassBeside(182, 62, 190, 20); grassBeside(140, 24, 182, 62); grassBeside(58, 60, 66, 100);
   grassBeside(30, 30, 58, 60); grassBeside(30, 30, 21, 95); grassBeside(190, 20, 190, 36);
   /* scatter trees / rocks / mountains, keeping grass edges and door fronts clear */
@@ -773,7 +773,7 @@ export const NPCS: Npc[] = [
   { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 48.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook.'] },
   { id: 'folk_fernwick', name: 'Fernwick', x: 32.5, y: 28.5, color: '#2f7a3d', hair: '#4a3226', kind: 'folk', lines: ['Verdant Hollow hides in the Whisperwood. Mind the tall grass, the owls judge everyone here.'] },
   { id: 'folk_ingrid', name: 'Ingrid', x: 174.5, y: 18.5, color: '#7ec8f7', hair: '#4a3226', kind: 'folk', lines: ['Frostpeak Village, highest town in the valley. Aurorakit only shows on clear nights, keep your eyes up!'] },
-  { id: 'folk_coral', name: 'Coral', x: 138.5, y: 90.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
+  { id: 'folk_coral', name: 'Coral', x: 144.5, y: 106.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
   { id: 'folk_sahara', name: 'Sahara', x: 102.5, y: 110.5, color: '#d89a3d', hair: '#4a3226', kind: 'folk', lines: ['Dunehaven, oasis of the south. Dunewyrm surf the dunes at dawn, it never gets old.'] },
   { id: 'folk_prisma', name: 'Prisma', x: 168.5, y: 60.5, color: '#7a5fa8', hair: '#4a3226', kind: 'folk', lines: ['Crystalford sparkles day and night. The crystals hum when a storm is coming from Stormreach.'] },
   { id: 'folk_tempest', name: 'Tempest', x: 142.5, y: 22.5, color: '#3d6ac9', hair: '#4a3226', kind: 'folk', lines: ['Stormreach Town, where the thunderheads gather. Stormhound herd them away from our roofs!'] },

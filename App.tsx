@@ -15,7 +15,7 @@ import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexS
 import { useBattleActions, useBattleStarters } from './game-battles';
 import { useOverworld } from './game-overworld';
 import { use3DRenderer, useCanvasWorld } from './game-renderer';
-import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
+import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
 
 /* ---------------- app ---------------- */
 
@@ -47,6 +47,21 @@ export default function App() {
   const [renameError, setRenameError] = useState('');
   const [, setSavedRecord] = useState<{ id: string; value: SavedGame } | null>(null);
   const [started, setStarted] = useState(false);
+  const [worldLoading, setWorldLoading] = useState(false);
+  const [loadStage, setLoadStage] = useState('Loading…');
+  const [battleWarmed, setBattleWarmed] = useState(false);
+  const [arenaPrewarm, setArenaPrewarm] = useState(false);
+  useEffect(() => {
+    if (!started) { setWorldLoading(false); setArenaPrewarm(false); return; }
+    setWorldLoading(true); setLoadStage('Loading 3D engine…'); setBattleWarmed(false); setArenaPrewarm(true);
+    const t = setTimeout(() => setWorldLoading(false), 14000);
+    return () => clearTimeout(t);
+  }, [started]);
+  useEffect(() => {
+    if (!arenaPrewarm) return;
+    const t = setTimeout(() => setArenaPrewarm(false), 15000);
+    return () => clearTimeout(t);
+  }, [arenaPrewarm]);
   const [party, setParty] = useState<Monster[]>([]);
   const [box, setBox] = useState<Monster[]>([]);
   const [money, setMoney] = useState(300);
@@ -92,6 +107,45 @@ export default function App() {
   const nearbyTrainerRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
+  const [lastHeal, setLastHeal] = useState<{ x: number; y: number; zone: string } | null>(null);
+  /* Battle resume: snapshot the live battle (enemy, HP, PP, party, items)
+     to local storage on every change, so a refresh, crash or dropped
+     connection never loses a rare spawn. Restored on next login. */
+  const battleRestoreDoneRef = useRef(false);
+  useEffect(() => {
+    if (!started) { battleRestoreDoneRef.current = false; return; }
+    try {
+      const raw = localStorage.getItem('bv_battle_snapshot_v1');
+      if (raw && trainerName && !guestMode) {
+        const snap = JSON.parse(raw);
+        const foe = snap?.battle?.enemyTeam?.[snap.battle.enemyIndex];
+        const fresh = !snap.at || Date.now() - snap.at < 30 * 24 * 3600 * 1000;
+        if (snap.trainer === trainerName && foe && fresh && (foe.hp > 0 || snap.battle.phase === 'done')
+          && Array.isArray(snap.party) && snap.party[snap.battle.playerIndex]) {
+          setParty(snap.party);
+          if (snap.inventory) setInventory(snap.inventory);
+          if (typeof snap.money === 'number') setMoney(snap.money);
+          setBattle({ ...snap.battle, capture: undefined, pendingItem: undefined,
+            phase: snap.battle.phase === 'done' ? 'done' : 'menu',
+            log: [...(snap.battle.log || []), '↩️ Battle resumed — pick up where you left off!'] });
+          showNotice('⚔️ Battle resumed!');
+        }
+      }
+    } catch { /* ignore corrupt snapshot */ }
+    battleRestoreDoneRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started]);
+  useEffect(() => {
+    if (!started || guestMode || !trainerName) return;
+    try {
+      if (battle) {
+        localStorage.setItem('bv_battle_snapshot_v1', JSON.stringify(
+          { trainer: trainerName, battle, party, inventory, money, at: Date.now() }));
+      } else if (battleRestoreDoneRef.current) {
+        localStorage.removeItem('bv_battle_snapshot_v1');
+      }
+    } catch { /* storage full/blocked: battle just won't resume */ }
+  }, [battle, party, inventory, money, started, guestMode, trainerName]);
   const [battleSpeed, setBattleSpeed] = useState<1 | 2>(1);
   const battleSpeedRef = useRef(1);
   battleSpeedRef.current = battleSpeed;
@@ -191,7 +245,7 @@ export default function App() {
   const guestRef = useRef(false);
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
   const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp });
-  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp };
+  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp };
   const dailyRef = useRef(dailyQuests);
   const countersRef = useRef(counters);
   const questNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -411,27 +465,34 @@ export default function App() {
     setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, showToast, setTrainerXp, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
   });
   const { loginProfile, openProfile, submitRename, performSave, saveGame, logout, deleteProfile } = useSaveProfile({
-    box, saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
+    box, saveStateRef, setLastHeal, lastHeal, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
   });
   /* ---------- battles ---------- */
   const { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena } = useBattleStarters({
     setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, badge, playerLevel, showNotice, clockMinRef,
   });
   const { enemy, activeMon, catchChanceForItem, playerAttack, throwBall, chooseBattleHealing, applyBattleItemTo, useBattleBoost, runAway, switchMonster, finishBattle } = useBattleActions({
-    announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, box, setBox, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp,
+    announceLegend, announceShiny, battle, lastHeal, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, box, setBox, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp,
   });
 
   /* ---------- overworld interactions ---------- */
   const { findInteractable, interact, dialogueAction } = useOverworld({
-    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily, playerLevel, money, setMoney,
+    badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily, playerLevel, money, setMoney,
   });
 
 
+  /* Fullscreen + landscape lock: once on entering the world (plus the
+     first tap if the browser needs a gesture). Never re-triggered after
+     that, so exiting fullscreen manually stays exited. The menu button
+     toggles it any time. */
   useEffect(() => {
     if (!started) return;
+    let done = false;
     const goFull = (ev?: any) => {
+      if (done) return;
+      if (ev && ev.pointerType === 'mouse') return;
+      if (ev) { done = true; window.removeEventListener('pointerdown', goFull); }
       try {
-        if (ev && ev.pointerType === 'mouse') return;
         const lockLandscape = () => { try { void (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}); } catch { /* ignore */ } };
         if (document.fullscreenElement) { lockLandscape(); return; }
         const el: any = document.documentElement;
@@ -441,15 +502,13 @@ export default function App() {
       } catch { /* ignore */ }
     };
     goFull();
-    window.addEventListener('orientationchange', goFull);
-    window.addEventListener('resize', goFull);
-    window.addEventListener('pointerdown', goFull); window.addEventListener('click', goFull); window.addEventListener('touchend', goFull);
-    return () => { window.removeEventListener('orientationchange', goFull); window.removeEventListener('resize', goFull); window.removeEventListener('pointerdown', goFull); window.removeEventListener('click', goFull); window.removeEventListener('touchend', goFull); };
+    window.addEventListener('pointerdown', goFull);
+    return () => { window.removeEventListener('pointerdown', goFull); };
   }, [started]);
 
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
   use3DRenderer({
-    started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef,
+    started, glRef, canvasRef, avatarRef, badge, setWorldLoading, setLoadStage, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef,
   });
 
   /* keyboard */
@@ -507,6 +566,12 @@ export default function App() {
   /* ---------- items / shop ---------- */
   /* Autosave promptly after a buy/sell/use (the debounced effect also
      covers it; this just makes the save land sooner). No-op for guests. */
+  useEffect(() => {
+    const onOnline = () => { void performSave(); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function scheduleSaveSoon() {
     setTimeout(() => { void performSave(); }, 400);
   }
@@ -590,7 +655,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature42`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature43`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -621,7 +686,7 @@ export default function App() {
         </div>
 
 {/* ---------- battle scene ---------- */}
-        <BattleScene {...{ activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed }} />
+        <BattleScene {...{ battleWarmed, setBattleWarmed, activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed }} />
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
@@ -669,6 +734,23 @@ export default function App() {
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
         {/* ---------- panels ---------- */}
+        {arenaPrewarm && !battle && (
+          <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0">
+            <BattleArena3D title="Town" weather="Clear" lunge={null} hitSide={null}
+              onReady={() => { setBattleWarmed(true); setArenaPrewarm(false); }}
+              onFail={() => setArenaPrewarm(false)} />
+          </div>
+        )}
+        {worldLoading && (
+          <div className="absolute inset-0 z-[60] grid place-items-center bg-gradient-to-b from-[#123a6b] via-[#1b5e8a] to-[#0d2b4d]" role="status" aria-label="Loading game">
+            <div className="px-6 text-center">
+              <p className="font-display text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_0_rgba(0,0,0,.35)]">Beast<span className="text-[#ffd54d]">RPG</span></p>
+              <div className="mx-auto mt-6 h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-[#ffd54d]" />
+              <p className="mt-5 text-base font-black text-white">{loadStage}</p>
+              <p className="mt-1 text-sm font-bold text-white/60">The world opens as soon as it is ready.</p>
+            </div>
+          </div>
+        )}
         <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts }} />
       </div>
   );

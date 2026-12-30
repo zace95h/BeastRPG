@@ -325,7 +325,21 @@ export function makeJoystickHandlers(
 /* ---------- 3D battle arena (Three.js diorama behind the sprite beasts) ---------- */
 let threeModulePromise: Promise<any> | null = null;
 function loadThree() {
-  if (!threeModulePromise) threeModulePromise = import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  if (!threeModulePromise) {
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+      'https://unpkg.com/three@0.160.0/build/three.module.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js',
+    ];
+    threeModulePromise = (async () => {
+      let lastErr: any = null;
+      for (const u of urls) {
+        try { return await import(/* @vite-ignore */ u); } catch (e) { lastErr = e; }
+      }
+      threeModulePromise = null;
+      throw lastErr;
+    })();
+  }
   return threeModulePromise;
 }
 const ARENA_THEMES: Record<string, { sky: string; ground: string; disc: string; prop: string; prop2: string; kind: string }> = {
@@ -353,7 +367,7 @@ function arenaTheme(title: string) {
   if (/hill|route|cliff/.test(t)) return ARENA_THEMES.hills;
   return ARENA_THEMES.town;
 }
-export function BattleArena3D({ title, weather, lunge, hitSide }: { title: string; weather: string; lunge: string | null; hitSide: string | null }) {
+export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail }: { title: string; weather: string; lunge: string | null; hitSide: string | null; onReady?: () => void; onFail?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxRef = useRef({ lunge, hitSide, pulse: 0 });
   useEffect(() => { fxRef.current.lunge = lunge; fxRef.current.hitSide = hitSide; if (lunge || hitSide) fxRef.current.pulse = 1; }, [lunge, hitSide]);
@@ -362,7 +376,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
     let raf = 0; let disposed = false; let renderer: any = null;
     (async () => {
       let THREE: any;
-      try { THREE = await loadThree(); } catch { return; }
+      try { THREE = await loadThree(); } catch { if (onFail) onFail(); else if (onReady) onReady(); return; }
       if (disposed || !canvasRef.current) return;
       const theme = arenaTheme(title);
       const dark = weather === 'Storm' || weather === 'Fog';
@@ -611,7 +625,9 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
           points.geometry.attributes.position.needsUpdate = true;
         }
         renderer.render(scene, camera);
+        if (!readyFired) { readyFired = true; if (onReady) onReady(); }
       };
+      let readyFired = false;
       tick();
       (canvas as any)._arenaCleanup = () => { window.removeEventListener('resize', resize); };
     })();
@@ -629,7 +645,12 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
 
 /* ---------- battle scene ---------- */
 export function BattleScene(ctx: Record<string, any>) {
-  const { activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed } = ctx;
+  const { battleWarmed, setBattleWarmed, activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed } = ctx;
+  useEffect(() => {
+    if (!battle || battleWarmed) return;
+    const t = setTimeout(() => setBattleWarmed(true), 10000);
+    return () => clearTimeout(t);
+  }, [battle, battleWarmed]);
   return (
     <>
         {battle && enemy && activeMon && (
@@ -658,7 +679,17 @@ export function BattleScene(ctx: Record<string, any>) {
               @keyframes bv-caught-glow { 0%{box-shadow:0 0 0 0 rgba(255,213,77,.85)} 100%{box-shadow:0 0 0 34px rgba(255,213,77,0)} }
               @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
             `}</style>
-            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} />
+            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} onReady={() => setBattleWarmed(true)} />
+            {!battleWarmed && (
+              <div className="absolute inset-0 z-40 grid place-items-center bg-gradient-to-b from-[#123a6b] via-[#1b5e8a] to-[#0d2b4d]" role="status" aria-label="Loading battle">
+                <div className="px-6 text-center">
+                  <p className="font-display text-4xl font-black tracking-wide text-white drop-shadow-[0_4px_0_rgba(0,0,0,.35)]">⚔️ Battle</p>
+                  <div className="mx-auto mt-6 h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-[#ffd54d]" />
+                  <p className="mt-5 text-base font-black text-white">Preparing the arena…</p>
+                  <p className="mt-1 text-sm font-bold text-white/60">First battle this login only.</p>
+                </div>
+              </div>
+            )}
             <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%] hidden" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
               <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
               <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
@@ -1428,6 +1459,22 @@ export function Hud(ctx: Record<string, any>) {
               </button>
               <button type="button" className="menu-btn" aria-label="Help" title="Help" onClick={() => setPanel('help')}>
                 <HelpCircle size={20} />
+              </button>
+              <button type="button" className="menu-btn" aria-label="Toggle fullscreen" title="Fullscreen on/off"
+                onClick={() => {
+                  try {
+                    if (document.fullscreenElement) {
+                      void document.exitFullscreen().catch(() => {});
+                      try { (screen.orientation as any)?.unlock?.(); } catch { /* ignore */ }
+                    } else {
+                      const el: any = document.documentElement;
+                      const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+                      const lock = () => { try { void (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}); } catch { /* ignore */ } };
+                      if (req && req.then) req.then(lock).catch(() => {}); else lock();
+                    }
+                  } catch { /* ignore */ }
+                }}>
+                <span aria-hidden="true" className="text-lg leading-none">⛶</span>
               </button>
               <button type="button" className="menu-btn" aria-label="Reload game" title="Reload game"
                 onClick={() => { void Promise.resolve(saveGame()).finally(() => window.location.reload()); }}>

@@ -38,29 +38,36 @@ function guideDotsAt(pos: { x: number; y: number }, marker: { x: number; y: numb
 
 /* ---------- 3D world renderer hook (Three.js overlay; 2D loop still runs logic) ---------- */
 export function use3DRenderer(ctx: Record<string, any>) {
-  const { started, glRef, canvasRef, avatarRef, badge, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
+  const { started, glRef, canvasRef, avatarRef, badge, setWorldLoading, setLoadStage, camHeightRef, camYawRef, camZoomRef, clockMinRef, companionPosRef, cosmeticsEquipped, faceRef, posRef, stateRef, viewRef, wanderersRef } = ctx;
   useEffect(() => {
     if (!started) return;
     const glCanvas = glRef.current;
     if (!glCanvas) return;
     let raf = 0; let disposed = false; let renderer: any = null;
-    const threeUrl = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    const threeUrls = [
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+      'https://unpkg.com/three@0.160.0/build/three.module.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js',
+    ];
     (async () => {
       let THREE: any = null;
       /* retry the CDN import: a single failed load used to strand the
          game in the flat 2D fallback until a manual refresh */
       for (let attempt = 0; attempt < 6 && !THREE && !disposed; attempt++) {
-        try { THREE = await import(/* @vite-ignore */ attempt ? `${threeUrl}?retry=${attempt}` : threeUrl); }
+        try { const u = threeUrls[attempt % threeUrls.length]; THREE = await import(/* @vite-ignore */ attempt >= threeUrls.length ? `${u}?retry=${attempt}` : u); }
         catch { await new Promise((res) => setTimeout(res, 700 * (attempt + 1))); }
       }
       if (disposed) return;
       if (!THREE) {
+        if (setLoadStage) setLoadStage('3D engine unavailable — opening in 2D…');
+        if (setWorldLoading) setTimeout(() => setWorldLoading(false), 1500);
         try {
           const last = Number(sessionStorage.getItem('bv-gl-reload') || 0);
           if (Date.now() - last > 60000) { sessionStorage.setItem('bv-gl-reload', String(Date.now())); window.location.reload(); }
         } catch { /* noop */ }
         return;
       }
+      if (setLoadStage) setLoadStage('Building the world…');
       try {
         renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', stencil: false });
       } catch {
@@ -1373,6 +1380,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
         renderer.render(scene, camera);
         if (!shown) {
           shown = true; glCanvas.style.opacity = '1';
+          if (setLoadStage) setLoadStage('Ready!');
+          if (setWorldLoading) setTimeout(() => setWorldLoading(false), 350);
           if (canvasRef.current) canvasRef.current.style.opacity = '0';
         }
       };

@@ -97,7 +97,7 @@ export async function api(action: string, args: Record<string, any>) {
 export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
 export type SavedGame = {
   party: Monster[]; box?: Monster[]; player: { x: number; y: number }; money: number;
-  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean;
+  balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean; lastHeal?: { x: number; y: number; zone: string } | null;
   /* Full item inventory (absent on old saves — derived from the legacy
      balls/ultraBalls/potions fields above, which are still written). */
   inventory?: Record<string, number>; xpBoostLeft?: number;
@@ -1130,7 +1130,7 @@ export function coreJson(value: SavedGame): string {
 
 /* ---------- save / login-profile / logout hook ---------- */
 export function useSaveProfile(ctx: Record<string, any>) {
-  const { box, saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
+  const { box, saveStateRef, setLastHeal, lastHeal, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
   function buildSaveValue(): SavedGame {
     const s = saveStateRef.current;
     const nowIso = new Date().toISOString();
@@ -1147,7 +1147,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
       flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
-      trainerName: s.trainerName || undefined,
+      trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
   }
@@ -1170,6 +1170,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     setRenameTarget(null); setRenameError('');
     setParty(loadedParty);
+    if (setLastHeal) setLastHeal(v.lastHeal || null);
     setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
@@ -1318,7 +1319,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     const t = setTimeout(() => { void performSave(); }, 2500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements]);
+  }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, lastHeal]);
   /* Periodic autosave so player position is kept while exploring. */
   useEffect(() => {
     if (!started || guestMode) return;

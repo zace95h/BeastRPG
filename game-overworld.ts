@@ -5,15 +5,16 @@ import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
-  function healParty() {
+  const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
+  function healParty(b?: any) {
+    if (b && setLastHeal) { const d = doorFront(b); setLastHeal({ x: d.x, y: d.y, zone: zoneAt(d.x, d.y) }); }
     trackDaily('heal');
     bumpCounters({ heals: 1 });
     setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
     if (setBox) setBox((bx: any[]) => bx.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your party and every beast in your Beast Box are feeling bright and bouncy again. Come back any time.' });
   }
-  function triggerDoor(kind: string) {
+  function triggerDoor(kind: string, b?: any) {
     const gate = GYM_GATES[kind];
     if (gate) {
       const ownBadge = kind === 'gym' ? badge : flags[kind === 'gym2' ? 'badge2' : kind === 'gym3' ? 'badge3' : kind === 'gym4' ? 'badge4' : kind === 'gym5' ? 'badge5' : kind === 'gym6' ? 'badge6' : kind === 'gym7' ? 'badge7' : 'badge8'];
@@ -27,7 +28,7 @@ export function useOverworld(ctx: Record<string, any>) {
         return;
       }
     }
-    if (kind === 'heal') healParty();
+    if (kind === 'heal') healParty(b);
     else if (kind === 'shop') {
       setDialogue({
         name: 'Shopkeeper June',
@@ -178,7 +179,7 @@ export function useOverworld(ctx: Record<string, any>) {
       consider(Math.hypot(p.x - d.x, p.y - d.y), 1.8, {
         key: `door:${b.kind}`,
         label: b.kind === 'heal' ? 'Heal party' : b.kind === 'shop' ? 'Enter shop' : b.kind === 'gym' || b.kind === 'gym2' || b.kind === 'gym3' || b.kind === 'gym4' || b.kind === 'gym5' || b.kind === 'gym6' || b.kind === 'gym7' || b.kind === 'gym8' ? 'Enter gym' : b.kind === 'house' ? 'Knock on door' : 'Visit lab',
-        run: () => triggerDoor(b.kind),
+        run: () => triggerDoor(b.kind, b),
       });
     }
     for (const shrine of SHRINES) {

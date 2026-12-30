@@ -1,4 +1,4 @@
-import { ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
+import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
 import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
@@ -78,7 +78,13 @@ export function useBattleStarters(ctx: Record<string, any>) {
        own visitors. Special pool takes 35% of encounters when active. */
     const nowMin = clockMinRef.current;
     const weather = weatherAtMinute(nowMin);
-    const specialPool = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
+    const rawSpecial = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
+    /* Visitors only where their line belongs: base in this zone's pool,
+       or an evolution of theirs in its stage2/final pool. */
+    const lineBelongs = (sp: string) => table.pool.includes(sp)
+      || (EVOLUTIONS[sp] && (STAGE2_POOLS[zone] || []).includes(EVOLUTIONS[sp].to))
+      || (EVOLUTIONS[sp] && EVOLUTIONS[EVOLUTIONS[sp].to] && (FINAL_POOLS[zone] || []).includes(EVOLUTIONS[EVOLUTIONS[sp].to].to));
+    const specialPool = rawSpecial ? rawSpecial.filter(lineBelongs) : undefined;
     const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
     const entries = eligibleSpawnWeights(zone);
     const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
@@ -110,7 +116,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
          not a finished beast — trainers still have to train it. */
       const level = randLevel(STAGE2_LEVELS[zone]);
       startEncounter(speciesId, level, 'stage2', zone);
-    } else if (specialPool && Math.random() < 0.35) {
+    } else if (specialPool && specialPool.length && Math.random() < 0.35) {
       /* night/weather visitors take 35% of base encounters, so the
          60/30/9/1 stage split stays exact */
       startEncounter(pick(specialPool), randLevel([table.min + 1, table.max + 2]), 'base', zone);

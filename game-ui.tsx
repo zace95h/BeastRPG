@@ -2294,12 +2294,12 @@ export function Panels(ctx: Record<string, any>) {
   return (
     <>
         {panel && (
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
-            <div className="flex min-h-full items-center justify-center">
-              <section className="mmo-panel-solid anim-pop modal-card my-auto px-4 py-3 sm:px-5 sm:py-4" role="dialog"
+          <div className="fixed inset-0 z-50 bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+            <div className="flex h-full items-center justify-center">
+              <section className="mmo-panel-solid anim-pop modal-card flex max-h-full flex-col overflow-hidden px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
-                <div className="sticky top-0 z-10 -mx-4 -mt-3 flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-4 pb-2 pt-3 sm:-mx-5 sm:-mt-4 sm:px-5 sm:pt-4" style={{ background: 'rgba(13,27,38,.98)' }}>
+                <div className="z-10 -mx-4 -mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-4 pb-2 pt-3 sm:-mx-5 sm:-mt-4 sm:px-5 sm:pt-4" style={{ background: 'rgba(13,27,38,.98)' }}>
                   <h2 className="font-display text-xl font-extrabold sm:text-2xl">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
                     {panel === 'box' && `📦 Beast Box (${(box || []).length})`}
@@ -2321,6 +2321,7 @@ export function Panels(ctx: Record<string, any>) {
                   </button>
                 </div>
 
+                <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4 pb-1 sm:-mx-5 sm:px-5">
                 {panel === 'party' && (
                   <>
                     <p className="mt-1 text-sm font-bold text-white/70">
@@ -2962,6 +2963,7 @@ export function Panels(ctx: Record<string, any>) {
                 )}
 
                 {status && <p className="wrap-anywhere mt-3 text-sm font-black text-[#7ee2c0]" aria-live="polite">{status}</p>}
+                </div>
               </section>
             </div>
           </div>

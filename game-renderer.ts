@@ -465,7 +465,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       patchIM.renderOrder = 1; scene.add(patchIM);
       /* drifting pollen / fireflies around the player */
-      const pollenCount = 420; const pollenPos = new Float32Array(pollenCount * 3); const pollenSeed = new Float32Array(pollenCount);
+      const pollenCount = 120; /* reduced from 420 for render speed */ const pollenPos = new Float32Array(pollenCount * 3); const pollenSeed = new Float32Array(pollenCount);
       for (let i = 0; i < pollenCount; i++) { pollenSeed[i] = Math.random() * 100; }
       const pollenGeo = new THREE.BufferGeometry();
       pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
@@ -2065,14 +2065,14 @@ export function useCanvasWorld(ctx: Record<string, any>) {
           const pick: [number, number, number] =
             b.kind === 'heal' ? [0, 0, 0]
             : b.kind === 'lab' ? [3, 0, 0]
-            : b.kind === 'gym' ? [3, 0, 1]
-            : b.kind === 'gym2' ? [3, 1, 0]
-            : b.kind === 'gym3' ? [2, 0, 1]
-            : b.kind === 'gym8' ? [3, 1, 1]
-            : b.kind === 'gym7' ? [1, 1, 0]
-            : b.kind === 'gym6' ? [1, 0, 1]
-            : b.kind === 'gym5' ? [2, 1, 1]
-            : b.kind === 'gym4' ? [3, 0, 0]
+            : b.kind === 'gymRoute4' ? [3, 0, 1]
+            : b.kind === 'gymRoute6' ? [3, 1, 0]
+            : b.kind === 'gymRoute2' ? [2, 0, 1]
+            : b.kind === 'gymRoute3' ? [3, 1, 1]
+            : b.kind === 'gymRoute5' ? [1, 1, 0]
+            : b.kind === 'gymRoute8' ? [1, 0, 1]
+            : b.kind === 'gymRoute7' ? [2, 1, 1]
+            : b.kind === 'gymRoute1' ? [3, 0, 0]
             : b.kind === 'shop' ? (zone === 'Mirrorport' || zone === 'Coral Bay Town' ? [2, 0, 1] : [0, 1, 0])
             : zone === 'Frostpeak Village' ? [1, 0, 0]
             : zone === 'Crystalford' ? [1, 1, 0]
@@ -2233,7 +2233,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         ctx.arc(doorCx, FL.y - doorH + doorW / 2, doorW / 2 + 6, Math.PI, 0);
         ctx.lineTo(doorCx + doorW / 2 + 6, FL.y);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gym' ? '#2e3f8f' : b.kind === 'gym2' ? '#c93a12' : '#7a5fa8';
+        ctx.fillStyle = b.kind === 'heal' ? '#14665a' : b.kind === 'shop' ? '#1668b8' : b.kind === 'gymRoute4' ? '#2e3f8f' : b.kind === 'gymRoute6' ? '#c93a12' : '#7a5fa8';
         ctx.beginPath();
         ctx.moveTo(doorCx - doorW / 2, FL.y);
         ctx.lineTo(doorCx - doorW / 2, FL.y - doorH + doorW / 2);
@@ -2304,7 +2304,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(ridgeL.x, ridgeL.y); ctx.lineTo(ridgeR.x, ridgeR.y); ctx.stroke();
         /* chimney */
-        if (b.kind === 'lab' || b.kind === 'gym' || b.kind === 'gym2') {
+        if (b.kind === 'lab' || b.kind === 'gymRoute4' || b.kind === 'gymRoute6') {
           const chx = ridgeR.x - TILE * 0.9;
           ctx.fillStyle = '#b08968';
           ctx.fillRect(chx, ridgeR.y - TILE * 0.42, TILE * 0.3, TILE * 0.48);

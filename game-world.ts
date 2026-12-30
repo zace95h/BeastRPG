@@ -21,8 +21,8 @@ export const BUILDINGS: Building[] = [
   { x: 168, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#c93a12', wall: '#fff1e6', kind: 'house' },
   { x: 191, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 191, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
-  { x: 170, y: 26, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
-  { x: 179, y: 98, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
+  { x: 170, y: 26, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gymRoute4' },
+  { x: 179, y: 98, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gymRoute6' },
   { x: 168, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
@@ -33,12 +33,12 @@ export const BUILDINGS: Building[] = [
   { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
   { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
-  { x: 56, y: 56, w: 5, h: 5, label: 'GYM 2', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gym3' },
+  { x: 56, y: 56, w: 5, h: 5, label: 'GYM 2', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gymRoute2' },
   { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
   { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 28, y: 36, w: 5, h: 5, label: 'GYM 1', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gym4' },
+  { x: 28, y: 36, w: 5, h: 5, label: 'GYM 1', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gymRoute1' },
   { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
@@ -48,22 +48,22 @@ export const BUILDINGS: Building[] = [
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
   { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
-  { x: 134, y: 98, w: 5, h: 5, label: 'GYM 7', roof: '#d95f43', wall: '#fff4ee', kind: 'gym5' },
+  { x: 134, y: 98, w: 5, h: 5, label: 'GYM 7', roof: '#d95f43', wall: '#fff4ee', kind: 'gymRoute7' },
   { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
   { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
-  { x: 98, y: 118, w: 5, h: 5, label: 'GYM 8', roof: '#b97a24', wall: '#fff8ee', kind: 'gym6' },
+  { x: 98, y: 118, w: 5, h: 5, label: 'GYM 8', roof: '#b97a24', wall: '#fff8ee', kind: 'gymRoute8' },
   { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
   { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
-  { x: 164, y: 68, w: 5, h: 5, label: 'GYM 5', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gym7' },
+  { x: 164, y: 68, w: 5, h: 5, label: 'GYM 5', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gymRoute5' },
   { x: 126, y: 14, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
   { x: 149, y: 14, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 126, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff8ee', kind: 'house' },
   { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
-  { x: 138, y: 30, w: 5, h: 5, label: 'GYM 3', roof: '#274b9e', wall: '#eef0ff', kind: 'gym8' },
+  { x: 138, y: 30, w: 5, h: 5, label: 'GYM 3', roof: '#274b9e', wall: '#eef0ff', kind: 'gymRoute3' },
 ];
 /* Town shrine centres (starter Bramblevale excluded). Buildings in these
    towns face their shrine; Dunehaven faces the empty portal shrine. */
@@ -381,8 +381,8 @@ export const STAGE2_LEVELS: Record<string, [number, number]> = {
 };
 export const FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
-  'Sunpetal Town': [16, 19],
-  'Bramblevale Town': [14, 17],
+  'Sunpetal Town': [10, 13],
+  'Bramblevale Town': [8, 11],
   'Sunpetal Route': [18, 21],
   'Whisperwood Forest': [20, 24],
   'Mirror Lake': [21, 25],
@@ -419,12 +419,12 @@ export const WILD_ROAMERS: Roamer[] = [
   { speciesId: 'lagoonix', x: 79, y: 54, r: 0.9, phase: 0.9, level: 17, tier: 'base' },
   { speciesId: 'shellume', x: 106, y: 67, r: 1.1, phase: 2.8, level: 16, tier: 'base' },
   { speciesId: 'chillipen', x: 121, y: 52, r: 0.8, phase: 4.6, level: 22, tier: 'base' },
-  { speciesId: 'magmaclaw', x: 126, y: 109, r: 1.3, phase: 1.2, level: 41, tier: 'base' },
+  { speciesId: 'magmaclaw', x: 126, y: 106, r: 1.3, phase: 1.2, level: 41, tier: 'base' },
   { speciesId: 'solcub', x: 177, y: 109, r: 1.2, phase: 3.7, level: 43, tier: 'base' },
   { speciesId: 'alloyhorn', x: 156, y: 90, r: 1.0, phase: 5.9, level: 49, tier: 'base' },
   { speciesId: 'crystafawn', x: 168, y: 44, r: 1.1, phase: 2.5, level: 30, tier: 'base' },
   { speciesId: 'cindervix', x: 104, y: 84, r: 1.0, phase: 4.9, level: 5, tier: 'base' },
-  { speciesId: 'umbrivane', x: 47, y: 63, r: 1.0, phase: 0.2, level: 15, tier: 'stage2' },
+  { speciesId: 'umbrivane', x: 40, y: 63, r: 1.0, phase: 0.2, level: 15, tier: 'stage2' },
   { speciesId: 'verdanodon', x: 38, y: 65, r: 0.9, phase: 2.9, level: 19, tier: 'stage2' },
   { speciesId: 'myceliking', x: 9, y: 51, r: 0.9, phase: 4.4, level: 15, tier: 'stage2' },
   { speciesId: 'lagoonaga', x: 108, y: 66, r: 0.9, phase: 3.3, level: 18, tier: 'stage2' },
@@ -432,9 +432,9 @@ export const WILD_ROAMERS: Roamer[] = [
   { speciesId: 'erupticlaw', x: 130, y: 106, r: 1.0, phase: 5.6, level: 43, tier: 'stage2' },
   { speciesId: 'solmane', x: 182, y: 82, r: 1.1, phase: 1.9, level: 45, tier: 'stage2' },
   { speciesId: 'prismastag', x: 166, y: 41.6, r: 0.9, phase: 0.7, level: 32, tier: 'stage2' },
-  { speciesId: 'aegislume', x: 157, y: 48, r: 0.8, phase: 2.1, level: 28, tier: 'final' },
+  { speciesId: 'aegislume', x: 150, y: 48, r: 0.8, phase: 2.1, level: 28, tier: 'final' },
   { speciesId: 'infernovix', x: 184, y: 79, r: 0.9, phase: 3.9, level: 47, tier: 'final' },
-  { speciesId: 'sylvatitan', x: 171, y: 43, r: 0.8, phase: 5.1, level: 36, tier: 'final' },
+  { speciesId: 'sylvatitan', x: 171, y: 49, r: 0.8, phase: 5.1, level: 36, tier: 'final' },
 ];
 export function rollRoamerPresence(): Set<number> {
   const present = new Set<number>();
@@ -831,13 +831,13 @@ export const TRAINERS: Record<string, { team: [string, number][]; reward: number
   bibi: { team: [['tsunamilord', 24], ['lagoonix', 23]], reward: 1000, winLine: 'Bibi: "Good battle. The road ahead is yours."' },
   goran: { team: [['mountaintitan', 55], ['eclipsemoth', 54]], reward: 4600, winLine: 'Goran: "Good battle. The road ahead is yours."' },
 };
-export const GYM_TEAM: [string, number][] = [['crystagion', 41], ['rosaluna', 42], ['helimane', 44]];
-export const GYM2_TEAM: [string, number][] = [['volcaniclaw', 55], ['helimane', 56], ['infernovix', 58]];
-export const GYM3_TEAM: [string, number][] = [['abyssaga', 27], ['tsunamilord', 28], ['aegislume', 30]];
-export const GYM8_TEAM: [string, number][] = [['tempesthound', 34], ['megaloshark', 35], ['voltitan', 37]];
-export const GYM7_TEAM: [string, number][] = [['eclipsemoth', 48], ['moonfang', 49], ['tsukikitsune', 51]];
-export const GYM6_TEAM: [string, number][] = [['granititan', 69], ['saharawyrm', 70], ['mountaintitan', 72]];
-export const GYM5_TEAM: [string, number][] = [['reefsovereign', 62], ['kelptitan', 63], ['reeflord', 65]];
+export const GYM_TEAM: [string, number][] = [['avalahare', 39], ['ursaglacia', 40], ['crystagion', 41], ['rosaluna', 42], ['helimane', 44]];
+export const GYM2_TEAM: [string, number][] = [['pyrelord', 52], ['solarkoi', 53], ['solpanther', 54], ['volcaniclaw', 55], ['helimane', 56], ['infernovix', 58]];
+export const GYM3_TEAM: [string, number][] = [['foamking', 26], ['abyssaga', 27], ['tsunamilord', 28], ['aegislume', 30]];
+export const GYM8_TEAM: [string, number][] = [['tempestwolf', 33], ['tempesthound', 34], ['megaloshark', 35], ['voltitan', 37]];
+export const GYM7_TEAM: [string, number][] = [['crystalord', 45], ['granitelord', 46], ['crystagion', 47], ['eclipsemoth', 48], ['moonfang', 49], ['tsukikitsune', 51]];
+export const GYM6_TEAM: [string, number][] = [['ashenfang', 65], ['aegititan', 66], ['volcaniclaw', 67], ['helimane', 68], ['infernovix', 68], ['granititan', 69], ['saharawyrm', 70], ['mountaintitan', 72]];
+export const GYM5_TEAM: [string, number][] = [['tidelord', 59], ['abyssaga', 60], ['aegislume', 61], ['rosaluna', 61], ['reefsovereign', 62], ['kelptitan', 63], ['reeflord', 65]];
 export const GYM4_TEAM: [string, number][] = [['briarlord', 20], ['empressbloom', 21], ['thornsovereign', 23]];
 
 export type Wanderer = {

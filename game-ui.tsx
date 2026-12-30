@@ -465,7 +465,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
       const inner = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.34, 44), mat('#f4f8f2', 0.55));
       inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; scene.add(inner);
       /* beast platforms under the sprite positions */
-      for (const [px, pz] of [[-7.7, -2.4], [6.3, 2.1]] as const) {
+      for (const [px, pz] of [[-8.0, -2.4], [6.7, 2.1]] as const) {
         const side = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
         const top = new THREE.MeshStandardMaterial({ map: padTopTex, roughness: 0.8 });
         const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.68, 1.95, 0.34, 44), [side, top, side]);
@@ -650,7 +650,7 @@ export function BattleScene(ctx: Record<string, any>) {
               @keyframes bv-flash { 0%{opacity:.75} 100%{opacity:0} }
               @keyframes bv-enter-l { 0%{transform:translateX(-46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
-              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(-27vw,-30vh) rotate(-320deg) scale(1)} 100%{transform:translate(-54vw,-17vh) rotate(-640deg) scale(1.05);opacity:1} }
+              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(-27vw,-30vh) rotate(-320deg) scale(1)} 100%{transform:translate(-56vw,-17vh) rotate(-640deg) scale(1.05);opacity:1} }
               @keyframes bv-ball-drop { 0%{transform:translateY(-17vh) rotate(0deg)} 55%{transform:translateY(0) rotate(-14deg)} 72%{transform:translateY(-14px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
               @keyframes bv-ball-wiggle { 0%,100%{transform:rotate(0deg)} 18%{transform:rotate(-22deg)} 38%{transform:rotate(18deg)} 58%{transform:rotate(-14deg)} 78%{transform:rotate(9deg)} }
               @keyframes bv-suck { 0%{transform:scale(1);opacity:1;filter:brightness(1.6)} 100%{transform:scale(.08) translateY(60px);opacity:0;filter:brightness(2.4)} }
@@ -719,7 +719,7 @@ export function BattleScene(ctx: Record<string, any>) {
                 </div>
               )}
             </div>
-            <div key={enemy.uid} className={`enemy-mon absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+            <div key={enemy.uid} className={`enemy-mon absolute left-[5%] top-[17%] z-10 sm:left-[12.5%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
               style={{ animation: battle.capture?.stage === 'suck' ? 'bv-suck .6s ease forwards'
                 : battle.capture && (battle.capture.stage === 'wiggle' || battle.capture.stage === 'caught') ? 'bv-suck .01s ease forwards'
                 : battle.capture?.stage === 'break' ? 'bv-breakout .55s ease'
@@ -760,14 +760,14 @@ export function BattleScene(ctx: Record<string, any>) {
               <div key={`${battle.capture.key}-${battle.capture.stage}`} aria-hidden="true" className="pointer-events-none absolute z-20"
                 style={battle.capture.stage === 'throw'
                   ? { left: '72%', top: '56%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
-                  : { left: '17%', top: '54%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                  : { left: '16%', top: '54%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
                       : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
                       : battle.capture.stage === 'caught' ? 'bv-caught-glow .9s ease-out 2' : undefined,
                       borderRadius: '50%' }}>
                 <ItemIcon item={ITEMS[battle.capture.itemId]} size={54} />
               </div>
             )}
-<div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+<div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[2%] z-10 sm:bottom-[24%] sm:right-[8.5%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {/* Cosmetic: equipped battle aura */}
@@ -979,7 +979,7 @@ export function Hud(ctx: Record<string, any>) {
               style={{ background: 'linear-gradient(135deg, rgba(10,32,54,.92) 0%, rgba(14,54,84,.90) 55%, rgba(8,40,52,.92) 100%)' }}>
               <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#8a6a14] via-[#ffd54d] to-[#8a6a14] px-3 py-1">
                 <span className="text-[9px] font-black tracking-[0.28em] text-[#2b1a00]">BEASTRPG TRAINER CARD</span>
-                <span className="text-[9px] font-black tracking-[0.18em] text-[#2b1a00]/80">EST. OPEN VALLEY</span>
+                <span className="text-[9px] font-black tracking-[0.18em] text-[#2b1a00]/80">EST. BRAMBLEVALE</span>
               </div>
               <div className="flex items-center gap-2.5 px-2.5 py-2">
               <div className="relative shrink-0">
@@ -1425,6 +1425,10 @@ export function Hud(ctx: Record<string, any>) {
               <button type="button" className="menu-btn" aria-label="Help" title="Help" onClick={() => setPanel('help')}>
                 <HelpCircle size={20} />
               </button>
+              <button type="button" className="menu-btn" aria-label="Reload game" title="Reload game"
+                onClick={() => { void Promise.resolve(saveGame()).finally(() => window.location.reload()); }}>
+                <RefreshCw size={20} />
+              </button>
               <button type="button" className="menu-btn" aria-label="Log out / switch trainer" title="Log out / switch trainer"
                 onClick={() => void logout()}>
                 <LogOut size={20} />
@@ -1788,7 +1792,7 @@ export function GemStore(ctx: Record<string, any>) {
                               </button>
                               {offer.id === 'monthlyPass' && (
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
-                                  aria-label="Claim daily 50 Beast Gems from Monthly Vale Pass "
+                                  aria-label="Claim daily 50 Beast Gems from Monthly Beast Pass "
                                   onClick={claimMonthlyPass}>
                                   Claim 💎 50 today
                                 </button>
@@ -2136,7 +2140,7 @@ export function Panels(ctx: Record<string, any>) {
                   <h2 className="font-display text-2xl font-extrabold">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
                     {panel === 'bag' && '🎒 Inventory'}
-                    {panel === 'shop' && '🏪 Vale Shop'}
+                    {panel === 'shop' && '🏪 Beast Shop'}
                     {panel === 'map' && 'The Open Valley'}
                     {panel === 'dex' && 'Monster Dex'}
                     {panel === 'help' && 'How to play'}
@@ -2145,7 +2149,7 @@ export function Panels(ctx: Record<string, any>) {
                   </h2>
                   {(panel === 'shop' || panel === 'bag') && (
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffd54d]/70 bg-black/40 px-3 py-1.5 font-black text-[#ffd54d]" aria-label={`Coin balance ${money}`}>
-                      <Coins size={17} /> {money} coins
+                      <Coins size={17} /> {money} Beast Coins
                     </span>
                   )}
                   <button type="button" aria-label="Close panel" className="menu-btn shrink-0" onClick={() => setPanel(null)}>
@@ -2156,7 +2160,7 @@ export function Panels(ctx: Record<string, any>) {
                 {panel === 'party' && (
                   <>
                     <p className="mt-1 text-sm font-bold text-white/70">
-                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Vale · {ultraBalls} Ultra · {potions} Berry Tonics · {money} coins{badge ? ' · Summit Badge' : ''}
+                      Inventory: {ITEM_LIST.filter((i) => i.cat === 'balls').reduce((sum, i) => sum + (inventory[i.id] || 0), 0)} balls · {balls} Beast · {ultraBalls} Ultra · {potions} Berry Tonics · {money} Beast Coins{badge ? ' · Summit Badge' : ''}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button type="button" className="btn btn-soft !min-h-[40px] text-sm"
@@ -2176,7 +2180,7 @@ export function Panels(ctx: Record<string, any>) {
                       <button type="button" className="btn btn-gold mt-2 w-full"
                         disabled={!party.some((m: any) => m.hp > 0)}
                         onClick={() => startArena(arenaStreak)}>
-                        ⚔️ {arenaStreak > 0 ? `Continue streak ${arenaStreak}` : 'Start arena streak'} · win {800 + arenaStreak * 400} coins
+                        ⚔️ {arenaStreak > 0 ? `Continue streak ${arenaStreak}` : 'Start arena streak'} · win {800 + arenaStreak * 400} Beast Coins
                       </button>
                       <p className="mt-1 text-xs font-bold text-white/55">Losing ends the streak, but arena medics heal your team free. No coin penalty, no trip home.</p>
                     </div>
@@ -2384,7 +2388,7 @@ export function Panels(ctx: Record<string, any>) {
                               </p>
                               <p className="wrap-anywhere text-[13px] font-semibold leading-snug text-white/70">{item.desc}</p>
                               <p className="mt-0.5 text-[13px] font-black text-[#ffd54d]">
-                                {item.price} coins{item.sellable === false ? ' · no buy-back' : ` · sells for ${sellPriceOf(item)}`}
+                                {item.price} Beast Coins{item.sellable === false ? ' · no buy-back' : ` · sells for ${sellPriceOf(item)}`}
                               </p>
                             </div>
                             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -2410,13 +2414,13 @@ export function Panels(ctx: Record<string, any>) {
                               ))}
                               <button type="button" className="btn btn-gold !min-h-[42px] !px-3.5"
                                 style={cantAfford ? { opacity: 0.65 } : undefined}
-                                aria-label={`Buy ${qty} ${item.name} for ${item.price * qty} coins`}
+                                aria-label={`Buy ${qty} ${item.name} for ${item.price * qty} Beast Coins`}
                                 onClick={() => buyItem(item.id, qty)}>
                                 Buy · {item.price * qty}
                               </button>
                               <button type="button" className="btn btn-soft !min-h-[42px] !px-3.5"
                                 style={owned < qty || item.sellable === false ? { opacity: 0.65 } : undefined}
-                                aria-label={`Sell ${qty} ${item.name} for ${sellPriceOf(item) * qty} coins`}
+                                aria-label={`Sell ${qty} ${item.name} for ${sellPriceOf(item) * qty} Beast Coins`}
                                 onClick={() => sellItem(item.id, qty)}>
                                 Sell · {sellPriceOf(item) * qty}
                               </button>
@@ -2800,19 +2804,19 @@ export function Panels(ctx: Record<string, any>) {
                   <ul className="mt-3 grid gap-2 text-[15px] font-semibold text-white/85">
                     <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
                     <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
-                    <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Vale Ball.</li>
+                    <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Beast Ball.</li>
                     <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
-                    <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Vale XP Candy, Level-Up Bonbons, XP Incense, and the Vale Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
+                    <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Beast XP Candy, Level-Up Bonbons, XP Incense, and the Beast Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
                     <li><strong className="text-white">Gym:</strong> Summit Gym far northeast — Captain Marisol Lv16–19. Then Emberfall Gym far southeast in Emberfall Basin — Pyra Lv24–28, with its own heal center.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
-                    <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 coins) and weaken them first — running rarely works.</li>
+                    <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
-                    <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
+                    <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for Beast Coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
                     <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the party screen, sort by level in one tap, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
                     <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
-                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime coins) paying coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
+                    <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying Beast Coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime Beast Coins) paying Beast Coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
                     <li><strong className="text-white">Hotbar:</strong> B inventory · store button shop · P party · M map · K Monster Dex. Save now or log out from the round menu buttons.</li>
                     <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Beast Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
                   </ul>
@@ -2961,7 +2965,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                                 {v.badge && <Trophy size={15} className="mb-0.5 ml-1.5 inline text-[#ffd54d]" aria-label="Summit Badge earned" />}
                               </p>
                               <p className="wrap-anywhere text-[13px] font-bold leading-snug text-white/75">
-                                {leadSpecies.name} Lv {leadMon.level} · Party {v.party.length}/{6 + Math.min(2, v.gemBoosts?.extraSlots || 0)} · {v.money ?? 0} coins{(v.gems ?? 0) > 0 ? ` · 💎 ${v.gems}` : ''}
+                                {leadSpecies.name} Lv {leadMon.level} · Party {v.party.length}/{6 + Math.min(2, v.gemBoosts?.extraSlots || 0)} · {v.money ?? 0} Beast Coins{(v.gems ?? 0) > 0 ? ` · 💎 ${v.gems}` : ''}
                                 {v.badge ? ' · Summit Badge' : ''}
                                 {legends > 0 ? ` · ★ ${legends}/10 legendaries` : ''}
                               </p>

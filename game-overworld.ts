@@ -109,7 +109,7 @@ export function useOverworld(ctx: Record<string, any>) {
       if (!lead) { setDialogue({ name: npc.name, text: 'Bring me a beast to teach first.' }); return; }
       const s = speciesOf(lead);
       const moveId = s.evoMove && !movesOf(lead).includes(s.evoMove) ? s.evoMove : TYPE_POWER[s.type];
-      setDialogue({ name: npc.name, text: `I can teach ${s.name} ${MOVES[moveId].name} (${MOVES[moveId].type}, ${MOVES[moveId].power} power) for 5,000 coins. You have ${money ?? 0}.`, actionId: 'tutor', actionLabel: `Teach ${MOVES[moveId].name} · 5,000 coins` });
+      setDialogue({ name: npc.name, text: `I can teach ${s.name} ${MOVES[moveId].name} (${MOVES[moveId].type}, ${MOVES[moveId].power} power) for 5,000 Beast Coins. You have ${money ?? 0}.`, actionId: 'tutor', actionLabel: `Teach ${MOVES[moveId].name} · 5,000 Beast Coins` });
       return;
     }
     if (npc.kind === 'trainer' && !flags[`trainer_${npc.id}`]) {
@@ -130,7 +130,7 @@ export function useOverworld(ctx: Record<string, any>) {
   }
   function goFishing() {
     if (!(inventory.valeRod > 0)) {
-      setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Vale Fishing Rod for 500 coins — Fisher Aldo swears by it!' });
+      setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Beast Fishing Rod for 500 Beast Coins — Fisher Aldo swears by it!' });
       return;
     }
     const useBait = inventory.sweetBait > 0;
@@ -228,7 +228,7 @@ export function useOverworld(ctx: Record<string, any>) {
     else if (dialogue.actionId === 'tutor') {
       const lead = party[0];
       if (!lead) return;
-      if ((money ?? 0) < 5000) { setDialogue({ name: 'Tutor Kai', text: `You need 5,000 coins — you have ${money ?? 0}. Win some trainer battles first.` }); return; }
+      if ((money ?? 0) < 5000) { setDialogue({ name: 'Tutor Kai', text: `You need 5,000 Beast Coins — you have ${money ?? 0}. Win some trainer battles first.` }); return; }
       const s = speciesOf(lead);
       const moveId = s.evoMove && !movesOf(lead).includes(s.evoMove) ? s.evoMove : TYPE_POWER[s.type];
       const res = teachMove(lead, moveId);

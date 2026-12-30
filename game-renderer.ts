@@ -46,10 +46,30 @@ export function use3DRenderer(ctx: Record<string, any>) {
     let raf = 0; let disposed = false; let renderer: any = null;
     const threeUrl = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
     (async () => {
-      let THREE: any;
-      try { THREE = await import(/* @vite-ignore */ threeUrl); } catch { return; }
+      let THREE: any = null;
+      /* retry the CDN import: a single failed load used to strand the
+         game in the flat 2D fallback until a manual refresh */
+      for (let attempt = 0; attempt < 6 && !THREE && !disposed; attempt++) {
+        try { THREE = await import(/* @vite-ignore */ attempt ? `${threeUrl}?retry=${attempt}` : threeUrl); }
+        catch { await new Promise((res) => setTimeout(res, 700 * (attempt + 1))); }
+      }
       if (disposed) return;
-      renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+      if (!THREE) {
+        try {
+          const last = Number(sessionStorage.getItem('bv-gl-reload') || 0);
+          if (Date.now() - last > 60000) { sessionStorage.setItem('bv-gl-reload', String(Date.now())); window.location.reload(); }
+        } catch { /* noop */ }
+        return;
+      }
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+      } catch {
+        try {
+          const last = Number(sessionStorage.getItem('bv-gl-reload') || 0);
+          if (Date.now() - last > 60000) { sessionStorage.setItem('bv-gl-reload', String(Date.now())); window.location.reload(); }
+        } catch { /* noop */ }
+        return;
+      }
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const ultraTier = (navigator.hardwareConcurrency || 4) >= 8 && ((navigator as any).deviceMemory || 8) >= 8;

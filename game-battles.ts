@@ -179,7 +179,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
       `Captain Marisol: "Show me the bond you share with your team!" She sent out ${SPECIES[GYM_TEAM[0][0]].name}!`);
   }
   /* Endgame: gym rematches. Same leaders, teams scaled +20 levels
-     (cap 88), repeatable for coins. trainerId gymNr keeps badge
+     (cap 88), repeatable for Beast Coins. trainerId gymNr keeps badge
      rewards from firing again. */
   const GYM_REMATCH: Record<number, { team: [string, number][]; title: string; line: string }> = {
     1: { team: GYM_TEAM, title: 'Gym Leader Marisol', line: 'Marisol: "A rematch? My team has been training for this exact day!"' },
@@ -233,52 +233,52 @@ export function useBattleActions(ctx: Record<string, any>) {
       const reward = TRAINERS[b.trainerId].reward;
       setMoney((m) => m + reward);
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
-      logs.push(`You won ${reward} coins!`);
+      logs.push(`You won ${reward} Beast Coins!`);
     }
     if (b.kind === 'gym' && b.trainerId === 'arena') {
       const reward = 800 + arenaStreak * 400;
       setMoney((m) => m + reward);
       setArenaStreak(arenaStreak + 1);
       bumpCounters({ arenaWins: 1 });
-      logs.push(`🏟️ Arena streak ${arenaStreak + 1}! You won ${reward} coins!`);
+      logs.push(`🏟️ Arena streak ${arenaStreak + 1}! You won ${reward} Beast Coins!`);
     } else if (b.kind === 'gym' && b.trainerId && /^gym\dr$/.test(b.trainerId)) {
       const n = Number(b.trainerId[3]);
       const reward = 900 * n;
       setMoney((m) => m + reward);
       bumpCounters({ rematchWins: 1 });
-      logs.push(`Rematch won! You earned ${reward} coins!`);
+      logs.push(`Rematch won! You earned ${reward} Beast Coins!`);
     } else if (b.kind === 'gym' && b.trainerId === 'gym4') {
       setMoney((m) => m + 600);
       setFlags((f) => ({ ...f, badge4: true }));
-      logs.push('You won 600 coins and the Verdant Badge! Mirror Lake and Mirrorport are open!');
+      logs.push('You won 600 Beast Coins and the Verdant Badge! Mirror Lake and Mirrorport are open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym5') {
       setMoney((m) => m + 3900);
       setFlags((f) => ({ ...f, badge5: true }));
-      logs.push('You won 3900 coins and the Coral Badge! Dunehaven is open!');
+      logs.push('You won 3900 Beast Coins and the Coral Badge! Dunehaven is open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym6') {
       setMoney((m) => m + 4800);
       setFlags((f) => ({ ...f, badge6: true }));
-      logs.push('You won 4800 coins and the Dune Badge! All eight badges, the whole valley is open!');
+      logs.push('You won 4800 Beast Coins and the Dune Badge! All eight badges, the whole valley is open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym7') {
       setMoney((m) => m + 2400);
       setFlags((f) => ({ ...f, badge7: true }));
-      logs.push('You won 2400 coins and the Crystal Badge! The Cinder Hills and Emberfall are open!');
+      logs.push('You won 2400 Beast Coins and the Crystal Badge! The Cinder Hills and Emberfall are open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym8') {
       setMoney((m) => m + 1300);
       setFlags((f) => ({ ...f, badge8: true }));
-      logs.push('You won 1300 coins and the Storm Badge! Frostpeak and the Summit are open!');
+      logs.push('You won 1300 Beast Coins and the Storm Badge! Frostpeak and the Summit are open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
       setMoney((m) => m + 900);
       setFlags((f) => ({ ...f, badge3: true }));
-      logs.push('You won 900 coins and the Mirror Badge! Pebblebrook and Stormreach are open!');
+      logs.push('You won 900 Beast Coins and the Mirror Badge! Pebblebrook and Stormreach are open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
       setMoney((m) => m + 3100);
       setFlags((f) => ({ ...f, badge2: true }));
-      logs.push('You won 3100 coins and the Emberfall Badge! Coral Bay is open!');
+      logs.push('You won 3100 Beast Coins and the Emberfall Badge! Coral Bay is open!');
     } else if (b.kind === 'gym') {
       setMoney((m) => m + 1800);
       setBadge(true);
-      logs.push('You won 1800 coins and the Summit Badge! Crystalford is open!');
+      logs.push('You won 1800 Beast Coins and the Summit Badge! Crystalford is open!');
     }
   }
   function enemyLungeSoon() {
@@ -358,7 +358,7 @@ export function useBattleActions(ctx: Record<string, any>) {
             : battle.kind === 'gym' ? 600 : 15 + foe.level * 5;
           if (battle.kind === 'wild' || battle.kind === 'legendary') {
             setMoney((m) => m + coinsEarned);
-            logs.push(`You found ${coinsEarned} coins!`);
+            logs.push(`You found ${coinsEarned} Beast Coins!`);
           }
           applyWinRewards(battle, logs);
           phase = 'done'; result = 'won';
@@ -385,7 +385,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     const item = ITEMS[itemId];
     if (!item || item.cat !== 'balls') return;
     if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's monster!"] }); return; }
-    if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} coins at the shop.`] }); return; }
+    if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} Beast Coins at the shop.`] }); return; }
     if (party.length >= partyCap) { setBattle({ ...battle, log: [`Your party is full (${partyCap} monsters).`] }); return; }
     changeInventory(itemId, -1);
     trackDaily('itemUse');
@@ -453,7 +453,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     const item = ITEMS[itemId];
     if (!item) return;
     if ((inventory[itemId] || 0) <= 0) {
-      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} coins).`] });
+      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} Beast Coins).`] });
       return;
     }
     setBattle({ ...battle, phase: 'party', pendingItem: itemId, log: [`Use a ${item.name} on whom?`] });
@@ -507,7 +507,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     const item = ITEMS[itemId];
     if (!item) return;
     if ((inventory[itemId] || 0) <= 0) {
-      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} coins).`] });
+      setBattle({ ...battle, log: [`No ${item.name}s left! Buy more at the shop (${item.price} Beast Coins).`] });
       return;
     }
     if (item.escape) {

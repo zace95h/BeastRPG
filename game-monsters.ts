@@ -671,8 +671,8 @@ export type ItemDef = {
   xp?: number; levelUp?: boolean; evoStone?: boolean; xpIncense?: boolean; keyItem?: boolean; bait?: boolean; teachMove?: string; hm?: boolean; held?: boolean; evStat?: StatKey;
 };
 export const ITEMS: Record<string, ItemDef> = {
-  valeBall: { id: 'valeBall', name: 'Vale Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
-  grandBall: { id: 'grandBall', name: 'Grand Vale Ball', cat: 'balls', price: 200, emoji: '🔵', color: '#1668b8', ballMult: 1.8, desc: 'A sturdier ball with a 1.8× catch rate. Great for evolved forms.' },
+  valeBall: { id: 'valeBall', name: 'Beast Ball', cat: 'balls', price: 50, emoji: '🔴', color: '#d92c1a', ballMult: 1, desc: 'The trusty standard ball for catching wild monsters.' },
+  grandBall: { id: 'grandBall', name: 'Grand Beast Ball', cat: 'balls', price: 200, emoji: '🔵', color: '#1668b8', ballMult: 1.8, desc: 'A sturdier ball with a 1.8× catch rate. Great for evolved forms.' },
   ultraBall: { id: 'ultraBall', name: 'Ultra Ball', cat: 'balls', price: 800, emoji: '🟡', color: '#b97e06', ballMult: 3.5, desc: 'A high-performance ball with a 3.5× catch rate — bring these for legendaries.' },
   emberBall: { id: 'emberBall', name: 'Ember Ball', cat: 'balls', price: 300, emoji: '🔥', color: '#e4572e', ballMult: 1.2, typeBoost: 'Ember', desc: 'Warm to the touch. Much stronger against Ember-type monsters.' },
   leafBall: { id: 'leafBall', name: 'Leaf Ball', cat: 'balls', price: 300, emoji: '🍃', color: '#4c9a4c', ballMult: 1.2, typeBoost: 'Leaf', desc: 'Woven with sweet vines. Much stronger against Leaf-type monsters.' },
@@ -690,11 +690,11 @@ export const ITEMS: Record<string, ItemDef> = {
   focusCharm: { id: 'focusCharm', name: 'Focus Charm', cat: 'battle', price: 250, emoji: '🎯', color: '#8a6a1d', boostStat: 'acc', desc: 'Battle only: raises your active monster’s accuracy for this battle (stacks up to 3×). Using it takes a turn.' },
   focusTea: { id: 'focusTea', name: 'Focus Tea', cat: 'battle', price: 200, emoji: '🍵', color: '#7a5fa8', ppRestore: true, desc: 'Battle only: restores all move PP of your active monster. Using it takes a turn.' },
   smokePellet: { id: 'smokePellet', name: 'Smoke Pellet', cat: 'battle', price: 150, emoji: '💣', color: '#5f7482', escape: true, desc: 'Battle only: guarantees escape from a wild monster — even a legendary aura can’t hold you.' },
-  xpCandy: { id: 'xpCandy', name: 'Vale XP Candy', cat: 'boosts', price: 500, emoji: '🍬', color: '#e77fa2', xp: 150, desc: 'A sweet training treat that grants 150 XP to one monster.' },
+  xpCandy: { id: 'xpCandy', name: 'Beast XP Candy', cat: 'boosts', price: 500, emoji: '🍬', color: '#e77fa2', xp: 150, desc: 'A sweet training treat that grants 150 XP to one monster.' },
   levelBonbon: { id: 'levelBonbon', name: 'Level-Up Bonbon', cat: 'boosts', price: 2500, emoji: '🍭', color: '#b388eb', levelUp: true, desc: 'A rare bonbon that raises one monster by a whole level.' },
-  valeStone: { id: 'valeStone', name: 'Vale Evolution Stone', cat: 'boosts', price: 3000, emoji: '💎', color: '#3fa7e8', evoStone: true, desc: 'Triggers evolution right away for a monster that still has a form to grow into — no level needed. Refunded if you cancel the evolution.' },
+  valeStone: { id: 'valeStone', name: 'Beast Evolution Stone', cat: 'boosts', price: 3000, emoji: '💎', color: '#3fa7e8', evoStone: true, desc: 'Triggers evolution right away for a monster that still has a form to grow into — no level needed. Refunded if you cancel the evolution.' },
   xpIncense: { id: 'xpIncense', name: 'XP Incense', cat: 'boosts', price: 700, emoji: '🪔', color: '#e89b0c', xpIncense: true, desc: 'Light it to double the next 3 XP awards your party earns in battle.' },
-  valeRod: { id: 'valeRod', name: 'Vale Fishing Rod', cat: 'tools', price: 500, emoji: '🎣', color: '#2e86c9', keyItem: true, sellable: false, desc: 'Key item. Stand by any water — Mirror Lake, the river — and press E to cast. Splash monsters you cannot find in grass bite here!' },
+  valeRod: { id: 'valeRod', name: 'Beast Fishing Rod', cat: 'tools', price: 500, emoji: '🎣', color: '#2e86c9', keyItem: true, sellable: false, desc: 'Key item. Stand by any water — Mirror Lake, the river — and press E to cast. Splash monsters you cannot find in grass bite here!' },
   sweetBait: { id: 'sweetBait', name: 'Sweet Bait', cat: 'tools', price: 60, emoji: '🪱', color: '#c9577b', bait: true, desc: 'Used automatically when fishing: guarantees a bite and doubles the chance of a rare catch. One per cast.' },
   tm01: { id: 'tm01', name: 'TM01 Flame Fang', cat: 'tms', price: 2500, emoji: '💿', color: '#e4572e', teachMove: 'flamefang', desc: 'Teaches Flame Fang (Ember, 58 power) to a Ember-type beast. One use. A beast can hold 2 taught moves.' },
   tm02: { id: 'tm02', name: 'TM02 Spore Burst', cat: 'tms', price: 2500, emoji: '💿', color: '#4c9a4c', teachMove: 'spore', desc: 'Teaches Spore Burst (Leaf, 56 power) to a Leaf-type beast. One use. A beast can hold 2 taught moves.' },

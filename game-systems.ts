@@ -137,8 +137,8 @@ export const GEM_BUNDLES: CheckoutOffer[] = [
   { id: 'gems7500', label: '7,500 Beast Gems', price: '£49.99', emoji: '👑', gems: 7500, bonus: '+50% bonus gems', desc: 'The royal vault. Every cosmetic in reach.' },
 ];
 export const SPECIAL_OFFERS: CheckoutOffer[] = [
-  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Beast Gems + 5 Grand Vale Balls + 5 Super Berry Tonics + 2 Vale XP Candy.' },
-  { id: 'monthlyPass', label: 'Monthly Vale Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Beast Gems every day for 30 days (1,500 total). Claim daily from this tab.' },
+  { id: 'starterPack', label: 'Starter Pack', price: '£2.99', emoji: '🎁', badge: 'ONE-TIME', desc: '300 Beast Gems + 5 Grand Beast Balls + 5 Super Berry Tonics + 2 Beast XP Candy.' },
+  { id: 'monthlyPass', label: 'Monthly Beast Pass', price: '£4.99', emoji: '🗓️', badge: '30 DAYS', desc: 'Claim 50 Beast Gems every day for 30 days (1,500 total). Claim daily from this tab.' },
   { id: 'limitedBundle', label: 'Starfall Bundle', price: '£7.99', emoji: '🌠', badge: 'LIMITED TIME', desc: '900 Beast Gems + 3 Ultra Balls + 1 Level-Up Bonbon + 1 XP Incense.' },
 ];
 export type CosmeticSlot = 'character' | 'nameColor' | 'trail' | 'aura' | 'frame';
@@ -285,7 +285,7 @@ export const FAKE_CHAT: ChatMsg[] = [
    Daily set is chosen deterministically from the player's local calendar
    date, so every player sees the same 3 quests and they rotate daily.
    Every quest is always completable: the trainer quest also accepts
-   3 wild wins, and wild battles drop coins for the coins quest. */
+   3 wild wins, and wild battles drop Beast Coins for the coins quest. */
 export type DailyQuestDef = { id: string; label: string; event: string; target: number; coins?: number; gems?: number; icon: string };
 export type DailyQuestState = { date: string; progress: Record<string, number>; claimed: string[]; zonesVisited: string[] };
 export type LifetimeCounters = {
@@ -323,7 +323,7 @@ export const DAILY_POOL: DailyQuestDef[] = [
   { id: 'zones2', label: 'Visit 2 different zones', event: 'zone', target: 2, gems: 5, icon: '🗺️' },
   { id: 'levelUp5', label: 'Gain 5 levels total (any monsters)', event: 'levelUp', target: 5, gems: 8, icon: '⬆️' },
   { id: 'catchZone', label: 'Catch a monster in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
-  { id: 'coins500', label: 'Earn 500 coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
+  { id: 'coins500', label: 'Earn 500 Beast Coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
   { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
   { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
   { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
@@ -439,8 +439,8 @@ export function buildQuestDerived(args: {
     { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny monster', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
     { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny monster', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
     { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any monster', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
-    { id: 'level40', name: 'Vale Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
-    { id: 'coins10000', name: 'Coin Tycoon', desc: 'Earn 10,000 coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
+    { id: 'level40', name: 'Beast Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
+    { id: 'coins10000', name: 'Beast Coin Tycoon', desc: 'Earn 10,000 Beast Coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
     { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
     { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
     { id: 'fish25', name: 'Master Angler', desc: 'Hook 25 monsters while fishing', icon: '🐟', current: counters.fish || 0, target: 25, coins: 0, gems: 20 },
@@ -618,12 +618,12 @@ export function useGemStore(ctx: Record<string, any>) {
   }
   function claimMonthlyPass() {
     const today = new Date().toISOString().slice(0, 10);
-    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Vale Pass — grab one above .'); return; }
+    if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Beast Pass — grab one above .'); return; }
     if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
     setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
     setGems((g) => g + 50);
     recordPurchase('Monthly Pass daily gems', '+💎 50 ');
-    setStoreMsg('✓ Claimed 50 Beast Gems from your Monthly Vale Pass! ');
+    setStoreMsg('✓ Claimed 50 Beast Gems from your Monthly Beast Pass! ');
     scheduleSaveSoon();
   }
   function restorePurchases() {
@@ -645,13 +645,13 @@ export function useItemsShop(ctx: Record<string, any>) {
     if (battle) { setShopMsg('Finish the battle first — no shopping mid-fight!'); return; }
     const total = item.price * qty;
     if (money < total) {
-      const msg = `Not enough coins — ${qty}× ${item.name} costs ${total}, you have ${money}. Win trainer battles to earn more.`;
+      const msg = `Not enough Beast Coins — ${qty}× ${item.name} costs ${total}, you have ${money}. Win trainer battles to earn more.`;
       setShopMsg(msg); setStatus(msg);
       return;
     }
     setMoney((m) => Math.max(0, m - total));
     changeInventory(itemId, qty);
-    const msg = `✓ Bought ${qty}× ${item.name} for ${total} coins. You now have ${(inventory[itemId] || 0) + qty}.`;
+    const msg = `✓ Bought ${qty}× ${item.name} for ${total} Beast Coins. You now have ${(inventory[itemId] || 0) + qty}.`;
     setShopMsg(msg); setStatus(msg);
     scheduleSaveSoon();
   }
@@ -675,7 +675,7 @@ export function useItemsShop(ctx: Record<string, any>) {
     const total = sellPriceOf(item) * qty;
     changeInventory(itemId, -qty);
     setMoney((m) => m + total);
-    const msg = `✓ Sold ${qty}× ${item.name} for ${total} coins.`;
+    const msg = `✓ Sold ${qty}× ${item.name} for ${total} Beast Coins.`;
     setShopMsg(msg); setStatus(msg);
     scheduleSaveSoon();
   }
@@ -786,7 +786,7 @@ export function useItemsShop(ctx: Record<string, any>) {
       setPickerItem(null);
       setPanel(null);
       setEvoQueue((q) => [...q, { uid: mon.uid, fromId, toId: evo.to, level: mon.level, fromStone: true }]);
-      const msg = `💎 The Vale Evolution Stone glows — ${name} is evolving into ${SPECIES[evo.to].name}!`;
+      const msg = `💎 The Beast Evolution Stone glows — ${name} is evolving into ${SPECIES[evo.to].name}!`;
       setStatus(msg); showNotice(msg);
       scheduleSaveSoon();
       return true;

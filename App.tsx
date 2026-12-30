@@ -289,7 +289,7 @@ export default function App() {
     trackDaily('zone', 1);
   }
   /* Trainer XP: returns a log line for battle logs; level-ups pay
-     coins, +2 Vale Balls, and 10 gems every 5 levels. */
+     coins, +2 Beast Balls, and 10 gems every 5 levels. */
   function awardTrainerXp(amount: number): string {
     const gain = Math.max(0, Math.round(amount));
     if (!gain) return '';
@@ -304,7 +304,7 @@ export default function App() {
       setMoney((m) => m + coins);
       if (gemsAmt) setGems((g) => g + gemsAmt);
       changeInventory('valeBall', 2 * (after - before));
-      const msg = `⭐ Trainer level up! You are now Lv${after}! +${coins} coins, +${2 * (after - before)} Vale Balls${gemsAmt ? `, +💎 ${gemsAmt}` : ''}.`;
+      const msg = `⭐ Trainer level up! You are now Lv${after}! +${coins} Beast Coins, +${2 * (after - before)} Beast Balls${gemsAmt ? `, +💎 ${gemsAmt}` : ''}.`;
       showNotice(msg);
       return msg;
     }
@@ -588,7 +588,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature40`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature41`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -654,6 +654,8 @@ export default function App() {
           <div className="text-6xl">📱</div>
           <p className="font-display text-2xl font-black text-white">Rotate your phone</p>
           <p className="max-w-xs text-sm font-bold text-white/70">BeastRPG is landscape only. Turn your phone sideways, or tap here and we will rotate it for you.</p>
+          <button type="button" className="rounded-full bg-white/15 px-5 py-2.5 text-sm font-black text-white"
+            onClick={(e) => { e.stopPropagation(); window.location.reload(); }}>Reload game</button>
         </div>
         {/* ---------- HUD ---------- */}
         <Hud {...{ lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto: trainerProg.into, trainerXpNeedNext: trainerProg.need, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker }} />

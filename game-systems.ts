@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, teachMove, MOVES, evOf, evTotal, starterInventory, xpNeed } from './game-monsters';
 import type { Monster } from './game-monsters';
-import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, rollRoamerPresence, zoneAt } from './game-world';
+import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, oldPosShift, rollRoamerPresence, zoneAt } from './game-world';
 import { preloadSprites } from './game-assets';
 import type { RarityTier } from './game-world';
 
@@ -1082,7 +1082,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
         dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [], trainerXp: 0,
-        flags: {}, badge: false, worldVersion: 2, dex: initialDex,
+        flags: {}, badge: false, worldVersion: 3, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
       pendingSaveRef.current = {
@@ -1146,7 +1146,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 2, dex: s.dex,
+      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex,
       trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
@@ -1170,7 +1170,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     setRenameTarget(null); setRenameError('');
     setParty(loadedParty);
-    if (setLastHeal) setLastHeal(v.lastHeal || null);
+    if (setLastHeal) setLastHeal(v.lastHeal && v.worldVersion === 2 ? { ...v.lastHeal, ...oldPosShift(v.lastHeal.x, v.lastHeal.y) } : v.lastHeal || null);
     setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
@@ -1225,9 +1225,11 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setDexShinyIds([]);
     evoCancelledRef.current.clear();
     setDialogue(null);
-    /* Saves from the old small map have no worldVersion: keep progress, respawn in town. */
-    if (v.worldVersion === 2 && v.player && typeof v.player.x === 'number') {
-      enterWorld({ x: v.player.x + (Number.isInteger(v.player.x) ? 0.5 : 0), y: v.player.y + (Number.isInteger(v.player.y) ? 0.5 : 0) });
+    /* Saves from the old small map have no worldVersion: keep progress, respawn in town.
+       worldVersion 2 = 192-wide map: shift positions that were in a moved town. */
+    if ((v.worldVersion === 2 || v.worldVersion === 3) && v.player && typeof v.player.x === 'number') {
+      const raw = { x: v.player.x + (Number.isInteger(v.player.x) ? 0.5 : 0), y: v.player.y + (Number.isInteger(v.player.y) ? 0.5 : 0) };
+      enterWorld(v.worldVersion === 2 ? oldPosShift(raw.x, raw.y) : raw);
       showNotice(`Welcome back, ${name}!`);
     } else {
       enterWorld(SPAWN);

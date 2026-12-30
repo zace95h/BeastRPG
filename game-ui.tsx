@@ -2299,7 +2299,7 @@ export function Panels(ctx: Record<string, any>) {
               <section className="mmo-panel-solid anim-pop modal-card my-auto px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
-                <div className="sticky top-1 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-1" style={{ background: 'rgba(13,27,38,.96)' }}>
+                <div className="sticky top-0 z-10 -mx-4 -mt-3 flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] px-4 pb-2 pt-3 sm:-mx-5 sm:-mt-4 sm:px-5 sm:pt-4" style={{ background: 'rgba(13,27,38,.98)' }}>
                   <h2 className="font-display text-xl font-extrabold sm:text-2xl">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
                     {panel === 'box' && `📦 Beast Box (${(box || []).length})`}

@@ -2,8 +2,10 @@ import { EVOLUTIONS, rollShiny } from './game-monsters';
 
 /* ---------------- world ---------------- */
 
-/* One seamless open world: 192x128 tiles, ten towns, one seamless open world, no zones or loading. */
-export const MAP_W = 192; export const MAP_H = 128;
+/* One seamless open world: 216x128 tiles, ten towns, no zones or loading.
+   Widened from 192 so neighbouring towns sit a proper road apart at full
+   size instead of being shrunk toward each other. */
+export const MAP_W = 216; export const MAP_H = 128;
 export type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
 export const BUILDINGS: Building[] = [
   { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
@@ -131,17 +133,43 @@ export const SHRINES: Shrine[] = [
 /* Empty shrine in the last town: no legendary sleeps here. Reserved as
    the future teleport to a new region and map. */
 export const PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
+/* ---- bigger map: whole town clusters moved out into the new space ----
+   Towns keep their full 34x26 footprint; the roads between them got
+   longer instead. Spawn zones/pools are unchanged, only relocated with
+   their town. oldPosShift migrates pre-expansion save positions. */
+export const TOWN_MOVES = [
+  { cx: 58, cy: 50, dx: 0, dy: 10 },    // Mirrorport south, away from Verdant Hollow
+  { cx: 172, cy: 20, dx: 18, dy: 0 },   // Frostpeak east, away from Stormreach
+  { cx: 166, cy: 62, dx: 16, dy: 0 },   // Crystalford east, away from Pebblebrook
+  { cx: 136, cy: 92, dx: 20, dy: 0 },   // Coral Bay east, away from Dunehaven
+  { cx: 100, cy: 112, dx: 6, dy: 0 },   // Dunehaven east, away from Sunpetal
+];
+export function oldPosShift(x: number, y: number): { x: number; y: number } {
+  for (const m of TOWN_MOVES) if (Math.hypot(x - m.cx, y - m.cy) < 20) return { x: x + m.dx, y: y + m.dy };
+  return { x, y };
+}
+const shiftPt = (p: { x: number; y: number }) => { const q = oldPosShift(p.x, p.y); p.x = q.x; p.y = q.y; };
+BUILDINGS.forEach((b) => { const q = oldPosShift(b.x + b.w / 2, b.y + b.h / 2); b.x += q.x - (b.x + b.w / 2); b.y += q.y - (b.y + b.h / 2); });
+TOWN_SHRINE_CENTERS.forEach(shiftPt);
+SHRINES.forEach(shiftPt);
+shiftPt(PORTAL_SHRINE);
+for (const k of Object.keys(SIGNS)) {
+  const [sx, sy] = k.split(',').map(Number); const q = oldPosShift(sx, sy);
+  if (q.x !== sx || q.y !== sy) { SIGNS[q.x + ',' + q.y] = SIGNS[k]; delete SIGNS[k]; }
+}
+(LAMPS as unknown as number[][]).forEach((p) => { const q = oldPosShift(p[0], p[1]); p[0] = q.x; p[1] = q.y; });
+(FLOWERBEDS as unknown as number[][]).forEach((p) => { const q = oldPosShift(p[0], p[1]); p[0] = q.x; p[1] = q.y; });
 export const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === speciesId);
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
 export function zoneAt(x: number, y: number): string {
   if (x >= 49 && x < 83 && y >= 87 && y < 113) return 'Sunpetal Town';
-  if (x >= 41 && x < 75 && y >= 37 && y < 63) return 'Mirrorport';
+  if (x >= 41 && x < 75 && y >= 47 && y < 73) return 'Mirrorport';
   if (x >= 13 && x < 47 && y >= 17 && y < 43) return 'Verdant Hollow';
-  if (x >= 155 && x < 189 && y >= 7 && y < 33) return 'Frostpeak Village';
-  if (x >= 119 && x < 153 && y >= 79 && y < 105) return 'Coral Bay Town';
-  if (x >= 83 && x < 117 && y >= 99 && y < 125) return 'Dunehaven';
-  if (x >= 149 && x < 183 && y >= 49 && y < 75) return 'Crystalford';
+  if (x >= 173 && x < 207 && y >= 7 && y < 33) return 'Frostpeak Village';
+  if (x >= 139 && x < 173 && y >= 79 && y < 105) return 'Coral Bay Town';
+  if (x >= 89 && x < 123 && y >= 99 && y < 125) return 'Dunehaven';
+  if (x >= 165 && x < 199 && y >= 49 && y < 75) return 'Crystalford';
   if (x >= 123 && x < 157 && y >= 11 && y < 37) return 'Stormreach Town';
   if (x >= 160 && y < 60) return 'Summit Gym Grounds';
   if (x >= 120 && y < 72) return 'Pebblebrook Village';
@@ -155,12 +183,12 @@ export function zoneAt(x: number, y: number): string {
 /* Town cores: wild roamers never spawn or wander inside these. */
 export function isTownTile(x: number, y: number): boolean {
   return (x >= 49 && x < 83 && y >= 87 && y < 113)
-    || (x >= 41 && x < 75 && y >= 37 && y < 63)
+    || (x >= 41 && x < 75 && y >= 47 && y < 73)
     || (x >= 13 && x < 47 && y >= 17 && y < 43)
-    || (x >= 155 && x < 189 && y >= 7 && y < 33)
-    || (x >= 119 && x < 153 && y >= 79 && y < 105)
-    || (x >= 83 && x < 117 && y >= 99 && y < 125)
-    || (x >= 149 && x < 183 && y >= 49 && y < 75)
+    || (x >= 173 && x < 207 && y >= 7 && y < 33)
+    || (x >= 139 && x < 173 && y >= 79 && y < 105)
+    || (x >= 89 && x < 123 && y >= 99 && y < 125)
+    || (x >= 165 && x < 199 && y >= 49 && y < 75)
     || (x >= 123 && x < 157 && y >= 11 && y < 37);
 }
 /* Badge gates: the linear gym route. Each region beyond the start
@@ -422,8 +450,8 @@ export function buildMap(): string[][] {
   };
   /* terrain bases: forest floor NW, rocky hills SE + gym plateau NE, lake shore sand */
   rect(0, 0, 56, 72, 'f');
-  rect(112, 72, 80, 56, 'r');
-  rect(160, 0, 32, 60, 'r');
+  rect(112, 72, 104, 56, 'r');
+  rect(160, 0, 56, 60, 'r');
   rect(72, 16, 48, 48, 's'); rect(68, 22, 56, 36, 's'); rect(76, 12, 40, 56, 's');
   rect(90, 60, 10, 36, 's');
   /* tall grass patches in every area (encounters) */
@@ -442,7 +470,7 @@ export function buildMap(): string[][] {
   rect(76, 20, 40, 40, 'W'); rect(72, 26, 48, 28, 'W'); rect(80, 16, 32, 48, 'W');
   rect(92, 60, 6, 36, 'W');
   /* roads connecting everything (drawn over terrain/grass) */
-  rect(6, 94, 180, 4, '=');          // south main road: town -> route -> hills
+  rect(6, 94, 204, 4, '=');          // south main road: town -> route -> hills
   rect(20, 38, 4, 78, '=');         // town <-> forest
   rect(20, 38, 132, 4, '=');         // forest -> lake bridge -> village
   rect(40, 16, 4, 26, '='); rect(20, 16, 24, 4, '='); // forest loop
@@ -451,7 +479,7 @@ export function buildMap(): string[][] {
   rect(64, 68, 74, 2, '=');         // south shore trail to village
   rect(136, 30, 4, 68, '=');         // village north-south spine
   rect(120, 56, 40, 4, '=');         // village main street
-  rect(136, 30, 44, 4, '=');         // gym approach road
+  rect(136, 30, 62, 4, '=');         // gym approach road
   rect(176, 30, 4, 66, '=');         // east cliff road: gym grounds -> hills
   rect(152, 56, 4, 56, '=');         // village -> hills
   rect(18, 98, 8, 8, '=');           // town fountain plaza
@@ -474,37 +502,54 @@ export function buildMap(): string[][] {
   rect(49, 96, 34, 3, '='); rect(65, 87, 3, 26, '='); rect(60, 94, 13, 9, '=');
   rect(50, 110, 8, 5, ','); rect(75, 87, 7, 4, ',');
   roadTo(66, 100, 66, 94);
-  rect(41, 37, 34, 26, 's'); // Mirrorport
-  rect(41, 46, 34, 3, '='); rect(57, 37, 3, 26, '='); rect(52, 44, 13, 9, '=');
-  rect(42, 60, 8, 5, ','); rect(67, 37, 7, 4, ',');
-  roadTo(58, 50, 64, 40);
+  rect(41, 47, 34, 26, 's'); // Mirrorport
+  rect(41, 56, 34, 3, '='); rect(57, 47, 3, 26, '='); rect(52, 54, 13, 9, '=');
+  rect(42, 70, 8, 5, ','); rect(67, 47, 7, 4, ',');
+  roadTo(58, 60, 64, 40);
   rect(13, 17, 34, 26, 'f'); // Verdant Hollow
   rect(13, 26, 34, 3, '='); rect(29, 17, 3, 26, '='); rect(24, 24, 13, 9, '=');
   rect(14, 40, 8, 5, ','); rect(39, 17, 7, 4, ',');
   roadTo(30, 30, 20, 38);
-  rect(155, 7, 34, 26, 'n'); // Frostpeak Village
-  rect(155, 16, 34, 3, '='); rect(171, 7, 3, 26, '='); rect(166, 14, 13, 9, '=');
-  rect(156, 30, 8, 5, ','); rect(181, 7, 7, 4, ',');
-  roadTo(172, 20, 172, 36);
-  rect(119, 79, 34, 26, 's'); // Coral Bay Town
-  rect(119, 88, 34, 3, '='); rect(135, 79, 3, 26, '='); rect(130, 86, 13, 9, '=');
-  rect(120, 102, 8, 5, ','); rect(145, 79, 7, 4, ',');
-  roadTo(136, 92, 136, 94);
-  rect(83, 99, 34, 26, 'd'); // Dunehaven
-  rect(83, 108, 34, 3, '='); rect(99, 99, 3, 26, '='); rect(94, 106, 13, 9, '=');
-  rect(84, 122, 8, 5, ','); rect(109, 99, 7, 4, ',');
-  roadTo(100, 112, 100, 94);
-  rect(149, 49, 34, 26, 'c'); // Crystalford
-  rect(149, 58, 34, 3, '='); rect(165, 49, 3, 26, '='); rect(160, 56, 13, 9, '=');
-  rect(150, 72, 8, 5, ','); rect(175, 49, 7, 4, ',');
-  roadTo(166, 62, 152, 56);
+  rect(173, 7, 34, 26, 'n'); // Frostpeak Village
+  rect(173, 16, 34, 3, '='); rect(189, 7, 3, 26, '='); rect(184, 14, 13, 9, '=');
+  rect(174, 30, 8, 5, ','); rect(199, 7, 7, 4, ',');
+  roadTo(190, 20, 190, 36);
+  rect(139, 79, 34, 26, 's'); // Coral Bay Town
+  rect(139, 88, 34, 3, '='); rect(155, 79, 3, 26, '='); rect(150, 86, 13, 9, '=');
+  rect(140, 102, 8, 5, ','); rect(165, 79, 7, 4, ',');
+  roadTo(156, 92, 156, 94);
+  rect(89, 99, 34, 26, 'd'); // Dunehaven
+  rect(89, 108, 34, 3, '='); rect(105, 99, 3, 26, '='); rect(100, 106, 13, 9, '=');
+  rect(90, 122, 8, 5, ','); rect(115, 99, 7, 4, ',');
+  roadTo(106, 112, 106, 94);
+  rect(165, 49, 34, 26, 'c'); // Crystalford
+  rect(165, 58, 34, 3, '='); rect(181, 49, 3, 26, '='); rect(176, 56, 13, 9, '=');
+  rect(166, 72, 8, 5, ','); rect(191, 49, 7, 4, ',');
+  roadTo(182, 62, 152, 56);
   rect(123, 11, 34, 26, 'r'); // Stormreach Town
   rect(123, 20, 34, 3, '='); rect(139, 11, 3, 26, '='); rect(134, 18, 13, 9, '=');
   rect(124, 34, 8, 5, ','); rect(149, 11, 7, 4, ',');
   roadTo(140, 24, 136, 30);
-  roadTo(66, 100, 100, 112); roadTo(100, 112, 136, 92); roadTo(136, 92, 166, 62);
-  roadTo(166, 62, 172, 20); roadTo(140, 24, 166, 62); roadTo(58, 50, 66, 100);
-  roadTo(30, 30, 58, 50); roadTo(30, 30, 21, 95);
+  roadTo(66, 100, 106, 112); roadTo(106, 112, 156, 92); roadTo(156, 92, 182, 62);
+  roadTo(182, 62, 190, 20); roadTo(140, 24, 182, 62); roadTo(58, 60, 66, 100);
+  roadTo(30, 30, 58, 60); roadTo(30, 30, 21, 95);
+  /* tall grass flanking the inter-town paths, outside town cores so the
+     spawn pool is whichever area the road is crossing, as before */
+  const grassBeside = (x1: number, y1: number, x2: number, y2: number) => {
+    const pts: [number, number, number, number][] = [];
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) pts.push([x, y1, 0, 1]);
+    for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) pts.push([x2, y, 1, 0]);
+    for (const [px, py, ox, oy] of pts) for (const side of [-1, 1]) for (const off of [3, 4]) {
+      const gx = px + ox * off * side; const gy = py + oy * off * side;
+      if (gx < 2 || gy < 2 || gx >= MAP_W - 2 || gy >= MAP_H - 2 || isTownTile(gx, gy)) continue;
+      if (!['.', 'f', 's', 'r', 'n', 'd', 'c'].includes(g[gy][gx])) continue;
+      if (BUILDINGS.some((b) => gx >= b.x - 1 && gx <= b.x + b.w && gy >= b.y - 1 && gy <= b.y + b.h)) continue;
+      if (hash(gx, gy, 7) < 0.78) set(gx, gy, ',');
+    }
+  };
+  grassBeside(66, 100, 106, 112); grassBeside(106, 112, 156, 92); grassBeside(156, 92, 182, 62);
+  grassBeside(182, 62, 190, 20); grassBeside(140, 24, 182, 62); grassBeside(58, 60, 66, 100);
+  grassBeside(30, 30, 58, 60); grassBeside(30, 30, 21, 95); grassBeside(190, 20, 190, 36);
   /* scatter trees / rocks / mountains, keeping grass edges and door fronts clear */
   const nearBuilding = (x: number, y: number) => BUILDINGS.some(
     (b) => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h + 1);
@@ -772,3 +817,7 @@ export function makeWanderers(): Wanderer[] {
     pause: i * 0.7, faceX: 0, faceY: 1, moving: false, cx: w.route[0][0] - 0.7, cy: w.route[0][1] + 0.3,
   }));
 }
+
+/* NPCs and roamers move with their town cluster on the bigger map. */
+NPCS.forEach((n) => { const q = oldPosShift(n.x, n.y); n.x = q.x; n.y = q.y; });
+WILD_ROAMERS.forEach((r) => { const q = oldPosShift(r.x, r.y); r.x = q.x; r.y = q.y; });

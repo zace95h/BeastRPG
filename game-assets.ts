@@ -46,6 +46,10 @@ import apexSheet7Url from './apex_sheet7_cutout.png';
 import apexSheet8Url from './apex_sheet8_cutout.png';
 import apexSheet9Url from './apex_sheet9_cutout.png';
 import apexSheet10Url from './apex_sheet10_cutout.png';
+import final2Sheet1Url from './final2_sheet1_cutout.png';
+import final2Sheet2Url from './final2_sheet2_cutout.png';
+import final2Sheet3Url from './final2_sheet3_cutout.png';
+import final2Sheet4Url from './final2_sheet4_cutout.png';
 import terrain1Url from './terrain1.png';
 import terrain2Url from './terrain2.png';
 import terrain3Url from './terrain3.png';
@@ -78,6 +82,7 @@ export const SHEETS = [
   batch7Sheet1Url, /* sheet 35: batch 7, monster 100 */
   finalSheet1Url, finalSheet2Url, /* sheets 36-37: final forms */
   apexSheet1Url, apexSheet2Url, apexSheet3Url, apexSheet4Url, apexSheet5Url, apexSheet6Url, apexSheet7Url, apexSheet8Url, apexSheet9Url, apexSheet10Url, /* sheets 38-47: apex finals 1-40 */
+  final2Sheet1Url, final2Sheet2Url, final2Sheet3Url, final2Sheet4Url, /* sheets 48-51: last 14 final forms */
 ];
 export const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 /* painted terrain textures: 3 sheets, each a 2x2 of ground textures */

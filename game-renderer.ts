@@ -2857,10 +2857,10 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (labels) {
       /* town names only, centered on each town */
       const towns: [string, number, number][] = [
-        ['Verdant Hollow', 30, 30], ['Mirrorport', 58, 50], ['Stormreach Town', 140, 24],
-        ['Frostpeak Village', 172, 20], ['Pebblebrook Village', 136, 52], ['Crystalford', 166, 62],
-        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 66, 100], ['Dunehaven', 100, 112],
-        ['Coral Bay Town', 136, 92],
+        ['Verdant Hollow', 30, 30], ['Mirrorport', 58, 60], ['Stormreach Town', 140, 24],
+        ['Frostpeak Village', 190, 20], ['Pebblebrook Village', 136, 52], ['Crystalford', 182, 62],
+        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 66, 100], ['Dunehaven', 106, 112],
+        ['Coral Bay Town', 156, 92],
       ];
       ctx.font = `800 ${Math.max(11, W / 42)}px 'Baloo 2', Nunito, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

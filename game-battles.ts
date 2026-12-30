@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
 import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
@@ -217,6 +218,25 @@ export function useBattleStarters(ctx: Record<string, any>) {
 export function useBattleActions(ctx: Record<string, any>) {
   const { announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
+  /* Tracked timers: cleared on unmount, paused while the tab is hidden
+     so battle turns never resolve unseen in the background. */
+  const timersRef = useRef<{ id: ReturnType<typeof setTimeout> | null; fn: () => void; at: number; left: number }[]>([]);
+  const later = (fn: () => void, ms: number) => {
+    const t = { id: null as ReturnType<typeof setTimeout> | null, fn, at: Date.now(), left: ms };
+    t.id = setTimeout(() => { timersRef.current = timersRef.current.filter((x) => x !== t); fn(); }, ms);
+    timersRef.current.push(t);
+  };
+  useEffect(() => {
+    const vis = () => {
+      const now = Date.now();
+      for (const t of timersRef.current) {
+        if (document.hidden) { if (t.id) clearTimeout(t.id); t.id = null; t.left = Math.max(0, t.left - (now - t.at)); }
+        else if (!t.id) { t.at = now; t.id = setTimeout(() => { timersRef.current = timersRef.current.filter((x) => x !== t); t.fn(); }, t.left); }
+      }
+    };
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); timersRef.current.forEach((t) => { if (t.id) clearTimeout(t.id); }); timersRef.current = []; };
+  }, []);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
   const catchChanceForItem = (item: ItemDef) => {
@@ -286,10 +306,10 @@ export function useBattleActions(ctx: Record<string, any>) {
     }
   }
   function enemyLungeSoon() {
-    setTimeout(() => {
+    later(() => {
       setLunge('enemy');
-      setTimeout(() => { setHitSide('player'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
-      setTimeout(() => setLunge(null), spd(520));
+      later(() => { setHitSide('player'); later(() => setHitSide(null), spd(420)); }, spd(200));
+      later(() => setLunge(null), spd(520));
     }, spd(380));
   }
   function playerAttack(moveId: string) {
@@ -307,8 +327,8 @@ export function useBattleActions(ctx: Record<string, any>) {
     let newBoosts = battle.boosts;
     let phase: Battle['phase'] = 'menu';
     let result: Battle['result'];
-    setLunge('player'); setTimeout(() => setLunge(null), spd(520));
-    setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
+    setLunge('player'); later(() => setLunge(null), spd(520));
+    later(() => { setHitSide('enemy'); later(() => setHitSide(null), spd(420)); }, spd(200));
     const stCheck = statusBlock(newParty[newActive]);
     newParty[newActive] = stCheck.mon;
     if (!stCheck.canMove) logs.splice(0, logs.length, ...stCheck.logs);
@@ -388,7 +408,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (!battle || !enemy || !activeMon || battle.phase !== 'items') return;
     const item = ITEMS[itemId];
     if (!item || item.cat !== 'balls') return;
-    if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's monster!"] }); return; }
+    if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's beast!"] }); return; }
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} Beast Coins at the shop.`] }); return; }
     changeInventory(itemId, -1);
     trackDaily('itemUse');
@@ -398,8 +418,8 @@ export function useBattleActions(ctx: Record<string, any>) {
     const capKey = Date.now();
     const cap = (stage: 'throw' | 'suck' | 'wiggle' | 'break') => setBattle({ ...capturedBattle, phase: 'busy', capture: { itemId, stage, key: capKey }, log: [`You threw a ${item.name} at ${speciesOf(capturedEnemy).name}...`] });
     cap('throw');
-    setTimeout(() => cap('suck'), spd(650));
-    setTimeout(() => cap('wiggle'), spd(1300));
+    later(() => cap('suck'), spd(650));
+    later(() => cap('wiggle'), spd(1300));
     const doResolve = () => {
       if (success) {
         /* Catch rate is identical for shinies; the flag carries over. */
@@ -445,9 +465,9 @@ export function useBattleActions(ctx: Record<string, any>) {
     };
     /* three wiggles on a catch, fewer before a break-free */
     const wiggleMs = success ? 1950 : 650 + Math.floor(Math.random() * 2) * 650;
-    setTimeout(() => {
+    later(() => {
       if (success) doResolve();
-      else { cap('break'); setTimeout(doResolve, spd(700)); }
+      else { cap('break'); later(doResolve, spd(700)); }
     }, spd(1300 + wiggleMs));
   }
   /* Healing items in battle first ask who to use them on (party picker),
@@ -566,9 +586,10 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (battle.kind === 'trainer' || battle.kind === 'gym') { setBattle({ ...battle, log: ["You can't run from a trainer battle!"] }); return; }
     /* A legendary's aura makes escaping hard; if you do slip away it
        flees and its shrine simply resets for another try. */
-    const chance = battle.kind === 'legendary' || battle.rarity === 'legendary'
+    const rawChance = battle.kind === 'legendary' || battle.rarity === 'legendary'
       ? 0.3 + battle.boosts.spd * 0.12
       : 0.72 + (statsOf(activeMon).spd * (1 + 0.3 * battle.boosts.spd) - statsOf(enemy).spd) * 0.004;
+    const chance = Math.min(0.95, Math.max(0.05, rawChance));
     if (Math.random() < chance) {
       setBattle(null);
       showNotice(battle.rarity === 'legendary'

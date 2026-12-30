@@ -2,15 +2,15 @@ import { Backpack, BookOpen, CheckCircle2, Circle, CircleDot, Coins, FlaskConica
 import { Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { formatLastPlayed, legendaryCaughtCount, profileDisplayName, sbEnsureSession, sbFetch } from './game-systems';
 import { ArrowLeftRight, Heart, Minus } from 'lucide-react';
-import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, statsOf } from './game-monsters';
+import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, evOf, evTotal, ivOf, ivPercent, ivRating, statsOf } from './game-monsters';
 import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
 import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, PREMIUM_UPGRADES, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
-import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
+import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, applyHit, abilityOf, natureOf, statusBlock, statusChip, STATUS_ICON, getBattleWeather, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
 import type { ItemDef, Monster, Species } from './game-monsters';
 import { ZERO_BOOSTS, formatCountdown, rewardLabel } from './game-systems';
 import { NPCS, WEATHER_ICON, isNightMinute, shrineOf, weatherAtMinute, zoneAt } from './game-world';
@@ -251,6 +251,13 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
   const move = MOVES[moveId];
   const target = party[activeIndex];
+  const enemyCheck = statusBlock(enemy); Object.assign(enemy, enemyCheck.mon);
+  if (!enemyCheck.canMove) {
+    logs.push(...enemyCheck.logs);
+    const chip0 = statusChip(target); Object.assign(target, chip0.mon); logs.push(...chip0.logs);
+    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
+  }
+  logs.push(...enemyCheck.logs);
   logs.push(`${speciesOf(enemy).name} used ${move.name}!`);
   if (move.fx) logs.push(move.fx);
   /* Swift Charm stages raise evasion, so foe accuracy drops. */
@@ -259,7 +266,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
   }
   const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
-  target.hp = Math.max(0, target.hp - dmg);
+  const hitRes = applyHit(target, move, dmg); Object.assign(target, hitRes.mon); logs.push(...hitRes.logs);
   if (crit) logs.push('A critical hit!');
   if (eff > 1) logs.push("It's super effective!");
   if (eff < 1) logs.push("It's not very effective...");
@@ -269,6 +276,11 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
     if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
     return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+  }
+  const chip = statusChip(target); Object.assign(target, chip.mon); logs.push(...chip.logs);
+  if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
+    target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
+    logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
   }
   return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
 }
@@ -309,6 +321,169 @@ export function makeJoystickHandlers(
   return { start, update, end };
 }
 
+
+/* ---------- 3D battle arena (Three.js diorama behind the sprite beasts) ---------- */
+let threeModulePromise: Promise<any> | null = null;
+function loadThree() {
+  if (!threeModulePromise) threeModulePromise = import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  return threeModulePromise;
+}
+const ARENA_THEMES: Record<string, { sky: string; ground: string; disc: string; prop: string; prop2: string; kind: string }> = {
+  forest: { sky: '#8fd0f2', ground: '#4d8f3e', disc: '#6db457', prop: '#2c6e35', prop2: '#7a5230', kind: 'tree' },
+  lake: { sky: '#9fdcf5', ground: '#57a047', disc: '#79c465', prop: '#2e86c9', prop2: '#8a7968', kind: 'rock' },
+  hills: { sky: '#a8d8f0', ground: '#7a9a4a', disc: '#97b85e', prop: '#8a7968', prop2: '#6b5a48', kind: 'rock' },
+  basin: { sky: '#f2c48d', ground: '#9a5a38', disc: '#b5724a', prop: '#5a3a2a', prop2: '#e86a2a', kind: 'rock' },
+  crystal: { sky: '#c9b8f2', ground: '#6a7a9a', disc: '#8a9ab8', prop: '#b48ae8', prop2: '#7ec8f7', kind: 'crystal' },
+  storm: { sky: '#8aa8c8', ground: '#4a7a52', disc: '#63966c', prop: '#3d5a6a', prop2: '#ffd54d', kind: 'rock' },
+  frost: { sky: '#cfe9f7', ground: '#e8f2f8', disc: '#ffffff', prop: '#7ec8f7', prop2: '#2c6e5a', kind: 'tree' },
+  dune: { sky: '#f7dfae', ground: '#e0bc78', disc: '#eed096', prop: '#c9a45a', prop2: '#8a6a3a', kind: 'rock' },
+  coral: { sky: '#a8ecf0', ground: '#e8d8a8', disc: '#f2e4bc', prop: '#e87a9a', prop2: '#3fa7c9', kind: 'crystal' },
+  town: { sky: '#8fd0f2', ground: '#5da34a', disc: '#7cbf62', prop: '#2c6e35', prop2: '#c96a4a', kind: 'tree' },
+};
+function arenaTheme(title: string) {
+  const t = title.toLowerCase();
+  if (/forest|whisperwood|hollow|verdant/.test(t)) return ARENA_THEMES.forest;
+  if (/lake|mirror|lagoon/.test(t)) return ARENA_THEMES.lake;
+  if (/cinder|basin|emberfall|volcan/.test(t)) return ARENA_THEMES.basin;
+  if (/crystal/.test(t)) return ARENA_THEMES.crystal;
+  if (/storm|summit|peak|gym|arena/.test(t)) return ARENA_THEMES.storm;
+  if (/frost|snow/.test(t)) return ARENA_THEMES.frost;
+  if (/dune|desert|oasis/.test(t)) return ARENA_THEMES.dune;
+  if (/coral|bay|beach|shore/.test(t)) return ARENA_THEMES.coral;
+  if (/hill|route|cliff/.test(t)) return ARENA_THEMES.hills;
+  return ARENA_THEMES.town;
+}
+export function BattleArena3D({ title, weather, lunge, hitSide }: { title: string; weather: string; lunge: string | null; hitSide: string | null }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fxRef = useRef({ lunge, hitSide, pulse: 0 });
+  useEffect(() => { fxRef.current.lunge = lunge; fxRef.current.hitSide = hitSide; if (lunge || hitSide) fxRef.current.pulse = 1; }, [lunge, hitSide]);
+  useEffect(() => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    let raf = 0; let disposed = false; let renderer: any = null;
+    (async () => {
+      let THREE: any;
+      try { THREE = await loadThree(); } catch { return; }
+      if (disposed || !canvasRef.current) return;
+      const theme = arenaTheme(title);
+      const dark = weather === 'Storm' || weather === 'Fog';
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(dark ? '#7a94b0' : theme.sky);
+      scene.fog = new THREE.Fog(dark ? '#7a94b0' : theme.sky, 16, 38);
+      const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+      const hemi = new THREE.HemisphereLight('#ffffff', theme.ground, dark ? 0.75 : 1.05); scene.add(hemi);
+      const sun = new THREE.DirectionalLight(weather === 'Sunny' ? '#fff2cc' : '#e8f2ff', dark ? 1.1 : 1.9);
+      sun.position.set(6, 11, 5); sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+      scene.add(sun);
+      const mat = (c: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 });
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 48), mat(theme.ground));
+      ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(7.6, 48), mat(theme.disc));
+      disc.rotation.x = -Math.PI / 2; disc.position.y = 0.02; disc.receiveShadow = true; scene.add(disc);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.95, 48), mat('#ffffff', 0.6));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; scene.add(ring);
+      const inner = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.38, 40), mat('#ffffff', 0.6));
+      inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; scene.add(inner);
+      /* beast platforms, roughly under the sprite positions */
+      for (const [px, pz] of [[-3.6, -1.4], [3.6, 0.9]] as const) {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.15, 0.28, 36), mat(theme.disc, 0.75));
+        pad.position.set(px, 0.14, pz); pad.castShadow = true; pad.receiveShadow = true; scene.add(pad);
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.06, 10, 40), mat('#ffffff', 0.5));
+        trim.rotation.x = Math.PI / 2; trim.position.set(px, 0.28, pz); scene.add(trim);
+      }
+      /* backdrop hills */
+      for (let i = 0; i < 7; i++) {
+        const hill = new THREE.Mesh(new THREE.SphereGeometry(6 + (i % 3) * 2.4, 20, 14), mat(theme.ground));
+        hill.scale.y = 0.32; hill.position.set(-20 + i * 6.8, 0, -17 - (i % 2) * 4); scene.add(hill);
+      }
+      /* themed props ringing the arena */
+      let seed = 7; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 + rand() * 0.2;
+        const r = 10.5 + rand() * 5;
+        const x = Math.cos(a) * r; const z = Math.sin(a) * r - 3;
+        if (z > 4.5) continue;
+        const s = 0.8 + rand() * 0.9;
+        if (theme.kind === 'tree') {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.22 * s, 1.1 * s, 8), mat(theme.prop2));
+          trunk.position.set(x, 0.55 * s, z); trunk.castShadow = true; scene.add(trunk);
+          for (let k = 0; k < 3; k++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.25 - k * 0.32) * s, 1.7 * s, 10), mat(theme.prop));
+            cone.position.set(x, (1.5 + k * 0.85) * s, z); cone.castShadow = true; scene.add(cone);
+          }
+        } else if (theme.kind === 'crystal') {
+          const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.9 * s), new THREE.MeshStandardMaterial({ color: i % 2 ? theme.prop : theme.prop2, roughness: 0.25, metalness: 0.1, emissive: i % 2 ? theme.prop : theme.prop2, emissiveIntensity: 0.25 }));
+          cry.scale.y = 2.1; cry.position.set(x, 1.5 * s, z); cry.rotation.y = rand() * 3; cry.castShadow = true; scene.add(cry);
+        } else {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 * s), mat(i % 3 ? theme.prop : theme.prop2, 1));
+          rock.position.set(x, 0.55 * s, z); rock.rotation.set(rand() * 3, rand() * 3, rand() * 3); rock.castShadow = true; scene.add(rock);
+        }
+      }
+      /* clouds */
+      const clouds: any[] = [];
+      for (let i = 0; i < 6; i++) {
+        const cloud = new THREE.Group();
+        for (let k = 0; k < 4; k++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.9 + rand() * 0.7, 14, 10), mat(dark ? '#aabdd2' : '#ffffff', 1));
+          puff.scale.y = 0.55; puff.position.set(k * 1.1 - 1.6, rand() * 0.3, rand() * 0.5); cloud.add(puff);
+        }
+        cloud.position.set(-16 + i * 6.5, 8.5 + rand() * 2.5, -15 - rand() * 6);
+        scene.add(cloud); clouds.push(cloud);
+      }
+      /* weather particles */
+      let points: any = null; let speeds: Float32Array | null = null;
+      if (weather === 'Rain' || weather === 'Storm' || weather === 'Snow') {
+        const N = weather === 'Snow' ? 500 : 900;
+        const pos = new Float32Array(N * 3); speeds = new Float32Array(N);
+        for (let i = 0; i < N; i++) { pos[i * 3] = (rand() - 0.5) * 26; pos[i * 3 + 1] = rand() * 13; pos[i * 3 + 2] = (rand() - 0.5) * 18; speeds[i] = weather === 'Snow' ? 0.9 + rand() : 9 + rand() * 5; }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        points = new THREE.Points(geo, new THREE.PointsMaterial({ color: weather === 'Snow' ? '#ffffff' : '#bfe4ff', size: weather === 'Snow' ? 0.14 : 0.09, transparent: true, opacity: 0.85 }));
+        scene.add(points);
+      }
+      const resize = () => {
+        const w = canvas.clientWidth || window.innerWidth; const h = canvas.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      };
+      resize(); window.addEventListener('resize', resize);
+      const clock = new THREE.Clock();
+      const tick = () => {
+        if (disposed) return;
+        raf = requestAnimationFrame(tick);
+        const dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
+        fxRef.current.pulse = Math.max(0, fxRef.current.pulse - dt * 2.2);
+        const pulse = fxRef.current.pulse;
+        const sway = Math.sin(t * 0.35) * 0.55;
+        camera.position.set(sway, 4.6 - pulse * 0.35, 12.4 - pulse * 1.15);
+        camera.lookAt(fxRef.current.lunge === 'enemy' ? -1.2 : fxRef.current.lunge === 'player' ? 1.2 : 0, 1.35, -0.4);
+        clouds.forEach((c, i) => { c.position.x += dt * (0.22 + i * 0.03); if (c.position.x > 22) c.position.x = -22; });
+        if (points && speeds) {
+          const arr = points.geometry.attributes.position.array;
+          for (let i = 0; i < speeds.length; i++) {
+            arr[i * 3 + 1] -= speeds[i] * dt;
+            if (weather === 'Snow') arr[i * 3] += Math.sin(t * 2 + i) * dt * 0.35;
+            if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 13;
+          }
+          points.geometry.attributes.position.needsUpdate = true;
+        }
+        renderer.render(scene, camera);
+      };
+      tick();
+      (canvas as any)._arenaCleanup = () => { window.removeEventListener('resize', resize); };
+    })();
+    return () => {
+      disposed = true; cancelAnimationFrame(raf);
+      if ((canvas as any)._arenaCleanup) (canvas as any)._arenaCleanup();
+      if (renderer) { renderer.dispose(); }
+    };
+  }, [title, weather]);
+  return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />;
+}
+
 /* ---------- battle scene ---------- */
 export function BattleScene(ctx: Record<string, any>) {
   const { activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed } = ctx;
@@ -334,7 +509,8 @@ export function BattleScene(ctx: Record<string, any>) {
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
               @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
             `}</style>
-            <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%]" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} />
+            <svg className="anim-drift absolute left-0 top-0 h-[46%] w-[110%] hidden" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
               <ellipse cx="180" cy="70" rx="120" ry="30" fill="rgba(255,255,255,.9)" />
               <ellipse cx="760" cy="48" rx="150" ry="34" fill="rgba(255,255,255,.85)" />
               <ellipse cx="1080" cy="96" rx="100" ry="26" fill="rgba(255,255,255,.8)" />
@@ -351,13 +527,13 @@ export function BattleScene(ctx: Record<string, any>) {
                 );
               })}
             </svg>
-            <div className="battle-ground absolute inset-x-0 bottom-0 h-[54%]" />
+            <div className="battle-ground absolute inset-x-0 bottom-0 h-[54%] hidden" />
             <button type="button" aria-label="Toggle battle animation speed"
               className="absolute right-2 top-2 z-30 rounded-full bg-black/55 px-3 py-1.5 text-sm font-black text-white backdrop-blur transition hover:bg-black/75 sm:right-4 sm:top-4"
               onClick={() => setBattleSpeed(battleSpeed === 2 ? 1 : 2)}>
               {battleSpeed === 2 ? '⏩ 2× speed' : '▶ 1× speed'}
             </button>
-            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] w-full hidden" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
               {[-500, -250, 0, 250, 500, 750, 1000, 1250, 1500].map((x) => (
                 <line key={x} x1="500" y1="0" x2={x} y2="400" stroke="rgba(255,255,255,.14)" strokeWidth="3" />
               ))}
@@ -396,7 +572,7 @@ export function BattleScene(ctx: Record<string, any>) {
             </div>
             <div key={enemy.uid} className={`enemy-mon absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
-              <div className="battle-platform absolute -bottom-3 left-1/2 h-9 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
                 <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
               )}
@@ -430,7 +606,7 @@ export function BattleScene(ctx: Record<string, any>) {
             {/* player monster */}
             <div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
-              <div className="battle-platform absolute -bottom-4 left-1/2 h-11 w-[118%] -translate-x-1/2 rounded-[50%]" />
+              <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {/* Cosmetic: equipped battle aura */}
               {equippedAura && activeMon.hp > 0 && (
                 <div aria-hidden="true" className="animate-pulse pointer-events-none absolute left-1/2 top-1/2 h-[118%] w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full"
@@ -484,7 +660,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* battle log */}
             <div className="battle-log mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
-              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()}</p>
+              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()} · {WEATHER_ICON[getBattleWeather() as keyof typeof WEATHER_ICON]} {getBattleWeather()}</p>
               {battle.log.map((line, i) => (
                 <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
                   style={line.includes('critical') ? { color: '#ffd54d' }
@@ -708,7 +884,7 @@ export function Hud(ctx: Record<string, any>) {
                       <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
                     )}
                     {gemBoosts.shinyCharmUntil > storeNow && (
-                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/100 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
+                      <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/250 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
                     )}
                   </p>
                 )}
@@ -1017,7 +1193,7 @@ export function Hud(ctx: Record<string, any>) {
             )}
 
             {/* virtual joystick (bottom-left, transparent) */}
-            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+            {!battle && !dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
               <div
                 ref={joyBaseRef}
                 role="application"
@@ -1035,7 +1211,7 @@ export function Hud(ctx: Record<string, any>) {
             )}
 
             {/* drag-look: right half of screen adjusts view horizontally and vertically, double-tap resets */}
-            {!dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
+            {!battle && !dialogue && !panel && !currentEvo && !shrinePopup && !storeOpen && (
               <div role="application" aria-label="Drag to adjust camera view. Double tap to reset view."
                 className="absolute bottom-0 right-0 top-0 z-10 w-1/2 [touch-action:none] select-none"
                 onPointerDown={viewStart} onPointerMove={viewUpdate} onPointerUp={viewEnd} onPointerCancel={viewEnd}
@@ -1653,7 +1829,7 @@ export function Panels(ctx: Record<string, any>) {
   const tradeValue = (speciesId: string, level: number, shiny?: boolean) => {
     const s = SPECIES[speciesId]; if (!s) return 0;
     const stage = s.legendary ? 3.2 : stageLabel(s).includes('Final') ? 1.9 : stageLabel(s).includes('Stage 2') ? 1.35 : 1;
-    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 2.6 : 1));
+    return Math.round((s.hp + s.atk + s.def + s.spd + level * 9) * stage * (shiny ? 3.5 : 1));
   };
   const makeOffers = (seed: number) => {
     let r = seed * 9301 + 49297;
@@ -1666,7 +1842,7 @@ export function Panels(ctx: Record<string, any>) {
       const cands = pool.filter((s: any) => stageLabel(s).includes(wantStage));
       const sp: any = cands[Math.floor(rnd() * cands.length)] || pool[Math.floor(rnd() * pool.length)];
       const level = Math.max(3, Math.min(95, avg + Math.floor(rnd() * 17) - 6));
-      const shiny = rnd() < 0.01;
+      const shiny = rnd() < 0.0025;
       const types = ['Ember', 'Splash', 'Leaf', 'Spark', 'Frost', 'Stone', 'Gale', 'Shade'];
       return { id: `${seed}-${i}`, trainer: TRADE_NAMES[Math.floor(rnd() * TRADE_NAMES.length)],
         speciesId: sp.id, level, shiny, wantType: types[Math.floor(rnd() * types.length)],
@@ -1870,6 +2046,22 @@ export function Panels(ctx: Record<string, any>) {
                             <p className="mt-2 text-sm font-bold">
                               {movesOf(m).map((mv) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}
                             </p>
+                            {(() => { const iv = ivOf(m); const ev = evOf(m); return (
+                              <div className="mt-2 rounded-xl bg-black/25 px-3 py-2">
+                                <p className="text-xs font-black">{ivRating(m)} IVs · {ivPercent(m)}% <span className="text-white/50">· EVs {evTotal(m)}/510</span></p>
+                                <div className="mt-1 grid grid-cols-4 gap-1 text-center text-[11px] font-black">
+                                  {(['hp', 'atk', 'def', 'spd'] as const).map((k) => (
+                                    <span key={k} className="rounded-lg bg-white/10 px-1 py-1">
+                                      <span className="block text-white/50">{k.toUpperCase()}</span>
+                                      <span className={iv[k] === 31 ? 'text-[#ffd54d]' : iv[k] >= 25 ? 'text-[#7ee2c0]' : ''}>{iv[k]}</span>
+                                      <span className="block text-white/45">EV {ev[k]}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              </div> ); })()}
+                            <p className="mt-1.5 text-xs font-bold text-white/70">✨ <span className="text-[#ffd54d]">{abilityOf(m).name}</span> — {abilityOf(m).desc}<br />🧬 Nature: <span className="text-[#ffd54d]">{natureOf(m).name}</span>{natureOf(m).up ? ` (+${natureOf(m).up!.toUpperCase()} −${natureOf(m).down!.toUpperCase()})` : ' (neutral)'}{m.status ? ` · ${STATUS_ICON[m.status]} ${m.status}` : ''}</p>
+                            <p className="text-xs font-bold text-white/70">{m.heldItem && ITEMS[m.heldItem] ? `${ITEMS[m.heldItem].emoji} Holding: ${ITEMS[m.heldItem].name}` : '🎒 Holding: nothing — equip from the bag'}</p>
+                            {m.heldItem && <button type="button" className="btn btn-soft mt-1 !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i)}>Take held item</button>}
                             <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
                             <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
                               <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
@@ -1939,14 +2131,14 @@ export function Panels(ctx: Record<string, any>) {
                       return (
                         <div key={cat.id} className="mt-4">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
-                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : '💎'} {cat.label}
+                            {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : cat.id === 'tms' ? '💿' : cat.id === 'held' ? '🎒' : '💎'} {cat.label}
                           </h3>
                           {owned.length === 0 ? (
                             <p className="mt-1 text-sm font-bold text-white/50">None — stock up at the shop.</p>
                           ) : (
                             <div className="mt-2 grid gap-2">
                               {owned.map((item) => {
-                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts';
+                                const usableOutside = item.cat === 'healing' || item.cat === 'boosts' || item.cat === 'tms' || item.cat === 'held';
                                 return (
                                   <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5">
                                     <ItemIcon item={item} size={42} />
@@ -2227,7 +2419,7 @@ export function Panels(ctx: Record<string, any>) {
                   const wantBonus = offer && mySpecies && (mySpecies.type === offer.wantType || mySpecies.type2 === offer.wantType) ? 1.25 : 1;
                   const myVal = mine ? Math.round(tradeValue(mine.speciesId, mine.level, mine.shiny) * wantBonus) : 0;
                   const ratio = offerVal ? myVal / offerVal : 0;
-                  const acceptChance = ratio >= 0.88 ? 1 : ratio >= 0.7 ? 0.2 + ((ratio - 0.7) / 0.18) * 0.6 : 0;
+                  const acceptChance = ratio >= 0.88 ? 1 : ratio >= 0.7 ? 0.05 + ((ratio - 0.7) / 0.18) * 0.35 : 0;
                   const verdict = !mine ? '' : ratio >= 1.15 ? 'Generous offer — they will love this' : ratio >= 0.88 ? 'Fair trade — guaranteed' : ratio >= 0.7 ? `A bit light — ${Math.round(acceptChance * 100)}% chance they accept` : 'Lowball — expect a no';
                   const propose = () => {
                     if (!offer || !mine) return;
@@ -2776,8 +2968,8 @@ export function TitleScreens(ctx: Record<string, any>) {
                   <li>One seamless open world — walk from town to forest, lake, village, hills, and gym with no loading screens.</li>
                   <li>Move smoothly with WASD / arrow keys, or drag the on-screen joystick. Press E near people, signs, and doors.</li>
                   <li>Each area has its own wild monsters and levels — tall grass near town is gentle, the summit is not.</li>
-                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in Bramblevale and Pebblebrook, then challenge Captain Marisol far northeast, then Gym Leader Pyra in Emberfall Basin far southeast!</li>
-                  <li>Shops in both towns (or the hotbar store button) sell better balls, tonics, revives, battle charms, XP candy, and an evolution stone — and buy items back at half price.</li>
+                  <li>Weather rotates every 3 game hours and night falls at 18:00 — Shade types prowl at night, Splash types surface in rain, Spark types stir in storms. Heal free at red-roofed centers in every town. Weather also affects battle: sun boosts Ember, rain boosts Splash, storms boost Spark, snow boosts Frost, fog boosts Shade.</li>
+                  <li>Shops (or the hotbar store button) sell balls, tonics, battle charms, TMs & HMs, held items and EV vitamins — and buy items back at half price. Every beast has IVs, EVs, a nature and an ability: check its party card, ask Judge Vera in Bramblevale to read its IVs, or pay Tutor Kai to teach it a move.</li>
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 60%, Stage 2 30%, Final form 9%, Legendary 1% where each stage is eligible.</li>
                   <li>🔁 Trades: open the Trade Centre (T or the hotbar arrows). Trainers post beasts hourly; offer one of yours, match their wanted type for a bonus, and keep it fair or they walk away.</li>

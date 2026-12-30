@@ -422,7 +422,7 @@ export default function App() {
 
   /* ---------- overworld interactions ---------- */
   const { findInteractable, interact, dialogueAction } = useOverworld({
-    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily, playerLevel,
+    badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, trackDaily, playerLevel, money, setMoney,
   });
 
 
@@ -519,7 +519,9 @@ export default function App() {
     if (viewPointersRef.current.size === 2) {
       const [a, b] = [...viewPointersRef.current.values()];
       pinchDistRef.current = Math.hypot(a.x - b.x, a.y - b.y);
-      viewActiveRef.current = false; /* second finger: pinch takes over from drag */
+      viewActiveRef.current = false;
+      viewPointersRef.current.clear();
+      pinchDistRef.current = 0; /* second finger: pinch takes over from drag */
     } else { viewActiveRef.current = true; viewLastRef.current = { x: e.clientX, y: e.clientY }; }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
   };
@@ -586,7 +588,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature30`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature37`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

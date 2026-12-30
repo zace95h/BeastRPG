@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, starterInventory, xpNeed } from './game-monsters';
+import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, teachMove, MOVES, evOf, evTotal, starterInventory, xpNeed } from './game-monsters';
 import type { Monster } from './game-monsters';
 import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, rollRoamerPresence, zoneAt } from './game-world';
 import { preloadSprites } from './game-assets';
@@ -180,7 +180,7 @@ export const PREMIUM_PETS = [
 export type GemBoostDef = { id: string; name: string; price: number; emoji: string; desc: string };
 export const GEM_BOOSTS: GemBoostDef[] = [
   { id: 'xp2x', name: '2× XP — 1 Hour', price: 120, emoji: '⭐', desc: 'Double battle XP for 1 hour (stacks with XP Incense). Buying again extends the timer.' },
-  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/500 to 1/100 for 1 hour. Buying again extends the timer.' },
+  { id: 'shinyCharm', name: 'Shiny Charm — 1 Hour', price: 250, emoji: '✨', desc: 'shiny odds improve from 1/2500 to 1/250 for 1 hour. Buying again extends the timer.' },
   { id: 'extraSlot', name: 'Extra Party Slot', price: 400, emoji: '🎒', desc: 'Permanently +1 party/storage slot (up to 8 total).' },
   { id: 'masterPack', name: 'Master-Tier Ball Pack', price: 300, emoji: '👑', desc: '1 Crown Ball (never fails) + 5 Ultra Balls, straight into your bag.' },
 ];
@@ -380,7 +380,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
     },
     {
-      label: 'Find a shiny monster (1/500)',
+      label: 'Find a shiny monster (1/2500)',
       progress: dex.shinyCaught.length
         ? `${dex.shinyCaught.length} shiny species caught ✨`
         : dex.shinySeen.length
@@ -586,7 +586,7 @@ export function useGemStore(ctx: Record<string, any>) {
       setStoreMsg('✓ 2× XP active for 1 hour! ');
     } else if (id === 'shinyCharm') {
       setGemBoosts((b) => ({ ...b, shinyCharmUntil: Math.max(Date.now(), b.shinyCharmUntil) + 3600 * 1000 }));
-      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/100! ');
+      setStoreMsg('✓ Shiny Charm active for 1 hour — shiny odds now 1/250! ');
     } else if (id === 'extraSlot') {
       setGemBoosts((b) => ({ ...b, extraSlots: Math.min(2, b.extraSlots + 1) }));
       setStoreMsg(`✓ Party slot unlocked — party cap is now ${partyCap + 1}! `);
@@ -681,6 +681,15 @@ export function useItemsShop(ctx: Record<string, any>) {
      (index -1 for target-less items like XP Incense).
      Returns true when the item was consumed. */
   function useItemOutside(itemId: string, index: number): boolean {
+    if (itemId === '__unequip') {
+      const mon0 = party[index];
+      if (!mon0?.heldItem) return false;
+      changeInventory(mon0.heldItem, 1);
+      setParty((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: undefined } : mm));
+      const msg = `Took the ${ITEMS[mon0.heldItem]?.name ?? 'item'} from ${speciesOf(mon0).name}.`;
+      setStatus(msg); showNotice(msg); scheduleSaveSoon();
+      return true;
+    }
     const item = ITEMS[itemId];
     if (!item) return false;
     if (battle) { setStatus('Use ITEMS in battle instead.'); return false; }
@@ -711,7 +720,7 @@ export function useItemsShop(ctx: Record<string, any>) {
         : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
       changeInventory(itemId, -1);
       trackDaily('itemUse');
-      setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp } : m));
+      setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp, status: item.cure || item.fullHeal ? undefined : m.status, statusTurns: item.cure || item.fullHeal ? undefined : m.statusTurns } : m));
       const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
       setStatus(msg); showNotice(msg);
       scheduleSaveSoon();
@@ -732,6 +741,37 @@ export function useItemsShop(ctx: Record<string, any>) {
         setPanel(null); setPickerItem(null);
         queueEvolutions(newParty);
       }
+      return true;
+    }
+    if (item.evStat) {
+      const evs = evOf(mon);
+      const gain = Math.max(0, Math.min(10, 252 - evs[item.evStat], 510 - evTotal(mon)));
+      if (!gain) return fail(`${name}'s ${item.evStat.toUpperCase()} EVs are maxed (${evs[item.evStat]}/252, total ${evTotal(mon)}/510).`);
+      changeInventory(itemId, -1); trackDaily('itemUse');
+      setParty((p) => p.map((mm, i) => { if (i !== index) return mm; const next = { ...mm, evs: { ...evs, [item.evStat!]: evs[item.evStat!] + gain } }; if (item.evStat === 'hp') next.hp = Math.min(maxHp(next), next.hp + (maxHp(next) - maxHp(mm))); return next; }));
+      const msg = `${item.emoji} ${name} gained +${gain} ${item.evStat.toUpperCase()} EV (${evs[item.evStat] + gain}/252)!`;
+      setStatus(msg); showNotice(msg); scheduleSaveSoon();
+      return true;
+    }
+    if (item.held) {
+      if (mon.heldItem === itemId) return fail(`${name} is already holding a ${item.name}.`);
+      changeInventory(itemId, -1);
+      if (mon.heldItem) changeInventory(mon.heldItem, 1);
+      trackDaily('itemUse');
+      setParty((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: itemId } : mm));
+      const msg = `${item.emoji} ${name} is now holding ${item.name}.${mon.heldItem ? ` The ${ITEMS[mon.heldItem]?.name} went back to your bag.` : ''}`;
+      setStatus(msg); showNotice(msg); scheduleSaveSoon();
+      return true;
+    }
+    if (item.teachMove) {
+      const res = teachMove(mon, item.teachMove);
+      if ('error' in res) return fail(res.error);
+      if (!item.hm) changeInventory(itemId, -1);
+      trackDaily('itemUse');
+      setParty((p) => p.map((mm, i) => i === index ? res.mon : mm));
+      const msg = `${item.hm ? '📀' : '💿'} ${name} learned ${MOVES[item.teachMove].name}!${res.forgot ? ` It forgot ${res.forgot}.` : ''}${item.hm ? ' The HM stays in your bag.' : ''}`;
+      setStatus(msg); showNotice(msg);
+      scheduleSaveSoon();
       return true;
     }
     if (item.evoStone) {

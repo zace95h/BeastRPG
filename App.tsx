@@ -527,8 +527,8 @@ export default function App() {
   });
 
   /* keyboard */
-  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  keyHandlerRef.current = (e: KeyboardEvent) => {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       const k = e.key.toLowerCase();
@@ -558,9 +558,7 @@ export default function App() {
       if (k === 'm') { setPanel((cur) => (cur === 'map' ? null : 'map')); return; }
       if (k === 'k') { setPanel((cur) => (cur === 'dex' ? null : 'dex')); return; }
       if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
-  };
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    };
     const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
     const blur = () => keysRef.current.clear();
     const vis = () => { if (document.hidden) keysRef.current.clear(); };
@@ -574,7 +572,7 @@ export default function App() {
       window.removeEventListener('blur', blur);
       document.removeEventListener('visibilitychange', vis);
     };
-  }, []);
+  });
 
   /* ---------- canvas world ---------- */
   useCanvasWorld({
@@ -677,7 +675,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature54`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature55`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

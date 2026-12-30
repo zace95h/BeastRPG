@@ -57,7 +57,14 @@ export function use3DRenderer(ctx: Record<string, any>) {
       let pixelScale = Math.min(pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      glCanvas.addEventListener('webglcontextlost', (e: any) => { e.preventDefault(); pixelScale = 1.25; renderer.setPixelRatio(pixelScale); }, { once: true });
+      glCanvas.addEventListener('webglcontextlost', (e: any) => {
+        e.preventDefault(); pixelScale = 1.25;
+        /* a dead context leaves a white world; reload once to recover */
+        try {
+          const last = Number(sessionStorage.getItem('bv-gl-reload') || 0);
+          if (Date.now() - last > 60000) { sessionStorage.setItem('bv-gl-reload', String(Date.now())); setTimeout(() => window.location.reload(), 400); }
+        } catch { /* noop */ }
+      });
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#87ceeb');
       scene.fog = new THREE.Fog('#a8dcf7', 42, 105);

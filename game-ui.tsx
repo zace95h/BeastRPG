@@ -618,7 +618,10 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
     return () => {
       disposed = true; cancelAnimationFrame(raf);
       if ((canvas as any)._arenaCleanup) (canvas as any)._arenaCleanup();
-      if (renderer) { renderer.dispose(); }
+      if (renderer) {
+        try { renderer.dispose(); } catch { /* noop */ }
+        try { renderer.forceContextLoss(); } catch { /* noop */ }
+      }
     };
   }, [title, weather]);
   return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />;

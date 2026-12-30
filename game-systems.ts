@@ -944,7 +944,7 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
 /* ---------- auth + setup hook ---------- */
 export function useAuthSetup(ctx: Record<string, any>) {
-  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
+  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
   /* Load every trainer profile: one game_saves record per profile. */
   async function loadProfiles() {
     setLoadingSave(true);
@@ -1032,6 +1032,8 @@ export function useAuthSetup(ctx: Record<string, any>) {
     lastTileRef.current = '';
     setBattle(null); setPanel(null); setShrinePopup(null); setLogoutArmed(false); setStatus('');
     startedRef.current = true;
+    if (setLoadStage) setLoadStage('Loading 3D engine…');
+    if (setWorldLoading) setWorldLoading(true);
     setStarted(true);
     showToast(zoneRef.current);
   }

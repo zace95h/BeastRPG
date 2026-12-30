@@ -294,7 +294,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           tile === 'W' ? '#1f6fb8' : tile === '=' ? '#c9a86a' : tile === 'P' ? '#d9c9a3'
           : tile === 'B' ? '#9a6b40' : tile === 's' || tile === 'd' ? '#eed9a4'
           : tile === 'n' ? '#eef6fd' : tile === 'c' ? '#cfc3ec' : tile === 'l' ? '#453a40'
-          : tile === 'R' || tile === 'M' ? '#b3a284' : tile === ',' ? '#5da84a'
+          : tile === 'R' || tile === 'M' || tile === 'r' ? '#b3a284' : tile === ',' ? '#2e7d38'
           : tile === 'f' || tile === 'F' ? '#79c25c'
           : zone === 'Dunehaven' ? '#ecd29a' : zone === 'Frostpeak Village' ? '#e6f1fa'
           : zone === 'Crystalford' ? '#b9e2c8' : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? '#f0dcab'
@@ -323,7 +323,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         if (tile === 'W') return 'water'; if (tile === '=') return 'dirt'; if (tile === 'P') return 'stone';
         if (tile === 'B') return 'wood'; if (tile === 's' || tile === 'd') return 'sand';
         if (tile === 'n') return 'snow'; if (tile === 'c') return 'crystal'; if (tile === 'l') return 'lava';
-        if (tile === 'R' || tile === 'M') return 'rock';
+        if (tile === 'R' || tile === 'M' || tile === 'r') return 'rock';
         if (zone === 'Dunehaven' || zone === 'Coral Bay Town' || zone === 'Mirrorport') return 'sand';
         if (zone === 'Frostpeak Village') return 'snow';
         if (zone === 'Cinder Hills' || zone === 'Emberfall Basin') return 'dirt';
@@ -340,7 +340,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         if (tile === 'T') trees.push([x, y]);
         else if (tile === 'R' || tile === 'M') rocks.push([x, y, tile === 'M']);
         else if (tile === ',') grassTufts.push([x, y]);
-        if ((tile === '.' || tile === ',' || tile === 'f' || tile === 'F') && pseudo3(x, y, 41) > 0.34) scatter.push([x, y, tile]);
+        if ((tile === '.' || tile === 'f' || tile === 'F') && pseudo3(x, y, 41) > 0.55) scatter.push([x, y, tile]);
         if ((tile === '=' || tile === 'P') && pseudo3(x, y, 43) > 0.35) pathTiles.push([x, y]);
         if (tile === '#') fences.push([x, y]);
         else if (tile === 'S') signs.push([x, y]);
@@ -489,32 +489,32 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       scene.add(rockIM);
 
-      const tuftIM = new THREE.InstancedMesh(bladeCrossGeo(0.85, 0.62), windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.15), Math.max(1, grassTufts.length * 7));
+      const tuftIM = new THREE.InstancedMesh(bladeCrossGeo(0.95, 0.88), windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.15), Math.max(1, grassTufts.length * 9));
       grassTufts.forEach(([x, y], i) => {
-        for (let j = 0; j < 7; j++) {
+        for (let j = 0; j < 9; j++) {
           dummy.position.set(x + 0.14 + pseudo3(x, y, j + 1) * 0.72, 0.0, y + 0.22 + pseudo3(y, x, j + 1) * 0.56);
           dummy.rotation.set((pseudo3(x, y, j + 5) - 0.5) * 0.35, pseudo3(x, y, j) * 3, (pseudo3(y, x, j + 5) - 0.5) * 0.35);
           const sc = 0.75 + pseudo3(x, y, j + 2) * 0.65; dummy.scale.set(sc, sc * (0.9 + pseudo3(y, x, j) * 0.5), sc);
-          dummy.updateMatrix(); tuftIM.setMatrixAt(i * 7 + j, dummy.matrix);
-          tuftIM.setColorAt(i * 7 + j, new THREE.Color(['#3f9e4d', '#4caf5c', '#358544', '#57b96a'][(i + j) % 4]));
+          dummy.updateMatrix(); tuftIM.setMatrixAt(i * 9 + j, dummy.matrix);
+          tuftIM.setColorAt(i * 9 + j, new THREE.Color(['#1f6b2e', '#27823a', '#1a5c27', '#2f9447'][(i + j) % 4]));
         }
       });
       scene.add(tuftIM);
       /* ground detail scatter: grass blades, pebbles, tiny blooms, mushrooms */
       {
-        const bladeIM = new THREE.InstancedMesh(bladeCrossGeo(0.42, 0.34),
-          windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.12), Math.max(1, scatter.length * 11));
+        const bladeIM = new THREE.InstancedMesh(bladeCrossGeo(0.34, 0.24),
+          windify(new THREE.MeshStandardMaterial({ roughness: 0.9, map: bladeTex, alphaTest: 0.42, side: THREE.DoubleSide }), 0.12), Math.max(1, scatter.length * 4));
         const pebIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.07, 0),
           new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, map: grainTex }), Math.max(1, scatter.length));
         const bloomIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 7),
           new THREE.MeshStandardMaterial({ roughness: 0.65, emissive: '#ffffff', emissiveIntensity: 0.06 }), Math.max(1, scatter.length));
         scatter.forEach(([x, y], i) => {
-          for (let j = 0; j < 11; j++) {
+          for (let j = 0; j < 4; j++) {
             dummy.position.set(x + 0.08 + pseudo3(x, y, j + 51) * 0.84, 0.0, y + 0.15 + pseudo3(y, x, j + 51) * 0.7);
             dummy.rotation.set((pseudo3(x, y, j + 55) - 0.5) * 0.5, pseudo3(x, y, j + 59) * 3, (pseudo3(y, x, j + 55) - 0.5) * 0.5);
             const bs = 0.8 + pseudo3(x, y, j + 63) * 0.9; dummy.scale.set(bs, bs, bs); dummy.updateMatrix();
-            bladeIM.setMatrixAt(i * 11 + j, dummy.matrix);
-            bladeIM.setColorAt(i * 11 + j, new THREE.Color(['#4caf5c', '#3f9e4d', '#63c274', '#57b96a'][(i + j) % 4]));
+            bladeIM.setMatrixAt(i * 4 + j, dummy.matrix);
+            bladeIM.setColorAt(i * 4 + j, new THREE.Color(['#7cc46a', '#8fce7c', '#74ba62', '#86c873'][(i + j) % 4]));
           }
           dummy.position.set(x + 0.2 + pseudo3(x, y, 71) * 0.6, 0.035, y + 0.2 + pseudo3(y, x, 71) * 0.6);
           dummy.rotation.set(0, pseudo3(x, y, 73) * 3, 0); dummy.scale.set(1, 0.55, 1); dummy.updateMatrix();

@@ -6,6 +6,10 @@ import { EVOLUTIONS, rollShiny } from './game-monsters';
    Widened from 192 so neighbouring towns sit a proper road apart at full
    size instead of being shrunk toward each other. */
 export let MAP_W = 216; export let MAP_H = 128;
+/* Declared up top: buildMap()/zoneAt() run during module init, before
+   the REGIONS section at the bottom of this file. */
+export type RegionId = 'vale' | 'astra';
+export let activeRegionId: RegionId = 'vale';
 export type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
 export let BUILDINGS: Building[] = [
   { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
@@ -882,14 +886,12 @@ WILD_ROAMERS.forEach((r) => { const q = oldPosShift(r.x, r.y); r.x = q.x; r.y = 
    above are live bindings; setActiveRegion swaps them to the active
    region's dataset, so renderer/battles/overworld code is shared.
    Events declare a scope: 'vale' | 'astra' | 'both'. */
-export type RegionId = 'vale' | 'astra';
 export type EventScope = RegionId | 'both';
 export const eventAppliesToRegion = (scope: EventScope, region: RegionId) => scope === 'both' || scope === region;
 export type RegionEvent = { id: string; scope: EventScope; name: string };
 export const REGION_EVENTS: RegionEvent[] = [
   /* Future events go here, e.g. { id: 'starfall_weekend', scope: 'astra', name: 'Starfall Weekend' } */
 ];
-export let activeRegionId: RegionId = 'vale';
 export const REGION_NAMES: Record<RegionId, string> = { vale: 'the Vale', astra: 'the Astra Reach' };
 /* Portal shrine endpoints per region. */
 export const PORTAL_POINTS: Record<RegionId, { x: number; y: number }> = {

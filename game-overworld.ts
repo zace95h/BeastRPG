@@ -15,8 +15,6 @@ export function useOverworld(ctx: Record<string, any>) {
     setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your party and every beast in your Beast Box are feeling bright and bouncy again. Come back any time.' });
   }
   function triggerDoor(kind: string, b?: any) {
-    /* Building kinds are route-numbered (gymRoute1 = Gym 1); GYM_GATES
-       stays keyed by the legacy internal gym ids. */
     const gateKey = ({ gymRoute1: 'gym4', gymRoute2: 'gym3', gymRoute3: 'gym8', gymRoute4: 'gym', gymRoute5: 'gym7', gymRoute6: 'gym2', gymRoute7: 'gym5', gymRoute8: 'gym6' } as Record<string, string>)[kind] || kind;
     const gate = GYM_GATES[gateKey];
     if (gate) {

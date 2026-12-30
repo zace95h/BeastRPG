@@ -199,12 +199,13 @@ export function formatCountdown(ms: number): string {
 /* ---------- trainer level system ----------
    Gym 8 requires trainer Lv50, so the ladder is spread across the
    whole route (5/11/17/23/30/37/44/50) and the cap sits above it at
-   Lv60 for postgame progression. XP needed rises quadratically but
-   flatter than before; rewards scale with foe level, so levelling
-   gets harder but never walls. Payouts are halved (feature4c) so
-   each gym stretch takes roughly twice as many faints. */
+   Lv60 for postgame progression. Feature51: XP needed rises
+   cubically (0.5x^3 term). Early levels stay friendly, late levels
+   are a deliberate grind (~175 faints/level at Lv48, ~1.69M XP
+   total to cap) so players raise Dex beasts along the way.
+   Payouts are halved (feature4c); dailies are a small top-up. */
 export const TRAINER_LEVEL_CAP = 60;
-export const trainerXpNeed = (level: number) => Math.round(50 + 30 * (level - 1) + 1.2 * (level - 1) * (level - 1));
+export const trainerXpNeed = (level: number) => { const x = level - 1; return Math.round(50 + 45 * x + 2.2 * x * x + 0.5 * x * x * x); };
 export function trainerLevelFromXp(totalXp: number): number {
   let level = 1; let rest = Math.max(0, Math.floor(totalXp || 0));
   while (level < TRAINER_LEVEL_CAP && rest >= trainerXpNeed(level)) { rest -= trainerXpNeed(level); level++; }

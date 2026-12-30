@@ -79,8 +79,6 @@ export function useBattleStarters(ctx: Record<string, any>) {
     const nowMin = clockMinRef.current;
     const weather = weatherAtMinute(nowMin);
     const rawSpecial = isNightMinute(nowMin) ? NIGHT_POOL : WEATHER_POOLS[weather];
-    /* Visitors only where their line belongs: base in this zone's pool,
-       or an evolution of theirs in its stage2/final pool. */
     const lineBelongs = (sp: string) => table.pool.includes(sp)
       || (EVOLUTIONS[sp] && (STAGE2_POOLS[zone] || []).includes(EVOLUTIONS[sp].to))
       || (EVOLUTIONS[sp] && EVOLUTIONS[EVOLUTIONS[sp].to] && (FINAL_POOLS[zone] || []).includes(EVOLUTIONS[EVOLUTIONS[sp].to].to));

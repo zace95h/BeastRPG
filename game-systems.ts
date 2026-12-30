@@ -124,7 +124,7 @@ export type SavedGame = {
 };
 /* Admin profiles by save record ID (unforgeable: IDs are server-assigned).
    Admin bypasses the Astra portal Lv60 gate. Add IDs here. */
-export const ADMIN_SAVE_IDS: string[] = [];
+export const ADMIN_SAVE_IDS: string[] = ['2409e3c3-4e9e-4989-b7ee-f678ad2bca51'];
 export const isAdminSaveId = (id?: string | null) => !!id && ADMIN_SAVE_IDS.includes(id);
 /* ---------------- Gem store catalog ----------------
    Preview only: no real payments exist anywhere in this store. Prices
@@ -335,8 +335,8 @@ export const DAILY_POOL: DailyQuestDef[] = [
   { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
   { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
   { id: 'battleWin5', label: 'Win 5 battles (any kind)', event: 'battleWin', target: 5, coins: 600, icon: '🏆' },
-  { id: 'fish2', label: 'Hook 2 monsters while fishing', event: 'fish', target: 2, coins: 450, icon: '🎣' },
-  { id: 'catch5', label: 'Catch 5 wild monsters', event: 'catch', target: 5, gems: 10, icon: '✨' },
+  { id: 'fish2', label: 'Hook 2 beasts while fishing', event: 'fish', target: 2, coins: 450, icon: '🎣' },
+  { id: 'catch5', label: 'Catch 5 wild beasts', event: 'catch', target: 5, gems: 10, icon: '✨' },
 ];
 export function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
   let seed = 2166136261;
@@ -421,7 +421,7 @@ export function buildQuestDerived(args: {
   const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
   const achievements = [
     { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild beast', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
-    { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
+    { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Beast Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
     { id: 'dex25', name: 'Dex Ranger', desc: 'Catch 25 species (Dex)', icon: '📚', current: dex.caught.length, target: 25, coins: 0, gems: 15 },
     { id: 'dex40', name: 'Dex Master', desc: 'Catch 40 species (Dex)', icon: '👑', current: dex.caught.length, target: 40, coins: 0, gems: 40 },
     { id: 'catches25', name: 'Seasoned Catcher', desc: 'Catch 25 monsters total', icon: '🎯', current: counters.catches, target: 25, coins: 800, gems: 0 },

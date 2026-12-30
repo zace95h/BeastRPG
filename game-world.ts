@@ -704,6 +704,30 @@ export function buildMap(): string[][] {
 export let MAP = buildMap();
 export const SOLID = new Set(['T', 'W', 'H', '#', 'S', 'R', 'M']);
 export const tileAt = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 'T' : MAP[y][x]);
+/* Beast Dex tracker: nearest wild spawn point for a species in the
+   active region, from the real encounter/stage pools (plus shrine and
+   roaming-legendary habitats). Returns the closest tall-grass tile in
+   a matching zone, or the shrine itself for shrine legendaries. */
+export function nearestSpawnPoint(speciesId: string, from: { x: number; y: number }): { x: number; y: number; zone: string } | null {
+  const shrine = SHRINES.find((s) => s.speciesId === speciesId);
+  if (shrine) return { x: shrine.x, y: shrine.y, zone: zoneAt(shrine.x, shrine.y) };
+  const zones = new Set<string>();
+  for (const [zone, table] of Object.entries(ENCOUNTERS)) if (table.pool.includes(speciesId)) zones.add(zone);
+  for (const [zone, pool] of Object.entries(STAGE2_POOLS)) if (pool.includes(speciesId)) zones.add(zone);
+  for (const [zone, pool] of Object.entries(FINAL_POOLS)) if (pool.includes(speciesId)) zones.add(zone);
+  if (speciesId === 'pelagorath') zones.add('Mirror Lake');
+  if (speciesId === 'solarix') { zones.add('Cinder Hills'); zones.add('Emberfall Basin'); }
+  if (!zones.size) return null;
+  let best: { x: number; y: number; zone: string } | null = null; let bestD = Infinity;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (MAP[y][x] !== ',') continue;
+    const zone = zoneAt(x, y);
+    if (!zones.has(zone)) continue;
+    const d = (x - from.x) ** 2 + (y - from.y) ** 2;
+    if (d < bestD) { bestD = d; best = { x: x + 0.5, y: y + 0.5, zone }; }
+  }
+  return best;
+}
 export function collides(px: number, py: number) {
   const r = 0.3;
   if (Math.hypot(px - FOUNTAIN.x, py - FOUNTAIN.y) < 0.75) return true;

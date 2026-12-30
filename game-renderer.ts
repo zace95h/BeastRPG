@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
@@ -651,6 +651,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
           g.add(label);
         }
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
+        const facing = buildingFacing(b);
+        g.rotation.y = facing === 1 ? Math.PI : facing === 2 ? Math.PI / 2 : facing === 3 ? -Math.PI / 2 : 0;
         g.traverse((o: any) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; } });
         scene.add(g); buildingGroups.push({ g, b });
       }
@@ -659,7 +661,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       /* legendary shrines in 3D: stepped altar, pillars, floating crystal
          in the shrine's colour; crystal grays out once dormant */
       const shrineCrystals: any[] = [];
-      for (const shrine of SHRINES) {
+      for (const shrine of [...SHRINES, { speciesId: 'portal', ...PORTAL_SHRINE }]) {
         const g = new THREE.Group();
         const stone = new THREE.MeshStandardMaterial({ color: '#b8a888', roughness: 0.95, flatShading: true });
         const stoneDark = new THREE.MeshStandardMaterial({ color: '#9a8a72', roughness: 0.95, flatShading: true });
@@ -1261,7 +1263,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const rawDt = (now - last) / 1000;
         const dt = Math.min(0.05, rawDt); last = now; shaderTime.value = now / 1000;
         for (const sc of shrineCrystals) {
-          const dormant = !!stateRef.current.flags[`legend_caught_${sc.speciesId}`];
+          const dormant = sc.speciesId === 'portal' || !!stateRef.current.flags[`legend_caught_${sc.speciesId}`];
           sc.crystal.rotation.y = now / 1400 + sc.phase;
           sc.crystal.position.y = 1.85 + Math.sin(now / 700 + sc.phase) * 0.09;
           const target = dormant ? '#8d949c' : sc.color;
@@ -2514,7 +2516,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         },
       });
       /* legendary shrines: stone altar, pillars, glowing runes, particle aura */
-      for (const shrine of SHRINES) {
+      for (const shrine of [...SHRINES, { speciesId: 'portal', ...PORTAL_SHRINE }]) {
         if (!visible(shrine.x, shrine.y, 4)) continue;
         objs.push({
           depth: shrine.y + 0.45,
@@ -2827,8 +2829,8 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       ctx.beginPath(); ctx.arc(npc.x * cw, npc.y * ch, labels ? 3.4 : 2, 0, 7); ctx.fill();
     }
     /* legendary shrine star markers (gray once caught / dormant) */
-    for (const shrine of SHRINES) {
-      const dormant = !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
+    for (const shrine of [...SHRINES, { speciesId: 'portal', ...PORTAL_SHRINE }]) {
+      const dormant = shrine.speciesId === 'portal' || !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
       const cxp = shrine.x * cw; const cyp = shrine.y * ch;
       const r = labels ? 8 : 5;
       ctx.fillStyle = dormant ? '#8d949c' : '#ffd54d';

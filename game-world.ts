@@ -17,7 +17,7 @@ export const BUILDINGS: Building[] = [
   { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
   { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
   { x: 164, y: 84, w: 5, h: 5, label: 'HILL HOUSE', roof: '#8a5a34', wall: '#f7ead8', kind: 'house' },
-  { x: 172, y: 16, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
+  { x: 170, y: 26, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gym' },
   { x: 166, y: 102, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gym2' },
   { x: 178, y: 78, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
@@ -39,7 +39,7 @@ export const BUILDINGS: Building[] = [
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
   { x: 181, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#f4fbf2', kind: 'house' },
-  { x: 170, y: 26, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff2f6', kind: 'house' },
+  { x: 170, y: 10, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff2f6', kind: 'house' },
   { x: 122, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
@@ -61,7 +61,36 @@ export const BUILDINGS: Building[] = [
   { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
   { x: 138, y: 30, w: 5, h: 5, label: 'GYM 3', roof: '#274b9e', wall: '#eef0ff', kind: 'gym8' },
 ];
-export const doorFront = (b: Building) => ({ x: b.x + b.w / 2, y: b.y + b.h + 0.45 });
+/* Town shrine centres (starter Bramblevale excluded). Buildings in these
+   towns face their shrine; Dunehaven faces the empty portal shrine. */
+export const TOWN_SHRINE_CENTERS = [
+  { x: 30, y: 30 }, { x: 58, y: 50 }, { x: 140, y: 24 }, { x: 172, y: 20 },
+  { x: 136, y: 56 }, { x: 166, y: 62 }, { x: 136, y: 92 }, { x: 66, y: 100 },
+  { x: 100, y: 112 },
+];
+/* Door direction toward the town shrine: 0 south, 1 north, 2 east, 3 west.
+   -1 = no shrine town nearby, keep the default south door. */
+export function buildingFacing(b: Building): number {
+  const cx = b.x + b.w / 2; const cy = b.y + b.h / 2;
+  let best: { x: number; y: number } | null = null; let bd = 20;
+  for (const c of TOWN_SHRINE_CENTERS) {
+    const d = Math.hypot(cx - c.x, cy - c.y);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) return -1;
+  const dx = best.x - cx; const dy = best.y - cy;
+  if (Math.abs(dy) >= Math.abs(dx)) return dy > 0 ? 0 : 1;
+  return dx > 0 ? 2 : 3;
+}
+export const doorFront = (b: Building) => {
+  const cx = b.x + b.w / 2; const cy = b.y + b.h / 2;
+  switch (buildingFacing(b)) {
+    case 1: return { x: cx, y: b.y - 0.45 };
+    case 2: return { x: b.x + b.w + 0.45, y: cy };
+    case 3: return { x: b.x - 0.45, y: cy };
+    default: return { x: cx, y: b.y + b.h + 0.45 };
+  }
+};
 export const SIGNS: Record<string, string> = {
   '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
   '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
@@ -86,18 +115,22 @@ export const LAMPS = [[18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42
 export const FLOWERBEDS = [[6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
 export const FOUNTAIN = { x: 21, y: 101 };
 
-/* ---- legendary shrines: one altar per shrine legendary, in its habitat ---- */
+/* ---- legendary shrines: one altar at the centre of each town
+   between the starter town and the last town ---- */
 export type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
 export const SHRINES: Shrine[] = [
-  { speciesId: 'solmira', x: 169, y: 9, level: 55, color: '#ffd54d', hint: 'Sunny rocky heights, far northeast past the gym', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
-  { speciesId: 'nyxalor', x: 9, y: 7, level: 54, color: '#b388eb', hint: 'Dark far corner of Whisperwood Forest', lore: 'The trees lean away from this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
-  { speciesId: 'terrathos', x: 141, y: 117, level: 52, color: '#7ee2c0', hint: 'Rocky southern Cinder Hills', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill breathes in its sleep.' },
-  { speciesId: 'aurorune', x: 121, y: 25, level: 50, color: '#7ec8f7', hint: 'Far eastern shore of Mirror Lake', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
-  { speciesId: 'voltris', x: 89, y: 113, level: 45, color: '#a8ecff', hint: 'Route hills south of Sunpetal Route', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
-  { speciesId: 'sakuriel', x: 9, y: 19, level: 48, color: '#f29bb4', hint: 'Deep western Whisperwood Forest', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed.' },
-  { speciesId: 'pyrovex', x: 185, y: 119, level: 53, color: '#ff8a5c', hint: 'Volcanic southeast corner of the Cinder Hills', lore: 'The altar stone is warm to the touch and veined with cooling magma. Ash falls here like slow snow.' },
-  { speciesId: 'chronowl', x: 163, y: 35, level: 51, color: '#e8c87a', hint: 'Gym grounds, east of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
+  { speciesId: 'sakuriel', x: 30, y: 30, level: 48, color: '#f29bb4', hint: 'Centre of Verdant Hollow', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed. The whole town was built facing it.' },
+  { speciesId: 'aurorune', x: 58, y: 50, level: 50, color: '#7ec8f7', hint: 'Centre of Mirrorport', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
+  { speciesId: 'voltris', x: 140, y: 24, level: 45, color: '#a8ecff', hint: 'Centre of Stormreach Town', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
+  { speciesId: 'solmira', x: 172, y: 20, level: 55, color: '#ffd54d', hint: 'Centre of Frostpeak Village', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
+  { speciesId: 'chronowl', x: 136, y: 56, level: 51, color: '#e8c87a', hint: 'Centre of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
+  { speciesId: 'terrathos', x: 166, y: 62, level: 52, color: '#7ee2c0', hint: 'Centre of Crystalford', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill beneath Crystalford breathes in its sleep.' },
+  { speciesId: 'nyxalor', x: 136, y: 92, level: 54, color: '#b388eb', hint: 'Centre of Coral Bay Town', lore: 'The sea goes quiet around this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
+  { speciesId: 'pyrovex', x: 66, y: 100, level: 53, color: '#ff8a5c', hint: 'Centre of Sunpetal Town', lore: 'The altar stone is warm to the touch and veined with cooling magma, even here among the sunpetals.' },
 ];
+/* Empty shrine in the last town: no legendary sleeps here. Reserved as
+   the future teleport to a new region and map. */
+export const PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
 export const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === speciesId);
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
@@ -615,6 +648,7 @@ export function collides(px: number, py: number) {
   for (const shrine of SHRINES) {
     if (Math.hypot(px - shrine.x, py - shrine.y) < 0.62) return true;
   }
+  if (Math.hypot(px - PORTAL_SHRINE.x, py - PORTAL_SHRINE.y) < 0.62) return true;
   for (let ty = Math.floor(py - r); ty <= Math.floor(py + r); ty++) {
     for (let tx = Math.floor(px - r); tx <= Math.floor(px + r); tx++) {
       if (!SOLID.has(tileAt(tx, ty))) continue;

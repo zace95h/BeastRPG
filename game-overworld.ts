@@ -1,5 +1,5 @@
 import { MOVES, SPECIES, TYPE_POWER, ivOf, ivPercent, ivRating, maxHp, movesOf, natureOf, speciesOf, teachMove } from './game-monsters';
-import { BUILDINGS, NPCS, SHRINES, SIGNS, TRAINERS, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
+import { BUILDINGS, NPCS, SHRINES, PORTAL_SHRINE, SIGNS, TRAINERS, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, Shrine } from './game-world';
 import { GYM_GATES } from './game-systems';
 
@@ -192,6 +192,10 @@ export function useOverworld(ctx: Record<string, any>) {
         run: () => openShrine(shrine),
       });
     }
+    consider(Math.hypot(p.x - PORTAL_SHRINE.x, p.y - PORTAL_SHRINE.y), 2.1, {
+      key: 'shrine:portal', label: 'Examine the empty shrine',
+      run: () => setDialogue({ name: 'Empty Shrine', text: 'No legendary sleeps here. The crystal is cold and the runes form a ring like a doorway, sealed shut. Whatever this shrine was built for, it is not ready yet.' }),
+    });
     if (nearWater()) {
       consider(0.4, 1, { key: 'fish', label: inventory.valeRod > 0 ? '🎣 Fish here' : '🎣 Fish (need a rod)', run: goFishing });
     }

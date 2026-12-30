@@ -391,9 +391,14 @@ export function useBattleActions(ctx: Record<string, any>) {
     trackDaily('itemUse');
     const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy;
     const chance = catchChanceForItem(item);
-    setBattle({ ...battle, phase: 'busy', log: [`You threw a ${item.name} at ${speciesOf(enemy).name}...`] });
-    setTimeout(() => {
-      if (Math.random() < chance) {
+    const success = Math.random() < chance;
+    const capKey = Date.now();
+    const cap = (stage: 'throw' | 'suck' | 'wiggle' | 'break') => setBattle({ ...capturedBattle, phase: 'busy', capture: { itemId, stage, key: capKey }, log: [`You threw a ${item.name} at ${speciesOf(capturedEnemy).name}...`] });
+    cap('throw');
+    setTimeout(() => cap('suck'), spd(650));
+    setTimeout(() => cap('wiggle'), spd(1300));
+    const doResolve = () => {
+      if (success) {
         /* Catch rate is identical for shinies; the flag carries over. */
         const caught = { ...capturedEnemy };
         markDex('caught', [caught.speciesId], !!caught.shiny);
@@ -415,7 +420,7 @@ export function useBattleActions(ctx: Record<string, any>) {
         setParty([...capturedParty, caught]);
         const catchTrainerLog = awardTrainerXp((15 + caught.level * 5) / 2 + (speciesOf(caught).legendary ? 200 : 0));
         setBattle({
-          ...capturedBattle, phase: 'done', result: 'caught',
+          ...capturedBattle, phase: 'done', result: 'caught', capture: { itemId, stage: 'caught', key: capKey },
           log: [caught.shiny
             ? `✨ Gotcha! The SHINY ${speciesOf(caught).name} was caught and joined your party! ✨`
             : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!${caught.heldItem ? ` It was holding a ${ITEMS[caught.heldItem]?.name}!` : ''}`,
@@ -428,12 +433,18 @@ export function useBattleActions(ctx: Record<string, any>) {
         setParty(r.party);
         enemyLungeSoon();
         setBattle({
-          ...capturedBattle, playerIndex: r.activeIndex, log: logs,
+          ...capturedBattle, playerIndex: r.activeIndex, log: logs, capture: undefined,
           boosts: r.activeIndex !== capturedBattle.playerIndex ? { ...ZERO_BOOSTS } : capturedBattle.boosts,
           phase: r.lost ? 'done' : 'menu', result: r.lost ? 'lost' : undefined,
         });
       }
-    }, 900);
+    };
+    /* three wiggles on a catch, fewer before a break-free */
+    const wiggleMs = success ? 1950 : 650 + Math.floor(Math.random() * 2) * 650;
+    setTimeout(() => {
+      if (success) doResolve();
+      else { cap('break'); setTimeout(doResolve, spd(700)); }
+    }, spd(1300 + wiggleMs));
   }
   /* Healing items in battle first ask who to use them on (party picker),
      so revives and tonics can target any party member. */

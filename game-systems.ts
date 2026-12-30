@@ -267,6 +267,8 @@ export type Battle = {
   boosts: BattleBoosts;
   /* Healing item waiting for a party target pick. */
   pendingItem?: string;
+  /* Capture animation stage while a ball is in play. */
+  capture?: { itemId: string; stage: 'throw' | 'suck' | 'wiggle' | 'caught' | 'break'; key: number };
 };
 export type ChatMsg = { channel: string; color: string; from: string; text: string };
 export const FAKE_CHAT: ChatMsg[] = [

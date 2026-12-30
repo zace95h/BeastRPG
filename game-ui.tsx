@@ -434,9 +434,9 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
       }, 14);
       const discTex = makeTex(Q.tex, (g, s) => {
         speckle(g, s, theme.disc, s * 6, 0.45);
-        g.strokeStyle = 'rgba(255,255,255,.20)'; g.lineWidth = s / 90;
-        for (let r = s * 0.14; r < s * 0.52; r += s * 0.13) { g.beginPath(); g.arc(s / 2, s / 2, r, 0, 7); g.stroke(); }
-      }, 3);
+        g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = s / 90;
+        for (let r = s * 0.16; r < s * 0.52; r += s * 0.17) { g.beginPath(); g.arc(s / 2, s / 2, r, 0, 7); g.stroke(); }
+      }, 1);
       const barkTex = makeTex(256, (g, s) => {
         speckle(g, s, '#7a5230', 900, 0.5);
         for (let i = 0; i < 90; i++) { const x = rand() * s; g.strokeStyle = shade('#7a5230', 0.55 + rand() * 0.6); g.lineWidth = 1 + rand() * 3; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 8, s * 0.33, x - 8, s * 0.66, x + 4, s); g.stroke(); }
@@ -465,7 +465,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
       const inner = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.34, 44), mat('#f4f8f2', 0.55));
       inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; scene.add(inner);
       /* beast platforms under the sprite positions */
-      for (const [px, pz] of [[-6.1, -2.6], [6.3, 2.1]] as const) {
+      for (const [px, pz] of [[-7.7, -2.4], [6.3, 2.1]] as const) {
         const side = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
         const top = new THREE.MeshStandardMaterial({ map: padTopTex, roughness: 0.8 });
         const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.68, 1.95, 0.34, 44), [side, top, side]);
@@ -520,9 +520,9 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
       }
       /* instanced grass tufts + flowers on capable devices */
       if (Q.grass > 0) {
-        const blade = new THREE.ConeGeometry(0.055, 0.42, 5);
-        blade.translate(0, 0.21, 0);
-        const grass = new THREE.InstancedMesh(blade, mat(shade(theme.ground, 1.12), 1, true), Q.grass);
+        const blade = new THREE.ConeGeometry(0.045, 0.30, 5);
+        blade.translate(0, 0.15, 0);
+        const grass = new THREE.InstancedMesh(blade, mat(shade(theme.ground, 1.28), 1, true), Q.grass);
         const dummy = new THREE.Object3D(); const col = new THREE.Color();
         let placed = 0;
         while (placed < Q.grass) {
@@ -533,13 +533,13 @@ export function BattleArena3D({ title, weather, lunge, hitSide }: { title: strin
           dummy.rotation.set((rand() - 0.5) * 0.45, rand() * 3, (rand() - 0.5) * 0.45);
           const sc = 0.7 + rand() * 1.1; dummy.scale.set(sc, sc * (0.8 + rand() * 0.7), sc);
           dummy.updateMatrix(); grass.setMatrixAt(placed, dummy.matrix);
-          grass.setColorAt(placed, col.set(shade(theme.ground, 0.8 + rand() * 0.55)));
+          grass.setColorAt(placed, col.set(shade(theme.ground, 1.0 + rand() * 0.45)));
           placed++;
         }
         scene.add(grass);
       }
       if (Q.flowers > 0 && theme.kind === 'tree') {
-        const head = new THREE.SphereGeometry(0.075, 8, 6); head.translate(0, 0.30, 0);
+        const head = new THREE.SphereGeometry(0.05, 8, 6); head.translate(0, 0.17, 0);
         const flowers = new THREE.InstancedMesh(head, mat('#ffffff', 0.7), Q.flowers);
         const dummy = new THREE.Object3D(); const col = new THREE.Color();
         const palette = ['#ffd54d', '#ff8fb2', '#ffffff', '#c9a7ff'];
@@ -647,6 +647,12 @@ export function BattleScene(ctx: Record<string, any>) {
               @keyframes bv-flash { 0%{opacity:.75} 100%{opacity:0} }
               @keyframes bv-enter-l { 0%{transform:translateX(-46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
+              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(-27vw,-30vh) rotate(-320deg) scale(1)} 100%{transform:translate(-54vw,-17vh) rotate(-640deg) scale(1.05);opacity:1} }
+              @keyframes bv-ball-drop { 0%{transform:translateY(-17vh) rotate(0deg)} 55%{transform:translateY(0) rotate(-14deg)} 72%{transform:translateY(-14px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
+              @keyframes bv-ball-wiggle { 0%,100%{transform:rotate(0deg)} 18%{transform:rotate(-22deg)} 38%{transform:rotate(18deg)} 58%{transform:rotate(-14deg)} 78%{transform:rotate(9deg)} }
+              @keyframes bv-suck { 0%{transform:scale(1);opacity:1;filter:brightness(1.6)} 100%{transform:scale(.08) translateY(60px);opacity:0;filter:brightness(2.4)} }
+              @keyframes bv-breakout { 0%{transform:scale(.2);opacity:0;filter:brightness(2.2)} 60%{transform:scale(1.12);opacity:1} 100%{transform:scale(1);opacity:1;filter:brightness(1)} }
+              @keyframes bv-caught-glow { 0%{box-shadow:0 0 0 0 rgba(255,213,77,.85)} 100%{box-shadow:0 0 0 34px rgba(255,213,77,0)} }
               @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
             `}</style>
             <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} />
@@ -711,7 +717,10 @@ export function BattleScene(ctx: Record<string, any>) {
               )}
             </div>
             <div key={enemy.uid} className={`enemy-mon absolute left-[6%] top-[17%] z-10 sm:left-[14%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
-              style={{ animation: 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+              style={{ animation: battle.capture?.stage === 'suck' ? 'bv-suck .6s ease forwards'
+                : battle.capture && (battle.capture.stage === 'wiggle' || battle.capture.stage === 'caught') ? 'bv-suck .01s ease forwards'
+                : battle.capture?.stage === 'break' ? 'bv-breakout .55s ease'
+                : 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
                 <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
@@ -744,7 +753,18 @@ export function BattleScene(ctx: Record<string, any>) {
             </div>
 
             {/* player monster */}
-            <div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+                        {battle.capture && ITEMS[battle.capture.itemId] && (
+              <div key={`${battle.capture.key}-${battle.capture.stage}`} aria-hidden="true" className="pointer-events-none absolute z-20"
+                style={battle.capture.stage === 'throw'
+                  ? { left: '72%', top: '56%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
+                  : { left: '17%', top: '54%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                      : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
+                      : battle.capture.stage === 'caught' ? 'bv-caught-glow .9s ease-out 2' : undefined,
+                      borderRadius: '50%' }}>
+                <ItemIcon item={ITEMS[battle.capture.itemId]} size={54} />
+              </div>
+            )}
+<div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[3%] z-10 sm:bottom-[24%] sm:right-[10%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
               style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {/* Cosmetic: equipped battle aura */}
@@ -821,7 +841,7 @@ export function BattleScene(ctx: Record<string, any>) {
               {battle.phase === 'busy' && (
                 <div className="mmo-panel flex items-center justify-center gap-3 px-4 py-4">
                   <span className="anim-shake inline-block"><CircleDot size={36} className="text-[#ff6a4d]" /></span>
-                  <span className="font-display text-lg font-bold">Wiggle... wiggle...</span>
+                  <span className="font-display text-lg font-bold">{battle.capture?.stage === 'throw' ? 'Here goes...' : battle.capture?.stage === 'suck' ? 'Got it in the ball...' : battle.capture?.stage === 'break' ? 'It broke free!' : 'Wiggle... wiggle...'}</span>
                 </div>
               )}
               {battle.phase === 'menu' && (

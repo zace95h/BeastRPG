@@ -5,12 +5,13 @@ import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
+  const { badge, battle, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney } = ctx;
   function healParty() {
     trackDaily('heal');
     bumpCounters({ heals: 1 });
     setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
-    setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your whole party is feeling bright and bouncy again. Come back any time.' });
+    if (setBox) setBox((bx: any[]) => bx.map((m) => ({ ...m, hp: maxHp(m), status: undefined, statusTurns: undefined })));
+    setDialogue({ name: 'Nurse Poppy', text: 'All healed! Your party and every beast in your Beast Box are feeling bright and bouncy again. Come back any time.' });
   }
   function triggerDoor(kind: string) {
     const gate = GYM_GATES[kind];

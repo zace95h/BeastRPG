@@ -211,7 +211,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { announceLegend, announceShiny, battle, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp } = ctx;
+  const { announceLegend, announceShiny, battle, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
@@ -386,10 +386,9 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (!item || item.cat !== 'balls') return;
     if (battle.kind !== 'wild' && battle.kind !== 'legendary') { setBattle({ ...battle, log: ["You can't catch another trainer's monster!"] }); return; }
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} Beast Coins at the shop.`] }); return; }
-    if (party.length >= partyCap) { setBattle({ ...battle, log: [`Your party is full (${partyCap} monsters).`] }); return; }
     changeInventory(itemId, -1);
     trackDaily('itemUse');
-    const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy;
+    const capturedBattle = battle; const capturedParty = party; const capturedEnemy = enemy; const capturedBox = box || [];
     const chance = catchChanceForItem(item);
     const success = Math.random() < chance;
     const capKey = Date.now();
@@ -417,13 +416,14 @@ export function useBattleActions(ctx: Record<string, any>) {
             setFlags((f) => ({ ...f, [`legend_caught_${caught.speciesId}`]: true, [`shrine_discovered_${caught.speciesId}`]: true }));
           }
         }
-        setParty([...capturedParty, caught]);
+        const toBox = capturedParty.length >= partyCap;
+        if (toBox) setBox([...capturedBox, caught]); else setParty([...capturedParty, caught]);
         const catchTrainerLog = awardTrainerXp((15 + caught.level * 5) / 2 + (speciesOf(caught).legendary ? 200 : 0));
         setBattle({
           ...capturedBattle, phase: 'done', result: 'caught', capture: { itemId, stage: 'caught', key: capKey },
           log: [caught.shiny
             ? `✨ Gotcha! The SHINY ${speciesOf(caught).name} was caught and joined your party! ✨`
-            : `Gotcha! ${speciesOf(caught).name} was caught and joined your party!${caught.heldItem ? ` It was holding a ${ITEMS[caught.heldItem]?.name}!` : ''}`,
+            : `Gotcha! ${speciesOf(caught).name} was caught and ${toBox ? 'sent to your Beast Box' : 'joined your party'}!${caught.heldItem ? ` It was holding a ${ITEMS[caught.heldItem]?.name}!` : ''}`,
           ...(catchTrainerLog ? [catchTrainerLog] : [])],
         });
       } else {

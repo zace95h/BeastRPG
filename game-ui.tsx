@@ -969,7 +969,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
-  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
+  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, box, setBox, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
   return (
     <>
         {!battle && (
@@ -1311,7 +1311,7 @@ export function Hud(ctx: Record<string, any>) {
                         : `Signature move: ${MOVES[sp.evoMove!].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
                     </p>
                     {party.length >= partyCap && !dormant && (
-                      <p className="mt-1 text-[13px] font-black text-[#ffb199]">Your party is full ({partyCap}) — you can battle, but not catch, until a slot frees up.</p>
+                      <p className="mt-1 text-[13px] font-black text-[#ffb199]">Your party is full ({partyCap}) — a catch will go to your Beast Box.</p>
                     )}
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
                       {!dormant && (
@@ -1393,6 +1393,10 @@ export function Hud(ctx: Record<string, any>) {
               <button type="button" className="hotbar-btn" aria-label="Open party" title="Party (P)" onClick={() => setPanel('party')}>
                 <span className="hotbar-key">P</span><PawPrint size={24} />
                 <span className="hotbar-count">{party.length}</span>
+              </button>
+              <button type="button" className="hotbar-btn" aria-label="Open Beast Box" title="Beast Box (X)" onClick={() => setPanel('box')}>
+                <span className="hotbar-key">X</span><span className="text-[22px] leading-none">📦</span>
+                <span className="hotbar-count">{(box || []).length}</span>
               </button>
               <button type="button" className="hotbar-btn" aria-label="Open Monster Dex" title="Monster Dex (K)" onClick={() => setPanel('dex')}>
                 <span className="hotbar-key">K</span><BookOpen size={24} />
@@ -1987,10 +1991,92 @@ export function GemStore(ctx: Record<string, any>) {
 }
 
 export function Panels(ctx: Record<string, any>) {
-  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts } = ctx;
+  const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts } = ctx;
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
+  const [expandedUid, setExpandedUid] = useState<string | null>(null);
+  const [releaseUid, setReleaseUid] = useState<string | null>(null);
+  const [boxQuery, setBoxQuery] = useState('');
+  const [boxSort, setBoxSort] = useState<'recent' | 'level' | 'name' | 'iv'>('recent');
+  const [boxShinyOnly, setBoxShinyOnly] = useState(false);
+  const beastCard = (m: any, loc: 'party' | 'box', i: number) => {
+    const s = speciesOf(m); const st = statsOf(m); const open = expandedUid === m.uid;
+    const iv = ivOf(m); const ev = evOf(m);
+    const usable = ITEM_LIST.filter((it: any) => (it.held || it.teachMove) && (inventory[it.id] || 0) > 0);
+    return (
+      <article key={m.uid} className={`rounded-2xl border bg-white/10 px-4 py-3 ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
+        <button type="button" className="flex w-full items-center gap-3 text-left" aria-expanded={open}
+          onClick={() => setExpandedUid(open ? null : m.uid)}>
+          <span className="relative shrink-0">
+            <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-16 w-16" />
+            {m.shiny && m.hp > 0 && <ShinySparkles />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="wrap-anywhere block font-black">{loc === 'party' && i === 0 ? '★ ' : ''}{s.name} <span className="text-white/60">Lv {m.level}</span>
+              {m.shiny && <> <ShinyBadge className="ml-1" /></>}
+              {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
+            </span>
+            <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
+            <span className="mt-1 block"><HpBar mon={m} showNumbers dark /></span>
+          </span>
+          <span className="shrink-0 text-lg font-black text-white/60">{open ? '▾' : '▸'}</span>
+        </button>
+        {open && (<div className="mt-2">
+          <p className="text-xs font-black text-white/60">ATK {st.atk} · DEF {st.def} · SPD {st.spd} · HP {m.hp}/{st.hp}</p>
+          <p className="text-xs font-black text-[#7ee2c0]">{stageLabel(s)}{EVOLUTIONS[s.id] ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}` : s.legendary ? ' · Does not evolve' : ' · Final form'}</p>
+          <p className="mt-2 text-sm font-bold">{movesOf(m).map((mv: string) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}</p>
+          <div className="mt-2 rounded-xl bg-black/25 px-3 py-2">
+            <p className="text-xs font-black">{ivRating(m)} IVs · {ivPercent(m)}% <span className="text-white/50">· EVs {evTotal(m)}/510</span></p>
+            <div className="mt-1 grid grid-cols-4 gap-1 text-center text-[11px] font-black">
+              {(['hp', 'atk', 'def', 'spd'] as const).map((k) => (
+                <span key={k} className="rounded-lg bg-white/10 px-1 py-1">
+                  <span className="block text-white/50">{k.toUpperCase()}</span>
+                  <span className={iv[k] === 31 ? 'text-[#ffd54d]' : iv[k] >= 25 ? 'text-[#7ee2c0]' : ''}>{iv[k]}</span>
+                  <span className="block text-white/45">EV {ev[k]}</span>
+                </span>))}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs font-bold text-white/70">✨ <span className="text-[#ffd54d]">{abilityOf(m).name}</span> — {abilityOf(m).desc}<br />🧬 Nature: <span className="text-[#ffd54d]">{natureOf(m).name}</span>{natureOf(m).up ? ` (+${natureOf(m).up!.toUpperCase()} −${natureOf(m).down!.toUpperCase()})` : ' (neutral)'}{m.status ? ` · ${STATUS_ICON[m.status]} ${m.status}` : ''}</p>
+          <p className="text-xs font-bold text-white/70">{m.heldItem && ITEMS[m.heldItem] ? `${ITEMS[m.heldItem].emoji} Holding: ${ITEMS[m.heldItem].name}` : '🎒 Holding: nothing'}</p>
+          <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
+          {usable.length > 0 && (<div className="mt-2">
+            <p className="text-xs font-black text-white/60">Use held item / TM / HM:</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {usable.map((it: any) => (
+                <button key={it.id} type="button" className="btn btn-soft !min-h-[34px] text-xs"
+                  onClick={() => useItemOutside(it.id, i, loc)}>{it.emoji} {it.name} ×{inventory[it.id]}</button>))}
+            </div>
+          </div>)}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {m.heldItem && <button type="button" className="btn btn-soft !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i, loc)}>Take held item</button>}
+            {loc === 'party' && <button type="button" className="btn btn-teal !min-h-[34px] text-xs" onClick={() => usePotionOutside(i)}><Heart size={14} /> Berry Tonic · {potions} left</button>}
+          </div>
+          {panel === 'box' && loc === 'party' && (
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === 0}
+                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑ Up</button>
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === party.length - 1}
+                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })}>↓ Down</button>
+              {i !== 0 && <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
+                onClick={() => setParty((p: any[]) => [p[i], ...p.filter((_, j) => j !== i)])}>★ Lead</button>}
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={party.length <= 1}
+                onClick={() => { setBox((bx: any[]) => [...bx, m]); setParty((p: any[]) => p.filter((_, j) => j !== i)); }}>📦 To Box</button>
+            </div>)}
+          {panel === 'box' && loc === 'box' && (
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={party.length >= partyCap}
+                onClick={() => { setParty((p: any[]) => [...p, m]); setBox((bx: any[]) => bx.filter((_, j) => j !== i)); }}>➕ Add to Party</button>
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
+                onClick={() => { const lead = party[0]; setParty((p: any[]) => [m, ...p.slice(1)]); setBox((bx: any[]) => bx.map((x, j) => j === i ? lead : x)); }}>⇄ Swap Lead</button>
+              <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${releaseUid === m.uid ? 'btn-gold' : 'btn-soft'}`}
+                onClick={() => { if (releaseUid === m.uid) { setBox((bx: any[]) => bx.filter((_, j) => j !== i)); setReleaseUid(null); } else setReleaseUid(m.uid); }}>
+                {releaseUid === m.uid ? '⚠️ Tap again to release' : 'Release'}</button>
+            </div>)}
+        </div>)}
+      </article> );
+  };
+
   /* ---------- Trade Centre: trainers post offers, you propose a swap ---------- */
   const TRADE_NAMES = ['LunaMoon', 'xXNovaXx', 'MossQueen', 'Rexford', 'PetalPip', 'VoltVince', 'CoralKai', 'EmberElsie', 'FrostFinn', 'GaleGwen'];
   const tradeValue = (speciesId: string, level: number, shiny?: boolean) => {
@@ -2110,7 +2196,6 @@ export function Panels(ctx: Record<string, any>) {
     setPlayerBusy(false);
   };
   const claimListing = async (row: any) => {
-    if (party.length >= partyCap) { setPlayerMsg('Your party is full. Make space, then claim.'); return; }
     const session = await sbEnsureSession(); if (!session) return;
     setPlayerBusy(true);
     try {
@@ -2119,10 +2204,11 @@ export function Panels(ctx: Record<string, any>) {
       if (!rows?.length) { setPlayerMsg('Already claimed. Refreshing.'); }
       else {
         const got = { uid: `trade-${Date.now()}`, ...cleanMon(row.counter), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
-        setParty((p: any[]) => [...p, got]);
+        const toBox = party.length >= partyCap;
+        if (toBox) setBox((bx: any[]) => [...bx, got]); else setParty((p: any[]) => [...p, got]);
         markDex?.('caught', [got.speciesId], !!got.shiny);
         setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
-        setPlayerMsg(`✅ Claimed! ${row.to_name || 'A trainer'} traded you their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level}.`);
+        setPlayerMsg(`✅ Claimed! ${row.to_name || 'A trainer'} traded you their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level}${toBox ? ' — sent to your Beast Box' : ''}.`);
       }
       await loadPlayerTrades();
     } catch (e: any) { setPlayerMsg(`Claim failed: ${e.message}`); }
@@ -2134,14 +2220,15 @@ export function Panels(ctx: Record<string, any>) {
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
               <section className="mmo-panel-solid anim-pop modal-card px-5 py-5" role="dialog"
-                style={panel === 'dex' || panel === 'party' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
+                style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-2xl font-extrabold">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
+                    {panel === 'box' && `📦 Beast Box (${(box || []).length})`}
                     {panel === 'bag' && '🎒 Inventory'}
                     {panel === 'shop' && '🏪 Beast Shop'}
-                    {panel === 'map' && 'The Open Valley'}
+                    {panel === 'map' && '🗺️ BeastRPG Map'}
                     {panel === 'dex' && 'Monster Dex'}
                     {panel === 'help' && 'How to play'}
                     {panel === 'settings' && '⚙️ Settings'}
@@ -2185,71 +2272,41 @@ export function Panels(ctx: Record<string, any>) {
                       <p className="mt-1 text-xs font-bold text-white/55">Losing ends the streak, but arena medics heal your team free. No coin penalty, no trip home.</p>
                     </div>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {party.map((m, i) => {
-                        const s = speciesOf(m); const st = statsOf(m);
-                        return (
-                          <article key={m.uid} className={`rounded-2xl border bg-white/10 px-4 py-3 ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
-                            <div className="flex items-center gap-3">
-                              <div className="relative shrink-0">
-                                <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-16 w-16" />
-                                {m.shiny && m.hp > 0 && <ShinySparkles />}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="wrap-anywhere font-black">{s.name} <span className="text-white/60">Lv {m.level}</span>
-                                  {m.shiny && <> <ShinyBadge className="ml-1" /></>}
-                                  {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
-                                </p>
-                                <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
-                                <p className="mt-1 text-xs font-black text-white/60">ATK {st.atk} · DEF {st.def} · SPD {st.spd}</p>
-                                <p className="text-xs font-black text-[#7ee2c0]">
-                                  {stageLabel(s)}
-                                  {EVOLUTIONS[s.id]
-                                    ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}`
-                                    : s.legendary ? ' · Does not evolve' : ' · Final form'}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="mt-2"><HpBar mon={m} showNumbers dark /></div>
-                            <p className="mt-2 text-sm font-bold">
-                              {movesOf(m).map((mv) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}
-                            </p>
-                            {(() => { const iv = ivOf(m); const ev = evOf(m); return (
-                              <div className="mt-2 rounded-xl bg-black/25 px-3 py-2">
-                                <p className="text-xs font-black">{ivRating(m)} IVs · {ivPercent(m)}% <span className="text-white/50">· EVs {evTotal(m)}/510</span></p>
-                                <div className="mt-1 grid grid-cols-4 gap-1 text-center text-[11px] font-black">
-                                  {(['hp', 'atk', 'def', 'spd'] as const).map((k) => (
-                                    <span key={k} className="rounded-lg bg-white/10 px-1 py-1">
-                                      <span className="block text-white/50">{k.toUpperCase()}</span>
-                                      <span className={iv[k] === 31 ? 'text-[#ffd54d]' : iv[k] >= 25 ? 'text-[#7ee2c0]' : ''}>{iv[k]}</span>
-                                      <span className="block text-white/45">EV {ev[k]}</span>
-                                    </span>
-                                  ))}
-                                </div>
-                              </div> ); })()}
-                            <p className="mt-1.5 text-xs font-bold text-white/70">✨ <span className="text-[#ffd54d]">{abilityOf(m).name}</span> — {abilityOf(m).desc}<br />🧬 Nature: <span className="text-[#ffd54d]">{natureOf(m).name}</span>{natureOf(m).up ? ` (+${natureOf(m).up!.toUpperCase()} −${natureOf(m).down!.toUpperCase()})` : ' (neutral)'}{m.status ? ` · ${STATUS_ICON[m.status]} ${m.status}` : ''}</p>
-                            <p className="text-xs font-bold text-white/70">{m.heldItem && ITEMS[m.heldItem] ? `${ITEMS[m.heldItem].emoji} Holding: ${ITEMS[m.heldItem].name}` : '🎒 Holding: nothing — equip from the bag'}</p>
-                            {m.heldItem && <button type="button" className="btn btn-soft mt-1 !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i)}>Take held item</button>}
-                            <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
-                            <button type="button" className="btn btn-teal mt-2.5 w-full text-sm" onClick={() => usePotionOutside(i)}>
-                              <Heart size={16} /> Use Berry Tonic (+25 HP) · {potions} left
-                            </button>
-                            <div className="mt-2 flex gap-2">
-                              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === 0}
-                                aria-label={`Move ${s.name} up`}
-                                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑ Up</button>
-                              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === party.length - 1}
-                                aria-label={`Move ${s.name} down`}
-                                onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })}>↓ Down</button>
-                              {i === 0
-                                ? <span className="grid flex-1 place-items-center rounded-full bg-[#ffd54d] px-2 text-sm font-black text-[#402c00]">★ Lead</span>
-                                : <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
-                                    aria-label={`Make ${s.name} lead`}
-                                    onClick={() => setParty((p: any[]) => [p[i], ...p.filter((_, j) => j !== i)])}>★ Lead</button>}
-                            </div>
-                          </article>
-                        );
-                      })}
+                      {party.map((m: any, i: number) => beastCard(m, 'party', i))}
                     </div>
+                    <p className="mt-3 text-xs font-bold text-white/60">Tap a card for details. Edit your team in the 📦 Beast Box (X).</p>
+                  </>
+                )}
+
+                {panel === 'box' && (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-white/70">Your team ({party.length}/{partyCap}) — tap a card for details, IVs, EVs, nature, held items and TM/HM.</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {party.map((m: any, i: number) => beastCard(m, 'party', i))}
+                    </div>
+                    <p className="mt-5 font-display text-lg font-extrabold">Stored beasts <span className="text-white/60">({(box || []).length})</span></p>
+                    <p className="mt-0.5 text-sm font-bold text-white/70">Catches land here when your party is full.</p>
+                    {(box || []).length === 0
+                      ? <p className="mt-2 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-sm font-bold text-white/60">Empty for now. Catch more beasts than your party can hold and they will wait here.</p>
+                      : <>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <input value={boxQuery} onChange={(e) => setBoxQuery(e.target.value)} placeholder="Search name or type…"
+                              aria-label="Search Beast Box" className="min-h-[40px] flex-1 rounded-full border border-white/25 bg-black/35 px-4 text-sm font-bold text-white placeholder:text-white/40" />
+                            <select value={boxSort} onChange={(e) => setBoxSort(e.target.value as any)} aria-label="Sort Beast Box"
+                              className="min-h-[40px] rounded-full border border-white/25 bg-black/35 px-3 text-sm font-bold text-white">
+                              <option value="recent">Recent</option><option value="level">Level</option>
+                              <option value="name">Name</option><option value="iv">Best IVs</option>
+                            </select>
+                            <button type="button" aria-pressed={boxShinyOnly} onClick={() => setBoxShinyOnly((v) => !v)}
+                              className={`btn !min-h-[40px] text-sm ${boxShinyOnly ? 'btn-gold' : 'btn-soft'}`}>✨ Shiny</button>
+                          </div>
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            {(box || []).map((m: any, i: number) => ({ m, i }))
+                              .filter(({ m }: any) => (!boxShinyOnly || m.shiny) && (!boxQuery.trim() || speciesOf(m).name.toLowerCase().includes(boxQuery.trim().toLowerCase()) || speciesOf(m).type.toLowerCase().includes(boxQuery.trim().toLowerCase()) || (speciesOf(m).type2 || '').toLowerCase().includes(boxQuery.trim().toLowerCase())))
+                              .sort((x: any, y: any) => boxSort === 'level' ? y.m.level - x.m.level : boxSort === 'name' ? speciesOf(x.m).name.localeCompare(speciesOf(y.m).name) : boxSort === 'iv' ? ivPercent(y.m) - ivPercent(x.m) : y.i - x.i)
+                              .map(({ m, i }: any) => beastCard(m, 'box', i))}
+                          </div>
+                        </>}
                   </>
                 )}
 
@@ -2473,7 +2530,7 @@ export function Panels(ctx: Record<string, any>) {
                         Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
                       </p>
                       <p className="mt-1 text-sm font-bold text-[#ffd54d]">
-                        ✨ Plus a 1 in 500 shiny chance on every wild encounter and shrine challenge, rolled independently.
+                        ✨ Plus a 1 in 2,500 shiny chance on every wild encounter and shrine challenge, rolled independently.
                       </p>
                     </div>
                   </>
@@ -2805,15 +2862,16 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
                     <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
                     <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Beast Ball.</li>
-                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, and Evolution/Boosts tabs, quantity controls, and buys items back at half price.</li>
+                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, Evolution/Boosts, Tools, TMs & HMs, and Held Items tabs, quantity controls, and buys items back at half price.</li>
                     <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Beast XP Candy, Level-Up Bonbons, XP Incense, and the Beast Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
-                    <li><strong className="text-white">Gym:</strong> Summit Gym far northeast — Captain Marisol Lv16–19. Then Emberfall Gym far southeast in Emberfall Basin — Pyra Lv24–28, with its own heal center.</li>
+                    <li><strong className="text-white">Gyms:</strong> 8 badge gyms in order, each unlocking the next region — Sylva in Verdant Hollow, Marina in Mirrorport, Volta in Stormreach, Marisol at the Summit, Vesper in Crystalford, Pyra in Emberfall Basin, Nami in Coral Bay, and the Dune Badge in Dunehaven. Leaders run from about Lv13 up to the low 60s.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
                     <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
-                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 500 (0.2%) chance to be shiny, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
+                    <li><strong className="text-white">✨ Shiny monsters:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for Beast Coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
-                    <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the party screen, sort by level in one tap, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
+                    <li><strong className="text-white">📦 Beast Box:</strong> open it from the hotbar (X key). Catches, trade claims and premium pets land there when your party is full. Edit your team there: add stored beasts to your party, swap your lead, send party members to the box, search and sort your collection. Tap any beast card, in Party or Box, to expand IVs, EVs, nature, ability, moves, and to use held items and TM/HM on it.</li>
+                    <li><strong className="text-white">Party order &amp; battle speed:</strong> reorder your party with ↑ ↓ or ★ Lead in the Beast Box, sort by level in one tap from the party screen, and toggle 1×/2× battle animation speed with the button in the top corner of any battle.</li>
                     <li><strong className="text-white">Trainer profile &amp; autosave:</strong> your profile autosaves a few seconds after catches, battles, evolution, purchases, healing, and zone changes, and periodically while you explore — watch for “Saved ✓” under your portrait. Profiles are saved slots on this shared link with no password, so anyone with the link can open any profile. Log out from the round menu buttons (or the bag) to switch trainers; guest progress is not saved.</li>
                     <li><strong className="text-white">📍 Map marker &amp; trail:</strong> open the map and tap anywhere to drop a marker. A gold dotted trail guides you there in the world and on the minimap, with a light beacon at the destination. It clears when you arrive, or tap the marker chip to clear it early. Pin a quest with 📌 in the tracker to keep it on your HUD.</li>
                     <li><strong className="text-white">📅 Daily Quests &amp; 🏆 Achievements:</strong> open the quest tracker (scroll button) and use its Quests | Daily | Awards tabs. Three daily quests rotate at midnight (your local time) — the same set for every trainer — paying Beast Coins or gems, with a +25 gem bonus chest for claiming all three. Achievements are permanent one-time milestones (catches, Dex, evolutions, trainers, shrines, shinies, legendaries, levels, lifetime Beast Coins) paying Beast Coins and bigger gem rewards. A red badge on the scroll button counts rewards waiting to be claimed; claiming is one-time and autosaves to your profile (guests: progress is not saved).</li>
@@ -3140,7 +3198,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                   <li>Monsters evolve as they level up — starters at Lv16 and Lv36, others at Lv18–28. Press B during evolution to cancel it until the next level-up.</li>
                   <li>Wild spawns roll by stage weight — Base 60%, Stage 2 30%, Final form 9%, Legendary 1% where each stage is eligible.</li>
                   <li>🔁 Trades: open the Trade Centre (T or the hotbar arrows). Trainers post beasts hourly; offer one of yours, match their wanted type for a bonus, and keep it fair or they walk away.</li>
-                      <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
+                      <li>✨ Shiny monsters: every wild encounter (and shrine challenge) has a 1 in 2,500 chance to be shiny — alternate colors with sparkles. Same stats and catch rate; it stays shiny in your party, as your follower, and through evolution.</li>
                 </ul>
                 {status && <p className="mt-3 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
               </section>

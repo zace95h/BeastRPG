@@ -96,7 +96,7 @@ export async function api(action: string, args: Record<string, any>) {
 
 export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
 export type SavedGame = {
-  party: Monster[]; player: { x: number; y: number }; money: number;
+  party: Monster[]; box?: Monster[]; player: { x: number; y: number }; money: number;
   balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean;
   /* Full item inventory (absent on old saves — derived from the legacy
      balls/ultraBalls/potions fields above, which are still written). */
@@ -460,7 +460,7 @@ export function buildQuestDerived(args: {
 
 /* ---------- gem store logic hook (Stripe) ---------- */
 export function useGemStore(ctx: Record<string, any>) {
-  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
+  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, party, box, setBox, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
   function openStore(tab: typeof storeTab = 'gems') {
     setStoreTab(tab); setStoreMsg(''); setStoreOpen(true); setStoreNow(Date.now());
   }
@@ -578,10 +578,11 @@ export function useGemStore(ctx: Record<string, any>) {
     } else if (kind === 'pet') {
       const pet = PREMIUM_PETS.find((p) => p.id === id);
       if (pet) {
-        setParty((p: any[]) => [...p, makeMonster(pet.speciesId, pet.level)]);
+        const petMon = makeMonster(pet.speciesId, pet.level); const petToBox = (party || []).length >= partyCap;
+        if (petToBox) setBox((bx: any[]) => [...bx, petMon]); else setParty((p: any[]) => [...p, petMon]);
         if (setDex) setDex((d: any) => ({ ...d, seen: d.seen.includes(pet.speciesId) ? d.seen : [...d.seen, pet.speciesId], caught: d.caught.includes(pet.speciesId) ? d.caught : [...d.caught, pet.speciesId] }));
         setCosmeticsOwned((o: string[]) => (o.includes(id) ? o : [...o, id]));
-        setStoreMsg(`✓ ${pet.name} joined your party at Lv${pet.level}! `);
+        setStoreMsg(`✓ ${pet.name} ${petToBox ? 'went to your Beast Box (party full)' : 'joined your party'} at Lv${pet.level}! `);
       }
     } else if (id === 'xp2x') {
       setGemBoosts((b) => ({ ...b, xp2xUntil: Math.max(Date.now(), b.xp2xUntil) + 3600 * 1000 }));
@@ -638,7 +639,7 @@ export function useGemStore(ctx: Record<string, any>) {
 
 /* ---------- items / shop / chat hook ---------- */
 export function useItemsShop(ctx: Record<string, any>) {
-  const { battle, setShopMsg, money, setStatus, setMoney, changeInventory, inventory, scheduleSaveSoon, showNotice, trackDaily, setXpBoostLeft, xpBoostLeft, party, setParty, eligibleEvolutions, setPanel, setPickerItem, queueEvolutions, evoQueue, setEvoQueue, potions, chatInput, setChat, trainerName, setChatInput } = ctx;
+  const { battle, setShopMsg, money, setStatus, setMoney, changeInventory, inventory, scheduleSaveSoon, showNotice, trackDaily, setXpBoostLeft, xpBoostLeft, party, setParty, box, setBox, eligibleEvolutions, setPanel, setPickerItem, queueEvolutions, evoQueue, setEvoQueue, potions, chatInput, setChat, trainerName, setChatInput } = ctx;
   function buyItem(itemId: string, qty: number) {
     const item = ITEMS[itemId];
     if (!item || qty < 1) return;
@@ -682,12 +683,14 @@ export function useItemsShop(ctx: Record<string, any>) {
   /* Use a healing/boost item outside battle on party[index]
      (index -1 for target-less items like XP Incense).
      Returns true when the item was consumed. */
-  function useItemOutside(itemId: string, index: number): boolean {
+  function useItemOutside(itemId: string, index: number, loc: 'party' | 'box' = 'party'): boolean {
+    const list = loc === 'box' ? (box || []) : party;
+    const setList = loc === 'box' ? setBox : setParty;
     if (itemId === '__unequip') {
-      const mon0 = party[index];
+      const mon0 = list[index];
       if (!mon0?.heldItem) return false;
       changeInventory(mon0.heldItem, 1);
-      setParty((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: undefined } : mm));
+      setList((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: undefined } : mm));
       const msg = `Took the ${ITEMS[mon0.heldItem]?.name ?? 'item'} from ${speciesOf(mon0).name}.`;
       setStatus(msg); showNotice(msg); scheduleSaveSoon();
       return true;
@@ -709,7 +712,7 @@ export function useItemsShop(ctx: Record<string, any>) {
       scheduleSaveSoon();
       return true;
     }
-    const mon = party[index];
+    const mon = list[index];
     if (!mon) return false;
     const name = speciesOf(mon).name;
     const fail = (msg: string) => { setStatus(msg); showNotice(msg); return false; };
@@ -722,7 +725,7 @@ export function useItemsShop(ctx: Record<string, any>) {
         : Math.min(maxHp(mon), mon.hp + (item.heal || 0));
       changeInventory(itemId, -1);
       trackDaily('itemUse');
-      setParty((p) => p.map((m, i) => i === index ? { ...m, hp: newHp, status: item.cure || item.fullHeal ? undefined : m.status, statusTurns: item.cure || item.fullHeal ? undefined : m.statusTurns } : m));
+      setList((p) => p.map((m, i) => i === index ? { ...m, hp: newHp, status: item.cure || item.fullHeal ? undefined : m.status, statusTurns: item.cure || item.fullHeal ? undefined : m.statusTurns } : m));
       const msg = item.revive ? `${name} was revived with ${newHp} HP!` : `${name} recovered to ${newHp} HP.`;
       setStatus(msg); showNotice(msg);
       scheduleSaveSoon();
@@ -733,13 +736,13 @@ export function useItemsShop(ctx: Record<string, any>) {
       const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
       const awarded = awardXp(mon, amount);
       trackDaily('levelUp', awarded.mon.level - mon.level);
-      const newParty = party.map((m, i) => i === index ? awarded.mon : m);
+      const newParty = list.map((m, i) => i === index ? awarded.mon : m);
       changeInventory(itemId, -1);
-      setParty(newParty);
+      setList(newParty);
       const msg = awarded.logs.join(' ');
       setStatus(msg); showNotice(msg);
       scheduleSaveSoon();
-      if (eligibleEvolutions(newParty).length) {
+      if (loc === 'party' && eligibleEvolutions(newParty).length) {
         setPanel(null); setPickerItem(null);
         queueEvolutions(newParty);
       }
@@ -750,7 +753,7 @@ export function useItemsShop(ctx: Record<string, any>) {
       const gain = Math.max(0, Math.min(10, 252 - evs[item.evStat], 510 - evTotal(mon)));
       if (!gain) return fail(`${name}'s ${item.evStat.toUpperCase()} EVs are maxed (${evs[item.evStat]}/252, total ${evTotal(mon)}/510).`);
       changeInventory(itemId, -1); trackDaily('itemUse');
-      setParty((p) => p.map((mm, i) => { if (i !== index) return mm; const next = { ...mm, evs: { ...evs, [item.evStat!]: evs[item.evStat!] + gain } }; if (item.evStat === 'hp') next.hp = Math.min(maxHp(next), next.hp + (maxHp(next) - maxHp(mm))); return next; }));
+      setList((p) => p.map((mm, i) => { if (i !== index) return mm; const next = { ...mm, evs: { ...evs, [item.evStat!]: evs[item.evStat!] + gain } }; if (item.evStat === 'hp') next.hp = Math.min(maxHp(next), next.hp + (maxHp(next) - maxHp(mm))); return next; }));
       const msg = `${item.emoji} ${name} gained +${gain} ${item.evStat.toUpperCase()} EV (${evs[item.evStat] + gain}/252)!`;
       setStatus(msg); showNotice(msg); scheduleSaveSoon();
       return true;
@@ -760,7 +763,7 @@ export function useItemsShop(ctx: Record<string, any>) {
       changeInventory(itemId, -1);
       if (mon.heldItem) changeInventory(mon.heldItem, 1);
       trackDaily('itemUse');
-      setParty((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: itemId } : mm));
+      setList((p) => p.map((mm, i) => i === index ? { ...mm, heldItem: itemId } : mm));
       const msg = `${item.emoji} ${name} is now holding ${item.name}.${mon.heldItem ? ` The ${ITEMS[mon.heldItem]?.name} went back to your bag.` : ''}`;
       setStatus(msg); showNotice(msg); scheduleSaveSoon();
       return true;
@@ -770,13 +773,14 @@ export function useItemsShop(ctx: Record<string, any>) {
       if ('error' in res) return fail(res.error);
       if (!item.hm) changeInventory(itemId, -1);
       trackDaily('itemUse');
-      setParty((p) => p.map((mm, i) => i === index ? res.mon : mm));
+      setList((p) => p.map((mm, i) => i === index ? res.mon : mm));
       const msg = `${item.hm ? '📀' : '💿'} ${name} learned ${MOVES[item.teachMove].name}!${res.forgot ? ` It forgot ${res.forgot}.` : ''}${item.hm ? ' The HM stays in your bag.' : ''}`;
       setStatus(msg); showNotice(msg);
       scheduleSaveSoon();
       return true;
     }
     if (item.evoStone) {
+      if (loc === 'box') return fail(`${name} must be in your party to evolve — add it from the Beast Box first.`);
       const fromId = resolveSpeciesId(mon.speciesId);
       const evo = EVOLUTIONS[fromId];
       if (!evo) return fail(`${name} has no further form to evolve into.`);
@@ -1126,12 +1130,12 @@ export function coreJson(value: SavedGame): string {
 
 /* ---------- save / login-profile / logout hook ---------- */
 export function useSaveProfile(ctx: Record<string, any>) {
-  const { saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
+  const { box, saveStateRef, posRef, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText } = ctx;
   function buildSaveValue(): SavedGame {
     const s = saveStateRef.current;
     const nowIso = new Date().toISOString();
     return {
-      party: s.party, player: { x: posRef.current.x, y: posRef.current.y },
+      party: s.party, box: s.box || [], player: { x: posRef.current.x, y: posRef.current.y },
       money: s.money,
       /* Legacy mirrors kept in sync so older readers still see counts. */
       balls: s.inventory.valeBall || 0, ultraBalls: s.inventory.ultraBall || 0,
@@ -1166,6 +1170,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     setRenameTarget(null); setRenameError('');
     setParty(loadedParty);
+    setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
        their legacy ball/potion counts; autosave then writes the full
@@ -1313,7 +1318,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     const t = setTimeout(() => { void performSave(); }, 2500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, guestMode, party, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements]);
+  }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements]);
   /* Periodic autosave so player position is kept while exploring. */
   useEffect(() => {
     if (!started || guestMode) return;

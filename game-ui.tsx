@@ -23,7 +23,7 @@ export function MonsterSpriteFallback({ species, flip, fainted, className }: { s
   const gid = `g-${s.id}`;
   return (
     <svg viewBox="0 0 200 180" className={className} role="img" aria-label={s.name}
-      style={{ transform: flip ? 'scaleX(-1)' : undefined, filter: fainted ? 'grayscale(1)' : undefined, opacity: fainted ? 0.45 : 1 }}>
+      style={{ transform: flip ? 'scaleX(-1)' : undefined, filter: fainted ? 'grayscale(1)' : undefined, opacity: fainted ? 0.65 : 1 }}>
       <defs>
         <radialGradient id={gid} cx="38%" cy="30%" r="80%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
@@ -176,7 +176,7 @@ export function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny
           : shiny ? `${shinyFilter(species.id)} drop-shadow(0 10px 8px rgba(20,50,25,.35))`
           : species.apex ? 'saturate(1.35) contrast(1.08) drop-shadow(0 0 14px rgba(255,213,77,.85)) drop-shadow(0 10px 8px rgba(20,50,25,.35))'
           : 'drop-shadow(0 10px 8px rgba(20,50,25,.35))',
-        opacity: fainted ? 0.45 : 1,
+        opacity: fainted ? 0.65 : 1,
         transition: 'opacity .5s ease, filter .3s ease',
       }} />
     </>
@@ -723,7 +723,7 @@ export function BattleScene(ctx: Record<string, any>) {
             </svg>
 
             {/* enemy */}
-            <div className={`enemy-card mmo-panel absolute left-2 top-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-4 sm:top-4 ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-[calc(17%+10.4rem)] z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-10 sm:top-[calc(17%+16.4rem)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(enemy).name}</span>
                 <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
@@ -757,7 +757,8 @@ export function BattleScene(ctx: Record<string, any>) {
                 : 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
               {(speciesOf(enemy).legendary || enemy.shiny) && enemy.hp > 0 && (
-                <div aria-hidden="true" className="evo-glow-ring absolute left-1/2 top-1/2 h-[135%] w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+                <div aria-hidden="true" className="animate-pulse pointer-events-none absolute left-1/2 top-1/2 h-[128%] w-[128%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ background: `radial-gradient(circle, ${speciesOf(enemy).legendary ? '#ffd54d' : '#7ec8f7'}b8 0%, ${speciesOf(enemy).legendary ? '#ffd54d' : '#7ec8f7'}4d 45%, transparent 72%)` }} />
               )}
               <MonsterSprite species={speciesOf(enemy)} fainted={enemy.hp <= 0} shiny={!!enemy.shiny}
                 scale={(speciesOf(enemy).scale ?? 1) * (speciesOf(enemy).legendary ? 1.18 : 1)}
@@ -1000,7 +1001,8 @@ export function BattleScene(ctx: Record<string, any>) {
 
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
-  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, box, setBox, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
+  const [returnArmedUid, setReturnArmedUid] = useState<string | null>(null);
+  const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, box, setBox, setParty, setFlags, showNotice, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
   return (
     <>
         {!battle && (
@@ -1315,17 +1317,21 @@ export function Hud(ctx: Record<string, any>) {
               const dormant = !!flags[`legend_caught_${sp.id}`];
               const seen = dex.seen.includes(sp.id) || dormant;
               const allFainted = party.every((m) => m.hp <= 0);
+              const ownedInParty = party.find((m: any) => m.speciesId === sp.id);
+              const ownedInBox = (box || []).find((m: any) => m.speciesId === sp.id);
+              const owned = ownedInParty || ownedInBox;
+              const returnBlocked = !!ownedInParty && party.length <= 1 && !(box || []).length;
               return (
                 <div className="modal-overlay z-40" onClick={() => setShrinePopup(null)} role="presentation">
-                  <div className="mmo-panel-solid anim-pop modal-card px-5 py-4 text-center !border-2 !border-[#ffd54d]/70"
+                  <div className="mmo-panel-solid anim-pop modal-card max-h-[calc(100dvh-12px)] w-[min(94vw,520px)] overflow-y-auto px-4 py-2.5 text-center !border-2 !border-[#ffd54d]/70 sm:px-5 sm:py-3"
                     role="dialog" aria-label={`Shrine of ${sp.name}`} onClick={(e) => e.stopPropagation()}>
                     <p className="text-[11px] font-black tracking-[0.24em] text-[#ffd54d]">★ LEGENDARY SHRINE ★</p>
-                    <div className="relative mx-auto flex h-44 items-center justify-center">
-                      {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-40 w-40 rounded-full" />}
+                    <div className="relative mx-auto flex h-28 items-center justify-center overflow-hidden sm:h-36">
+                      {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-24 w-24 rounded-full sm:h-32 sm:w-32" />}
                       <MonsterSprite species={sp} silhouette={!seen}
-                        scale={Math.min(1.35, sp.scale ?? 1)} className="anim-bob relative h-40 w-40" />
+                        scale={Math.min(1.2, sp.scale ?? 1)} className="anim-bob relative h-24 w-24 sm:h-32 sm:w-32" />
                     </div>
-                    <p className="font-display text-2xl font-extrabold leading-tight">
+                    <p className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
                       {dormant ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
                       {dex.shinyCaught.includes(sp.id) && <> <ShinyBadge /></>}
                     </p>
@@ -1335,23 +1341,47 @@ export function Hud(ctx: Record<string, any>) {
                         Lv {shrine.level} · {zoneAt(shrine.x, shrine.y)}
                       </span>
                     </span>
-                    <p className="wrap-anywhere mt-2 text-sm font-semibold leading-snug text-white/85">{shrine.lore}</p>
-                    <p className="mt-2 text-[13px] font-black text-[#7ec8f7]">
+                    <p className="wrap-anywhere mt-1.5 text-xs font-semibold leading-snug text-white/85 sm:text-sm">{shrine.lore}</p>
+                    <p className="mt-1.5 text-xs font-black leading-snug text-[#7ec8f7] sm:text-[13px]">
                       {dormant
-                        ? 'This shrine is dormant — its legendary travels with you now.'
+                        ? owned
+                          ? `This shrine is dormant. Return your Lv ${owned.level}${owned.shiny ? ' ✨shiny' : ''} ${sp.name} to the shrine and it will awaken again — but that ${sp.name}, its build and held item are gone for good.`
+                          : 'This shrine is dormant — its legendary travels with you now. Bring that legendary here if you ever want to return it and awaken the shrine again.'
                         : `Signature move: ${MOVES[sp.evoMove!].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
                     </p>
                     {party.length >= partyCap && !dormant && (
-                      <p className="mt-1 text-[13px] font-black text-[#ffb199]">Your party is full ({partyCap}) — a catch will go to your Beast Box.</p>
+                      <p className="mt-1 text-xs font-black leading-snug text-[#ffb199] sm:text-[13px]">Your party is full ({partyCap}) — a catch will go to your Beast Box.</p>
                     )}
-                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    <div className="mt-2 flex flex-wrap justify-center gap-2">
                       {!dormant && (
-                        <button type="button" className="btn btn-primary" disabled={allFainted}
+                        <button type="button" className="btn btn-primary !min-h-[40px] !py-1.5" disabled={allFainted}
                           onClick={() => startShrineBattle(shrine)}>
                           <Swords size={17} /> {allFainted ? 'Heal your party first' : `Challenge ${sp.name}`}
                         </button>
                       )}
-                      <button type="button" className="btn btn-soft" onClick={() => setShrinePopup(null)}>
+                      {dormant && owned && (
+                        <button type="button" className="btn !bg-gradient-to-b !from-[#ff8a5c] !to-[#c93a12] text-white" disabled={returnBlocked}
+                          onClick={() => {
+                            if (returnArmedUid !== owned.uid) { setReturnArmedUid(owned.uid); return; }
+                            setReturnArmedUid(null);
+                            if (ownedInParty) {
+                              if (party.length <= 1 && (box || []).length) {
+                                setParty([box[0]]); setBox(box.slice(1));
+                              } else {
+                                setParty(party.filter((m: any) => m.uid !== owned.uid));
+                              }
+                            } else {
+                              setBox((box || []).filter((m: any) => m.uid !== owned.uid));
+                            }
+                            setFlags((f: any) => ({ ...f, [`legend_caught_${sp.id}`]: false }));
+                            if (showNotice) showNotice(`★ ${sp.name} returned — the shrine awakens!`);
+                          }}>
+                          {returnBlocked ? 'It is your only beast — catch another first'
+                            : returnArmedUid === owned.uid ? `Tap again to return ${sp.name} forever`
+                            : `↩ Return ${sp.name} to the shrine`}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-soft !min-h-[40px] !py-1.5" onClick={() => { setReturnArmedUid(null); setShrinePopup(null); }}>
                         {dormant ? 'Close' : 'Not yet'}
                       </button>
                     </div>
@@ -1504,7 +1534,7 @@ export function EvolutionOverlay(ctx: Record<string, any>) {
           return (
             <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/80 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"
               role="dialog" aria-label={`${from.name} is evolving`}>
-              <div className="flex min-h-full items-center justify-center">
+              <div className="flex min-h-full justify-center">
                 <div className="anim-pop relative w-[min(94vw,520px)] overflow-hidden rounded-3xl border border-white/25 px-5 py-6 text-center text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
                   style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 38%, #3a5a8a 0%, #16263e 55%, #0a1424 100%)' }}>
                   {[
@@ -2052,11 +2082,11 @@ export function Panels(ctx: Record<string, any>) {
     const iv = ivOf(m); const ev = evOf(m);
     const usable = ITEM_LIST.filter((it: any) => (it.held || it.teachMove) && (inventory[it.id] || 0) > 0);
     return (
-      <article key={m.uid} className={`rounded-2xl border bg-white/10 px-4 py-3 ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
+      <article key={m.uid} className={`rounded-2xl border bg-white/10 px-3 py-2 ${open ? 'sm:col-span-2' : ''} ${s.legendary || m.shiny ? 'border-2 border-[#ffd54d] shadow-[0_0_16px_rgba(255,213,77,.45)]' : 'border-white/20'}`}>
         <button type="button" className="flex w-full items-center gap-3 text-left" aria-expanded={open}
           onClick={() => setExpandedUid(open ? null : m.uid)}>
           <span className="relative shrink-0">
-            <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-16 w-16" />
+            <MonsterSprite species={s} fainted={m.hp <= 0} shiny={!!m.shiny} scale={Math.min(1.35, s.scale ?? 1)} className="h-14 w-14" />
             {m.shiny && m.hp > 0 && <ShinySparkles />}
           </span>
           <span className="min-w-0 flex-1">
@@ -2069,7 +2099,7 @@ export function Panels(ctx: Record<string, any>) {
           </span>
           <span className="shrink-0 text-lg font-black text-white/60">{open ? '▾' : '▸'}</span>
         </button>
-        {open && (<div className="mt-2">
+        {open && (<div className="mt-2 grid gap-x-4 sm:grid-cols-2 [&>*]:min-w-0">
           <p className="text-xs font-black text-white/60">ATK {st.atk} · DEF {st.def} · SPD {st.spd} · HP {m.hp}/{st.hp}</p>
           <p className="text-xs font-black text-[#7ee2c0]">{stageLabel(s)}{EVOLUTIONS[s.id] ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}` : s.legendary ? ' · Does not evolve' : ' · Final form'}</p>
           <p className="mt-2 text-sm font-bold">{movesOf(m).map((mv: string) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}</p>
@@ -2087,7 +2117,7 @@ export function Panels(ctx: Record<string, any>) {
           <p className="mt-1.5 text-xs font-bold text-white/70">✨ <span className="text-[#ffd54d]">{abilityOf(m).name}</span> — {abilityOf(m).desc}<br />🧬 Nature: <span className="text-[#ffd54d]">{natureOf(m).name}</span>{natureOf(m).up ? ` (+${natureOf(m).up!.toUpperCase()} −${natureOf(m).down!.toUpperCase()})` : ' (neutral)'}{m.status ? ` · ${STATUS_ICON[m.status]} ${m.status}` : ''}</p>
           <p className="text-xs font-bold text-white/70">{m.heldItem && ITEMS[m.heldItem] ? `${ITEMS[m.heldItem].emoji} Holding: ${ITEMS[m.heldItem].name}` : '🎒 Holding: nothing'}</p>
           <p className="text-xs font-bold text-white/60">XP {m.xp}/{xpNeed(m.level)} to next level</p>
-          {usable.length > 0 && (<div className="mt-2">
+          {usable.length > 0 && (<div className="mt-2 sm:col-span-2">
             <p className="text-xs font-black text-white/60">Use held item / TM / HM:</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {usable.map((it: any) => (
@@ -2095,12 +2125,12 @@ export function Panels(ctx: Record<string, any>) {
                   onClick={() => useItemOutside(it.id, i, loc)}>{it.emoji} {it.name} ×{inventory[it.id]}</button>))}
             </div>
           </div>)}
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5 sm:col-span-2">
             {m.heldItem && <button type="button" className="btn btn-soft !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i, loc)}>Take held item</button>}
             {loc === 'party' && <button type="button" className="btn btn-teal !min-h-[34px] text-xs" onClick={() => usePotionOutside(i)}><Heart size={14} /> Berry Tonic · {potions} left</button>}
           </div>
           {panel === 'box' && loc === 'party' && (
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex gap-2 sm:col-span-2">
               <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === 0}
                 onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑ Up</button>
               <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === party.length - 1}
@@ -2111,7 +2141,7 @@ export function Panels(ctx: Record<string, any>) {
                 onClick={() => { setBox((bx: any[]) => [...bx, m]); setParty((p: any[]) => p.filter((_, j) => j !== i)); }}>📦 To Box</button>
             </div>)}
           {panel === 'box' && loc === 'box' && (
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex gap-2 sm:col-span-2">
               <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={party.length >= partyCap}
                 onClick={() => { setParty((p: any[]) => [...p, m]); setBox((bx: any[]) => bx.filter((_, j) => j !== i)); }}>➕ Add to Party</button>
               <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
@@ -2266,11 +2296,11 @@ export function Panels(ctx: Record<string, any>) {
         {panel && (
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
-              <section className="mmo-panel-solid anim-pop modal-card px-5 py-5" role="dialog"
+              <section className="mmo-panel-solid anim-pop modal-card my-auto px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
                 aria-label={panel === 'party' ? 'Your party' : panel === 'bag' ? 'Inventory' : panel === 'shop' ? 'Shop' : panel === 'map' ? 'Map' : panel === 'dex' ? 'Monster Dex' : 'Help'}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-2xl font-extrabold">
+                <div className="sticky top-1 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-1" style={{ background: 'rgba(13,27,38,.96)' }}>
+                  <h2 className="font-display text-xl font-extrabold sm:text-2xl">
                     {panel === 'party' && `Your party (${party.length}/${partyCap})`}
                     {panel === 'box' && `📦 Beast Box (${(box || []).length})`}
                     {panel === 'bag' && '🎒 Inventory'}
@@ -2303,7 +2333,7 @@ export function Panels(ctx: Record<string, any>) {
                       </button>
                       <span className="text-xs font-bold text-white/60">Use ↑ ↓ on a card to reorder. Your first healthy monster leads battles.</span>
                     </div>
-                    <div className="mt-3 rounded-2xl border-2 border-[#ffd54d]/70 bg-black/35 px-4 py-3">
+                    <div className="mt-2 rounded-2xl border-2 border-[#ffd54d]/70 bg-black/35 px-3 py-2">
                       <p className="font-display text-lg font-extrabold text-[#ffd54d]">🏟️ Champion Arena</p>
                       <p className="mt-0.5 text-sm font-bold text-white/75">
                         Endless streak battles vs final-form teams (Lv {Math.min(92, 55 + arenaStreak * 3)}+, +3 per win).
@@ -2318,7 +2348,7 @@ export function Panels(ctx: Record<string, any>) {
                       </button>
                       <p className="mt-1 text-xs font-bold text-white/55">Losing ends the streak, but arena medics heal your team free. No coin penalty, no trip home.</p>
                     </div>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {party.map((m: any, i: number) => beastCard(m, 'party', i))}
                     </div>
                     <p className="mt-3 text-xs font-bold text-white/60">Tap a card for details. Edit your team in the 📦 Beast Box (X).</p>
@@ -2327,11 +2357,11 @@ export function Panels(ctx: Record<string, any>) {
 
                 {panel === 'box' && (
                   <>
-                    <p className="mt-1 text-sm font-bold text-white/70">Your team ({party.length}/{partyCap}) — tap a card for details, IVs, EVs, nature, held items and TM/HM.</p>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <p className="mt-0.5 text-xs font-bold text-white/70 sm:text-sm">Your team ({party.length}/{partyCap}) — tap a card for details, IVs, EVs, nature, held items and TM/HM.</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {party.map((m: any, i: number) => beastCard(m, 'party', i))}
                     </div>
-                    <p className="mt-5 font-display text-lg font-extrabold">Stored beasts <span className="text-white/60">({(box || []).length})</span></p>
+                    <p className="mt-4 font-display text-lg font-extrabold">Stored beasts <span className="text-white/60">({(box || []).length})</span></p>
                     <p className="mt-0.5 text-sm font-bold text-white/70">Catches land here when your party is full.</p>
                     {(box || []).length === 0
                       ? <p className="mt-2 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-sm font-bold text-white/60">Empty for now. Catch more beasts than your party can hold and they will wait here.</p>
@@ -2397,10 +2427,14 @@ export function Panels(ctx: Record<string, any>) {
                       </div>
                     )}
 
+                    {ITEM_LIST.every((i) => !(inventory[i.id] > 0)) && (
+                      <p className="mt-3 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-sm font-bold text-white/60">Your bag is empty — stock up at the shop.</p>
+                    )}
                     {ITEM_CATEGORIES.map((cat) => {
                       const owned = ITEM_LIST.filter((i) => i.cat === cat.id && (inventory[i.id] || 0) > 0);
+                      if (owned.length === 0) return null;
                       return (
-                        <div key={cat.id} className="mt-4">
+                        <div key={cat.id} className="mt-3">
                           <h3 className="font-display text-base font-extrabold text-[#ffd54d]">
                             {cat.id === 'balls' ? '🎾' : cat.id === 'healing' ? '🧪' : cat.id === 'battle' ? '⚔️' : cat.id === 'tools' ? '🎣' : cat.id === 'tms' ? '💿' : cat.id === 'held' ? '🎒' : '💎'} {cat.label}
                           </h3>

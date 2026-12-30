@@ -656,6 +656,38 @@ export function use3DRenderer(ctx: Record<string, any>) {
       }
 
 
+      /* legendary shrines in 3D: stepped altar, pillars, floating crystal
+         in the shrine's colour; crystal grays out once dormant */
+      const shrineCrystals: any[] = [];
+      for (const shrine of SHRINES) {
+        const g = new THREE.Group();
+        const stone = new THREE.MeshStandardMaterial({ color: '#b8a888', roughness: 0.95, flatShading: true });
+        const stoneDark = new THREE.MeshStandardMaterial({ color: '#9a8a72', roughness: 0.95, flatShading: true });
+        [[1.7, 0.16, stoneDark], [1.35, 0.34, stone], [1.0, 0.52, stoneDark]].forEach(([rad, h, m]: any) => {
+          const step = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.06, 0.18, 8), m);
+          step.position.y = h; step.castShadow = true; step.receiveShadow = true; g.add(step);
+        });
+        const altar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.7), stone);
+        altar.position.y = 0.88; altar.castShadow = true; altar.receiveShadow = true; g.add(altar);
+        for (const side of [-1, 1]) {
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 2.3, 8), stone);
+          pillar.position.set(side * 1.25, 1.15, -0.25); pillar.castShadow = true; g.add(pillar);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.55), stoneDark);
+          cap.position.set(side * 1.25, 2.38, -0.25); cap.castShadow = true; g.add(cap);
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.55), stoneDark);
+          base.position.set(side * 1.25, 0.09, -0.25); g.add(base);
+        }
+        const ringMat = new THREE.MeshStandardMaterial({ color: shrine.color, emissive: shrine.color, emissiveIntensity: 0.9, roughness: 0.4 });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.045, 8, 40), ringMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+        const crystalMat = new THREE.MeshStandardMaterial({ color: shrine.color, emissive: shrine.color, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.95 });
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), crystalMat);
+        crystal.scale.y = 1.9; crystal.position.y = 1.85; crystal.castShadow = true; g.add(crystal);
+        shrineCrystals.push({ crystal, crystalMat, ringMat, color: shrine.color, speciesId: shrine.speciesId, phase: shrine.x * 0.7 });
+        g.position.set(shrine.x, 0, shrine.y);
+        scene.add(g);
+      }
+
       /* fences, signs, flowers, animated water surface */
       const fencePostIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.72, 0.12), new THREE.MeshStandardMaterial({ color: '#a97c50', roughness: 0.9, map: woodTex, bumpMap: woodTex, bumpScale: 0.080 }), Math.max(1, fences.length * 3));
       const fenceRailIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.1, 0.07), new THREE.MeshStandardMaterial({ color: '#c99a5e', roughness: 0.9, map: woodTex, bumpMap: woodTex, bumpScale: 0.080 }), Math.max(1, fences.length * 2));
@@ -1228,6 +1260,16 @@ export function use3DRenderer(ctx: Record<string, any>) {
         raf = requestAnimationFrame(frame3d);
         const rawDt = (now - last) / 1000;
         const dt = Math.min(0.05, rawDt); last = now; shaderTime.value = now / 1000;
+        for (const sc of shrineCrystals) {
+          const dormant = !!stateRef.current.flags[`legend_caught_${sc.speciesId}`];
+          sc.crystal.rotation.y = now / 1400 + sc.phase;
+          sc.crystal.position.y = 1.85 + Math.sin(now / 700 + sc.phase) * 0.09;
+          const target = dormant ? '#8d949c' : sc.color;
+          sc.crystalMat.color.set(target); sc.crystalMat.emissive.set(target);
+          sc.crystalMat.emissiveIntensity = dormant ? 0.05 : 0.85;
+          sc.ringMat.color.set(target); sc.ringMat.emissive.set(target);
+          sc.ringMat.emissiveIntensity = dormant ? 0.05 : 0.9;
+        }
         /* dynamic resolution: hold frame rate on weaker phones, sharpen on strong ones */
         frameAcc += rawDt; frameCount++;
         if (frameCount >= 45) {

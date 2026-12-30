@@ -549,28 +549,23 @@ export default function App() {
         return;
       }
       if (k === 'g' && !battle) { if (storeOpen) setStoreOpen(false); else openStore(); return; }
-      if (k === 'e' || k === ' ') { interact(); return; }
-      /* Panel hotkeys never open over a battle, dialogue, store or shrine. */
-      if (battle || dialogue || storeOpen || shrinePopup) return;
       if (k === 'p') { setPanel((cur) => (cur === 'party' ? null : 'party')); return; }
       if (k === 'x') { setPanel((cur) => (cur === 'box' ? null : 'box')); return; }
       if (k === 'b') { setPanel((cur) => (cur === 'bag' ? null : 'bag')); return; }
       if (k === 'm') { setPanel((cur) => (cur === 'map' ? null : 'map')); return; }
       if (k === 'k') { setPanel((cur) => (cur === 'dex' ? null : 'dex')); return; }
-      if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
+    if (k === 't') { setPanel((cur) => (cur === 'trade' ? null : 'trade')); return; }
+      if (k === 'e' || k === ' ') interact();
     };
     const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
     const blur = () => keysRef.current.clear();
-    const vis = () => { if (document.hidden) keysRef.current.clear(); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
-    document.addEventListener('visibilitychange', vis);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
-      document.removeEventListener('visibilitychange', vis);
     };
   });
 
@@ -675,7 +670,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature55`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature56`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -710,17 +705,13 @@ export default function App() {
 
         {/* quest / achievement banner (non-blocking, also in battle) */}
         {questNotice && (
-          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[168px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
+          <p className="mmo-panel-solid anim-toast wrap-anywhere pointer-events-none absolute bottom-[116px] left-1/2 z-40 w-max max-w-[92vw] -translate-x-1/2 px-4 py-2 text-center text-sm font-black text-[#ffe9a8]" aria-live="polite">
             {questNotice}
           </p>
         )}
 
         <style>{`
           .rotate-overlay { display: none; }
-          @media (prefers-reduced-motion: reduce) {
-            .anim-pop, .anim-bob, .anim-toast, .anim-hit, .anim-drift, .anim-lunge-l, .anim-lunge-r, .anim-shake { animation: none !important; }
-            .hp-fill { transition: none !important; }
-          }
           @media (orientation: portrait) {
             .rotate-overlay { display: flex; }
           }

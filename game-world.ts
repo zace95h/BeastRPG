@@ -952,16 +952,7 @@ ASTRA_TOWNS.forEach((t, i) => {
   if (t.name !== 'Lumenfall' && t.name !== 'Astral Citadel') {
     const tid = `astra_trainer_${i}`;
     astraNpcs.push({ id: tid, name: `Trainer ${['Vespera','Tarn','Isolde','Rook','Sirocco','Mirelle'][i - 1] || 'Astra'}`, x: t.cx + 6.5, y: t.cy + 1.5, color: t.roof, hair: '#141414', kind: 'trainer', lines: [`The ${t.name} road tests everyone. Show me your team!`] });
-    const astraTeams: Record<string, string[]> = {
-      Prismere: ['crystagion', 'aegislume', 'rosaluna'],
-      'Verdigris Hollow': ['sporelord', 'sylvatitan', 'empressbloom'],
-      Frostveil: ['ursaglacia', 'frostpaladin', 'auroraempress'],
-      Cindervault: ['volcaniclaw', 'infernovix', 'emberempress'],
-      Galewatch: ['tempestwolf', 'eclipsevane', 'galepetrel'],
-      Umbrafen: ['eclipsemoth', 'mirewraith', 'sonivampire'],
-    };
-    const teamIds = astraTeams[t.name] || ['crystagion', 'rosaluna', 'helimane'];
-    astraTrainers[tid] = { team: [[teamIds[0], t.min + 2], [teamIds[1], t.min + 3], [teamIds[2], t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
+    astraTrainers[tid] = { team: [['crystagion', t.min + 2], ['rosaluna', t.min + 3], ['helimane', t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
   }
 });
 /* Placeholder spawns (existing species) until the Astra beast set lands. */

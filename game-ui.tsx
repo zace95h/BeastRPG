@@ -96,7 +96,7 @@ export function MonsterSpriteFallback({ species, flip, fainted, className }: { s
    background-size 200% + position col/row*100% shows exactly that quarter. */
 export function ShinyBadge({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-block rounded-full bg-gradient-to-b from-[#ffe082] to-[#ffd54d] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00] shadow-[0_0_10px_rgba(255,213,77,.75)] ${className}`}>
+    <span className={`inline-block rounded-full bg-gradient-to-b from-[#ffe082] to-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00] shadow-[0_0_10px_rgba(255,213,77,.75)] ${className}`}>
       ★ SHINY
     </span>
   );
@@ -162,7 +162,7 @@ export function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny
       @keyframes bv-idle { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(0deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(calc(var(--bv-sc,1)*1.015),calc(var(--bv-sc,1)*.985)) translateY(-2.5%) rotate(-1.2deg)} }
       @keyframes bv-hover { 0%,100%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(0) rotate(1.5deg)} 50%{transform:scaleX(var(--bv-flip,1)) scale(var(--bv-sc,1)) translateY(-7%) rotate(-1.5deg)} }
     `}</style>
-    <div role="img" aria-label={silhouette ? 'Unknown beast' : species.name} className={className}
+    <div role="img" aria-label={silhouette ? 'Unknown monster' : species.name} className={className}
       style={{
         backgroundImage: `url(${SHEETS[species.sheet]})`,
         backgroundSize: `${100 / srcW}% ${100 / srcH}%`,
@@ -185,7 +185,7 @@ export function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny
 
 export function HpBar({ mon, showNumbers, dark, boss }: { mon: Monster; showNumbers?: boolean; dark?: boolean; boss?: boolean }) {
   const pct = Math.max(0, Math.min(100, (mon.hp / maxHp(mon)) * 100));
-  const color = boss ? (pct > 50 ? '#ffd54d' : pct > 22 ? '#ff8a3d' : '#e63b2e')
+  const color = boss ? (pct > 50 ? '#f5b921' : pct > 22 ? '#ff8a3d' : '#e63b2e')
     : pct > 50 ? '#57c84c' : pct > 22 ? '#f2b33d' : '#e63b2e';
   return (
     <div className="flex items-center gap-2">
@@ -745,7 +745,7 @@ export function BattleScene(ctx: Record<string, any>) {
                 <div className="mt-1.5 flex gap-1" aria-label="Enemy team">
                   {battle.enemyTeam.map((m, i) => (
                     <span key={m.uid} className="h-2.5 w-2.5 rounded-full border border-white/70"
-                      style={{ background: m.hp <= 0 ? '#5f7482' : i === battle.enemyIndex ? '#e63b2e' : '#ffd54d' }} />
+                      style={{ background: m.hp <= 0 ? '#5f7482' : i === battle.enemyIndex ? '#e63b2e' : '#f5b921' }} />
                   ))}
                 </div>
               )}
@@ -848,7 +848,7 @@ export function BattleScene(ctx: Record<string, any>) {
               <div className="mt-1.5 flex items-center gap-2">
                 <span className="text-[10px] font-black text-white/70">XP</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
-                  <div className="hp-fill h-full bg-[#b388eb]" style={{ width: `${Math.min(100, (activeMon.xp / xpNeed(activeMon.level)) * 100)}%` }} />
+                  <div className="hp-fill h-full bg-[#3fa7e8]" style={{ width: `${Math.min(100, (activeMon.xp / xpNeed(activeMon.level)) * 100)}%` }} />
                 </div>
               </div>
             </div>
@@ -1011,14 +1011,14 @@ export function Hud(ctx: Record<string, any>) {
             <div className="hud-card absolute left-2 top-2 z-20 overflow-hidden rounded-2xl border border-[#ffd54d]/60 shadow-[0_10px_30px_rgba(4,18,32,.55),inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-md sm:left-3 sm:top-3"
               style={{ background: 'linear-gradient(135deg, rgba(10,32,54,.92) 0%, rgba(14,54,84,.90) 55%, rgba(8,40,52,.92) 100%)' }}>
               <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#8a6a14] via-[#ffd54d] to-[#8a6a14] px-3 py-1">
-                <span className="text-[10px] font-black tracking-[0.28em] text-[#2b1a00]">BEASTRPG TRAINER CARD</span>
-                <span className="text-[10px] font-black tracking-[0.18em] text-[#2b1a00]/80">EST. BRAMBLEVALE</span>
+                <span className="text-[9px] font-black tracking-[0.28em] text-[#2b1a00]">BEASTRPG TRAINER CARD</span>
+                <span className="text-[9px] font-black tracking-[0.18em] text-[#2b1a00]/80">EST. BRAMBLEVALE</span>
               </div>
               <div className="flex items-center gap-2.5 px-2.5 py-2">
               <div className="relative shrink-0">
                 <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl border-2 border-[#ffd54d]/80 shadow-[inset_0_0_0_2px_rgba(0,0,0,.25)] bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a] sm:h-16 sm:w-16"
                   style={equippedFrame ? { borderColor: equippedFrame.color, borderWidth: 3, boxShadow: `0 0 12px ${equippedFrame.color}` } : undefined}>
-                  {lead && <MonsterSprite species={speciesOf(lead)} shiny={!!lead.shiny} scale={Math.min(1.35, speciesOf(lead).scale ?? 1)} className="h-12 w-12 sm:h-14 sm:w-14" />}
+                  {lead && <MonsterSprite species={speciesOf(lead)} shiny={!!lead.shiny} scale={Math.min(1.25, speciesOf(lead).scale ?? 1)} className="h-12 w-12 sm:h-14 sm:w-14" />}
                 </div>
                 {equippedFrame && (
                   <span aria-label={`Equipped ${equippedFrame.name}`} title={equippedFrame.name}
@@ -1027,7 +1027,7 @@ export function Hud(ctx: Record<string, any>) {
                   </span>
                 )}
                 {lead?.shiny && (
-                  <span aria-label="Shiny lead beast" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#ffd54d] text-[11px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                  <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
                 )}
                 <span className="absolute -bottom-1 -right-1 rounded-full border border-white bg-[#1668b8] px-1.5 text-[11px] font-black leading-4">
                   {playerLevel}
@@ -1041,16 +1041,16 @@ export function Hud(ctx: Record<string, any>) {
                   {badge && <Trophy size={15} className="mb-0.5 ml-1 inline text-[#ffd54d]" />}
                 </p>
                 <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40" aria-label="Trainer experience progress">
-                    <span className="text-[10px] font-black tracking-wider text-[#ffd54d]">TR</span>
+                    <span className="text-[9px] font-black tracking-wider text-[#ffd54d]">TR</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
-                      <div className="h-full bg-gradient-to-r from-[#ffd54d] to-[#ffd54d]" style={{ width: `${trainerXpNeedNext > 0 ? Math.min(100, (trainerXpInto / trainerXpNeedNext) * 100) : 100}%` }} />
+                      <div className="h-full bg-gradient-to-r from-[#f5b921] to-[#ffd54d]" style={{ width: `${trainerXpNeedNext > 0 ? Math.min(100, (trainerXpInto / trainerXpNeedNext) * 100) : 100}%` }} />
                     </div>
                   </div>
                 {lead && (
                   <>
                     <div className="mt-1 w-32 sm:w-40"><HpBar mon={lead} dark /></div>
                     <div className="mt-1 flex w-32 items-center gap-1.5 sm:w-40">
-                      <span className="text-[10px] font-black text-white/70">XP</span>
+                      <span className="text-[9px] font-black text-white/70">XP</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full border border-black/50 bg-black/40">
                         <div className="hp-fill h-full bg-[#b388eb]" style={{ width: `${Math.min(100, (lead.xp / xpNeed(lead.level)) * 100)}%` }} />
                       </div>
@@ -1072,12 +1072,12 @@ export function Hud(ctx: Record<string, any>) {
                 <button type="button" onClick={() => openStore()}
                   aria-label="Open gem store"
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[10px] font-black text-white">LIVE</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[9px] font-black text-white">LIVE</span>
                 </button>
                 {(gemBoosts.xp2xUntil > storeNow || gemBoosts.shinyCharmUntil > storeNow) && (
                   <p className="mt-1 flex flex-wrap gap-1 text-[10px] font-black">
                     {gemBoosts.xp2xUntil > storeNow && (
-                      <span className="rounded-full bg-[#ffd54d]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
+                      <span className="rounded-full bg-[#f5b921]/85 px-1.5 py-px text-[#402c00]">⭐ 2× XP {formatCountdown(gemBoosts.xp2xUntil - storeNow)}</span>
                     )}
                     {gemBoosts.shinyCharmUntil > storeNow && (
                       <span className="rounded-full bg-[#b388eb]/85 px-1.5 py-px text-white">✨ Shiny 1/250 {formatCountdown(gemBoosts.shinyCharmUntil - storeNow)}</span>
@@ -1126,7 +1126,7 @@ export function Hud(ctx: Record<string, any>) {
                       onClick={() => setQuestTab(tab)}
                       className={`flex-1 rounded-lg border px-1 py-1.5 text-[12px] font-black transition active:scale-95 ${
                         questTab === tab
-                          ? 'border-[#ffd54d] bg-[#ffd54d]/85 text-[#402c00]'
+                          ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]'
                           : 'border-white/25 bg-white/10 text-white/75 hover:brightness-150'}`}>
                       {label}
                     </button>
@@ -1157,12 +1157,12 @@ export function Hud(ctx: Record<string, any>) {
                       const claimed = effectiveDaily.claimed.includes(d.id);
                       const done = cur >= d.target;
                       return (
-                        <div key={d.id} className={`rounded-xl border px-2.5 py-2 ${claimed ? 'border-white/15 bg-white/5 opacity-70' : done ? 'border-[#ffd54d]/80 bg-[#ffd54d]/15' : 'border-white/20 bg-white/10'}`}>
+                        <div key={d.id} className={`rounded-xl border px-2.5 py-2 ${claimed ? 'border-white/15 bg-white/5 opacity-70' : done ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
                           <p className="wrap-anywhere text-[13px] font-black leading-tight">
                             <span aria-hidden="true">{d.icon}</span> {d.label}
                           </p>
                           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${cur} of ${d.target}`}>
-                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#57c84c] to-[#a5f29b]" style={{ width: `${Math.min(100, (cur / d.target) * 100)}%` }} />
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#57c84c] to-[#a5f29b]" style={{ width: `${(cur / d.target) * 100}%` }} />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{cur}/{d.target}</span>
@@ -1170,20 +1170,20 @@ export function Hud(ctx: Record<string, any>) {
                             {claimed
                               ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
                               : done
-                                ? <button type="button" onClick={() => claimDaily(d.id)} className="btn btn-gold ml-auto !min-h-[40px] !px-2.5 !py-1 text-xs">Claim</button>
+                                ? <button type="button" onClick={() => claimDaily(d.id)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
                                 : <span className="ml-auto text-[11px] font-black text-white/50">In progress</span>}
                           </div>
                         </div>
                       );
                     })}
-                    <div className={`rounded-xl border px-2.5 py-2 ${effectiveDaily.claimed.includes('bonusChest') ? 'border-white/15 bg-white/5 opacity-70' : bonusReady ? 'border-[#ffd54d] bg-[#ffd54d]/20 shadow-[0_0_12px_rgba(255,213,77,.45)]' : 'border-dashed border-white/30 bg-white/5'}`}>
+                    <div className={`rounded-xl border px-2.5 py-2 ${effectiveDaily.claimed.includes('bonusChest') ? 'border-white/15 bg-white/5 opacity-70' : bonusReady ? 'border-[#ffd54d] bg-[#f5b921]/20 shadow-[0_0_12px_rgba(255,213,77,.45)]' : 'border-dashed border-white/30 bg-white/5'}`}>
                       <p className="text-[13px] font-black leading-tight">🎁 Bonus chest <span className="text-[#ffd54d]">💎 25</span></p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <span className="text-[11px] font-bold text-white/65">Claim all 3 daily quests</span>
                         {effectiveDaily.claimed.includes('bonusChest')
                           ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
                           : bonusReady
-                            ? <button type="button" onClick={claimDailyBonus} className="btn btn-gold ml-auto !min-h-[40px] !px-2.5 !py-1 text-xs">Claim chest</button>
+                            ? <button type="button" onClick={claimDailyBonus} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim chest</button>
                             : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
                       </div>
                     </div>
@@ -1201,13 +1201,13 @@ export function Hud(ctx: Record<string, any>) {
                     {[...achievements]
                       .sort((a, b) => (a.claimed ? 2 : a.complete ? 0 : 1) - (b.claimed ? 2 : b.complete ? 0 : 1))
                       .map((a) => (
-                        <div key={a.id} className={`rounded-xl border px-2.5 py-2 ${a.claimed ? 'border-white/15 bg-white/5 opacity-70' : a.complete ? 'border-[#ffd54d]/80 bg-[#ffd54d]/15' : 'border-white/20 bg-white/10'}`}>
+                        <div key={a.id} className={`rounded-xl border px-2.5 py-2 ${a.claimed ? 'border-white/15 bg-white/5 opacity-70' : a.complete ? 'border-[#ffd54d]/80 bg-[#f5b921]/15' : 'border-white/20 bg-white/10'}`}>
                           <p className="wrap-anywhere text-[13px] font-black leading-tight">
                             <span aria-hidden="true">{a.complete || a.claimed ? a.icon : '🔒'}</span> {a.name}
                           </p>
                           <p className="wrap-anywhere text-[11px] font-bold leading-snug text-white/65">{a.desc}</p>
                           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-black/50 bg-black/40" aria-label={`Progress ${Math.min(a.current, a.target)} of ${a.target}`}>
-                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#ffd54d] to-[#ffe082]" style={{ width: `${Math.min(100, (a.current / a.target) * 100)}%` }} />
+                            <div className="hp-fill h-full rounded-full bg-gradient-to-r from-[#f5b921] to-[#ffe082]" style={{ width: `${Math.min(100, (a.current / a.target) * 100)}%` }} />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span className="text-[11px] font-black tabular-nums text-[#7ec8f7]">{Math.min(a.current, a.target).toLocaleString()}/{a.target.toLocaleString()}</span>
@@ -1215,7 +1215,7 @@ export function Hud(ctx: Record<string, any>) {
                             {a.claimed
                               ? <span className="ml-auto text-[11px] font-black text-[#a5f29b]">✓ Claimed</span>
                               : a.complete
-                                ? <button type="button" onClick={() => claimAchievement(a.id, a.name, a.coins, a.gems, a.complete)} className="btn btn-gold ml-auto !min-h-[40px] !px-2.5 !py-1 text-xs">Claim</button>
+                                ? <button type="button" onClick={() => claimAchievement(a.id, a.name, a.coins, a.gems, a.complete)} className="btn btn-gold ml-auto !min-h-[30px] !px-2.5 !py-1 text-xs">Claim</button>
                                 : <span className="ml-auto text-[11px] font-black text-white/50">🔒 Locked</span>}
                           </div>
                         </div>
@@ -1240,11 +1240,11 @@ export function Hud(ctx: Record<string, any>) {
               <div className="pointer-events-none absolute inset-x-0 bottom-[68px] z-50 flex justify-center px-4" role="dialog" aria-label="Badge gate">
                 <div className="mmo-panel-solid anim-pop pointer-events-auto relative w-full max-w-sm px-5 py-4 text-center">
                   <button type="button" onClick={closeGatePopup} aria-label="Close"
-                    className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-black/25 text-lg font-black text-white">×</button>
+                    className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/25 text-lg font-black text-white">×</button>
                   <div className="text-3xl" aria-hidden="true">🔒</div>
                   <p className="mt-1 text-[15px] font-bold leading-snug text-white">{gatePopup}</p>
                   <button type="button" onClick={closeGatePopup}
-                    className="mt-3 rounded-full bg-[#ffd54d] px-6 py-2 text-sm font-black text-[#402c00]">Got it</button>
+                    className="mt-3 rounded-full bg-[#f5b921] px-6 py-2 text-sm font-black text-[#402c00]">Got it</button>
                 </div>
               </div>
             )}
@@ -1263,7 +1263,7 @@ export function Hud(ctx: Record<string, any>) {
               <div className="pointer-events-none absolute inset-x-0 bottom-[62px] z-30 flex justify-center px-3 sm:bottom-[68px]">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
-                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#ffd54d] text-sm font-black text-[#402c00]">E</span>
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5b921] text-sm font-black text-[#402c00]">E</span>
                   {prompt}
                 </button>
               </div>
@@ -1329,7 +1329,7 @@ export function Hud(ctx: Record<string, any>) {
                     <div className="relative mx-auto flex h-28 items-center justify-center overflow-hidden sm:h-36">
                       {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-24 w-24 rounded-full sm:h-32 sm:w-32" />}
                       <MonsterSprite species={sp} silhouette={!seen}
-                        scale={Math.min(1.35, sp.scale ?? 1)} className="anim-bob relative h-24 w-24 sm:h-32 sm:w-32" />
+                        scale={Math.min(1.2, sp.scale ?? 1)} className="anim-bob relative h-24 w-24 sm:h-32 sm:w-32" />
                     </div>
                     <p className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
                       {dormant ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
@@ -1611,7 +1611,7 @@ export function GemStore(ctx: Record<string, any>) {
   return (
     <>
         {storeOpen && !battle && (
-          <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex min-h-full items-center justify-center">
               <section className="anim-pop relative w-[min(94vw,760px)] overflow-hidden rounded-3xl border-2 border-[#ffd54d]/80 text-white shadow-[0_18px_50px_rgba(0,0,0,.6)]"
                 role="dialog" aria-label="Beast Gem Store"
@@ -1889,7 +1889,7 @@ export function GemStore(ctx: Record<string, any>) {
                   <div className="mt-5 rounded-2xl border border-white/20 bg-black/35 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-base font-extrabold">🧾 Purchase history </h3>
-                      <button type="button" className="btn btn-soft ml-auto !min-h-[40px] !px-3 text-sm" onClick={restorePurchases}>
+                      <button type="button" className="btn btn-soft ml-auto !min-h-[38px] !px-3 text-sm" onClick={restorePurchases}>
                         <RefreshCw size={15} /> Restore purchases
                       </button>
                     </div>
@@ -2092,7 +2092,7 @@ export function Panels(ctx: Record<string, any>) {
           <span className="min-w-0 flex-1">
             <span className="wrap-anywhere block font-black">{loc === 'party' && i === 0 ? '★ ' : ''}{s.name} <span className="text-white/60">Lv {m.level}</span>
               {m.shiny && <> <ShinyBadge className="ml-1" /></>}
-              {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#ffd54d] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
+              {s.legendary && <span className="ml-1.5 inline-block rounded-full bg-[#f5b921] px-2 py-0.5 align-middle text-[10px] font-black tracking-wide text-[#402c00]">★ LEGENDARY</span>}
             </span>
             <span className="flex flex-wrap gap-1"><TypeChip type={s.type} type2={s.type2} /></span>
             <span className="mt-1 block"><HpBar mon={m} showNumbers dark /></span>
@@ -2121,32 +2121,32 @@ export function Panels(ctx: Record<string, any>) {
             <p className="text-xs font-black text-white/60">Use held item / TM / HM:</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {usable.map((it: any) => (
-                <button key={it.id} type="button" className="btn btn-soft !min-h-[40px] text-xs"
+                <button key={it.id} type="button" className="btn btn-soft !min-h-[34px] text-xs"
                   onClick={() => useItemOutside(it.id, i, loc)}>{it.emoji} {it.name} ×{inventory[it.id]}</button>))}
             </div>
           </div>)}
           <div className="mt-2 flex flex-wrap gap-1.5 sm:col-span-2">
-            {m.heldItem && <button type="button" className="btn btn-soft !min-h-[40px] text-xs" onClick={() => useItemOutside('__unequip', i, loc)}>Take held item</button>}
-            {loc === 'party' && <button type="button" className="btn btn-teal !min-h-[40px] text-xs" onClick={() => usePotionOutside(i)}><Heart size={14} /> Berry Tonic · {potions} left</button>}
+            {m.heldItem && <button type="button" className="btn btn-soft !min-h-[34px] text-xs" onClick={() => useItemOutside('__unequip', i, loc)}>Take held item</button>}
+            {loc === 'party' && <button type="button" className="btn btn-teal !min-h-[34px] text-xs" onClick={() => usePotionOutside(i)}><Heart size={14} /> Berry Tonic · {potions} left</button>}
           </div>
           {panel === 'box' && loc === 'party' && (
             <div className="mt-2 flex gap-2 sm:col-span-2">
-              <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm" disabled={i === 0}
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === 0}
                 onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑ Up</button>
-              <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm" disabled={i === party.length - 1}
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={i === party.length - 1}
                 onClick={() => setParty((p: any[]) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })}>↓ Down</button>
-              {i !== 0 && <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm"
+              {i !== 0 && <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
                 onClick={() => setParty((p: any[]) => [p[i], ...p.filter((_, j) => j !== i)])}>★ Lead</button>}
-              <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm" disabled={party.length <= 1}
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={party.length <= 1}
                 onClick={() => { setBox((bx: any[]) => [...bx, m]); setParty((p: any[]) => p.filter((_, j) => j !== i)); }}>📦 To Box</button>
             </div>)}
           {panel === 'box' && loc === 'box' && (
             <div className="mt-2 flex gap-2 sm:col-span-2">
-              <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm" disabled={party.length >= partyCap}
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm" disabled={party.length >= partyCap}
                 onClick={() => { setParty((p: any[]) => [...p, m]); setBox((bx: any[]) => bx.filter((_, j) => j !== i)); }}>➕ Add to Party</button>
-              <button type="button" className="btn btn-soft !min-h-[40px] flex-1 text-sm"
+              <button type="button" className="btn btn-soft !min-h-[38px] flex-1 text-sm"
                 onClick={() => { const lead = party[0]; setParty((p: any[]) => [m, ...p.slice(1)]); setBox((bx: any[]) => bx.map((x, j) => j === i ? lead : x)); }}>⇄ Swap Lead</button>
-              <button type="button" className={`btn !min-h-[40px] flex-1 text-sm ${releaseUid === m.uid ? 'btn-gold' : 'btn-soft'}`}
+              <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${releaseUid === m.uid ? 'btn-gold' : 'btn-soft'}`}
                 onClick={() => { if (releaseUid === m.uid) { setBox((bx: any[]) => bx.filter((_, j) => j !== i)); setReleaseUid(null); } else setReleaseUid(m.uid); }}>
                 {releaseUid === m.uid ? '⚠️ Tap again to release' : 'Release'}</button>
             </div>)}
@@ -2294,7 +2294,7 @@ export function Panels(ctx: Record<string, any>) {
   return (
     <>
         {panel && (
-          <div className="fixed inset-0 z-[60] bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
+          <div className="fixed inset-0 z-50 bg-black/55 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]">
             <div className="flex h-full items-center justify-center">
               <section className="mmo-panel-solid anim-pop modal-card flex max-h-full flex-col overflow-hidden px-4 py-3 sm:px-5 sm:py-4" role="dialog"
                 style={panel === 'dex' || panel === 'party' || panel === 'box' || panel === 'map' || panel === 'bag' || panel === 'shop' || panel === 'trade' ? { width: 'min(94vw, 720px)' } : undefined}
@@ -2332,7 +2332,7 @@ export function Panels(ctx: Record<string, any>) {
                         onClick={() => setParty((p: any[]) => [...p].sort((a, b) => b.level - a.level))}>
                         ↕ Sort by level
                       </button>
-                      <span className="text-xs font-bold text-white/60">Use ↑ ↓ on a card to reorder. Your first healthy beast leads battles.</span>
+                      <span className="text-xs font-bold text-white/60">Use ↑ ↓ on a card to reorder. Your first healthy monster leads battles.</span>
                     </div>
                     <div className="mt-2 rounded-2xl border-2 border-[#ffd54d]/70 bg-black/35 px-3 py-2">
                       <p className="font-display text-lg font-extrabold text-[#ffd54d]">🏟️ Champion Arena</p>
@@ -2497,7 +2497,7 @@ export function Panels(ctx: Record<string, any>) {
                         <button key={cat.id} type="button" role="tab" aria-selected={shopTab === cat.id}
                           className={`rounded-full border-2 px-3.5 py-2 text-sm font-black transition active:scale-95 ${
                             shopTab === cat.id
-                              ? 'border-[#ffd54d] bg-[#ffd54d] text-[#402c00]'
+                              ? 'border-[#ffd54d] bg-[#f5b921] text-[#402c00]'
                               : 'border-white/30 bg-white/10 text-white hover:brightness-125'}`}
                           onClick={() => setShopTab(cat.id)}>
                           {cat.id === 'balls' ? '🎾 ' : cat.id === 'healing' ? '🧪 ' : cat.id === 'battle' ? '⚔️ ' : '💎 '}{cat.label}
@@ -2533,20 +2533,20 @@ export function Panels(ctx: Record<string, any>) {
                             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                               <div className="flex items-center gap-1 rounded-full border border-white/30 bg-black/35 px-1 py-1">
                                 <button type="button" aria-label={`Decrease quantity of ${item.name}`}
-                                  className="grid h-10 w-10 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
                                   onClick={() => setQty(qty - 1)}>
                                   <Minus size={15} />
                                 </button>
                                 <span className="min-w-[2ch] text-center font-black tabular-nums" aria-label={`Quantity ${qty}`}>{qty}</span>
                                 <button type="button" aria-label={`Increase quantity of ${item.name}`}
-                                  className="grid h-10 w-10 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
+                                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 font-black transition hover:brightness-150 active:scale-90"
                                   onClick={() => setQty(qty + 1)}>
                                   <Plus size={15} />
                                 </button>
                               </div>
                               {[1, 5, 10].map((n) => (
                                 <button key={n} type="button" aria-label={`Set quantity of ${item.name} to ${n}`}
-                                  className={`rounded-full px-2 py-1 text-[11px] font-black transition active:scale-95 ${qty === n ? 'bg-[#ffd54d] text-[#402c00]' : 'bg-white/15 text-white/80 hover:brightness-150'}`}
+                                  className={`rounded-full px-2 py-1 text-[11px] font-black transition active:scale-95 ${qty === n ? 'bg-[#f5b921] text-[#402c00]' : 'bg-white/15 text-white/80 hover:brightness-150'}`}
                                   onClick={() => setQty(n)}>
                                   ×{n}
                                 </button>
@@ -2585,7 +2585,7 @@ export function Panels(ctx: Record<string, any>) {
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <p className="text-sm font-bold text-white/85">📍 Tap anywhere on the map to place a marker. A gold dotted trail will guide you there by a walkable route (bridges and paths, not across water) in the world and on the minimap. It clears itself when you arrive.</p>
-                      {mapMarker && <button type="button" className="btn btn-soft !min-h-[40px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
+                      {mapMarker && <button type="button" className="btn btn-soft !min-h-[38px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
                     </div>
                     <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
@@ -2631,7 +2631,7 @@ export function Panels(ctx: Record<string, any>) {
                       <div className="flex flex-wrap gap-1.5">
                         {(['all', 'caught', 'seen', 'unseen', 'shiny'] as const).map((f) => (
                           <button key={f} type="button" aria-pressed={dexFilter === f} onClick={() => setDexFilter(f)}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] font-black capitalize ${dexFilter === f ? 'border-[#ffd54d] bg-[#ffd54d]/85 text-[#402c00]' : 'border-white/25 bg-white/10 text-white/75'}`}>{f}</button>
+                            className={`rounded-full border px-3 py-1.5 text-[12px] font-black capitalize ${dexFilter === f ? 'border-[#ffd54d] bg-[#f5b921]/85 text-[#402c00]' : 'border-white/25 bg-white/10 text-white/75'}`}>{f}</button>
                         ))}
                         <select value={dexType} onChange={(e) => setDexType(e.target.value)} aria-label="Filter by type"
                           className="rounded-full border border-white/25 bg-black/40 px-3 py-1.5 text-[12px] font-black text-white">
@@ -2671,7 +2671,7 @@ export function Panels(ctx: Record<string, any>) {
                               {showShiny && <ShinySparkles />}
                               {shinySeen && (
                                 <span aria-label="Shiny seen" title="Shiny seen"
-                                  className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-full border border-white bg-[#ffd54d] text-[13px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
+                                  className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-full border border-white bg-[#f5b921] text-[13px] font-black text-[#402c00] shadow-[0_0_8px_rgba(255,213,77,.8)]">★</span>
                               )}
                             </div>
                             <p className="wrap-anywhere mt-1 font-black leading-tight">{seen ? s.name : '???'}{caught && s.legendary ? ' ✓' : ''}{shinySeen ? ' ★' : ''}</p>
@@ -2752,14 +2752,14 @@ export function Panels(ctx: Record<string, any>) {
                   return (
                     <>
                       <div className="mt-2 flex gap-2">
-                        <button type="button" className={`btn !min-h-[40px] flex-1 text-sm ${tradeTab === 'trainers' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('trainers')}>🤖 Trainers</button>
-                        <button type="button" className={`btn !min-h-[40px] flex-1 text-sm ${tradeTab === 'players' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('players')}>👥 Real players{myListings.some((r) => r.status === 'accepted') ? ' 🔔' : ''}</button>
+                        <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${tradeTab === 'trainers' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('trainers')}>🤖 Trainers</button>
+                        <button type="button" className={`btn !min-h-[38px] flex-1 text-sm ${tradeTab === 'players' ? 'btn-gold' : 'btn-soft'}`} onClick={() => setTradeTab('players')}>👥 Real players{myListings.some((r) => r.status === 'accepted') ? ' 🔔' : ''}</button>
                       </div>
                       {tradeTab === 'players' ? (
                         <>
                           <p className="mt-2 text-sm font-bold text-white/70">List a beast and it is held in the listing. Another player swaps one of theirs for it, then you claim theirs here. First to accept wins.</p>
                           <div className="mt-2 flex items-center gap-2">
-                            <button type="button" className="btn btn-soft !min-h-[40px] text-xs" disabled={playerBusy} onClick={() => void loadPlayerTrades()}>↻ Refresh listings</button>
+                            <button type="button" className="btn btn-soft !min-h-[34px] text-xs" disabled={playerBusy} onClick={() => void loadPlayerTrades()}>↻ Refresh listings</button>
                             {playerBusy && <span className="text-xs font-bold text-white/60">Working…</span>}
                           </div>
                           {playerMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{playerMsg}</p>}
@@ -2771,8 +2771,8 @@ export function Panels(ctx: Record<string, any>) {
                                   {s && <MonsterSprite species={s} shiny={!!r.offer.shiny} className="h-12 w-12" />}
                                   <p className="min-w-0 flex-1 text-sm font-bold">{s?.name} Lv{r.offer.level}{r.offer.shiny ? ' ★' : ''} · {r.status === 'open' ? 'waiting for a player…' : `${r.to_name || 'A player'} accepted with ${c?.name} Lv${r.counter.level}${r.counter.shiny ? ' ★' : ''}`}</p>
                                   {r.status === 'open'
-                                    ? <button type="button" className="btn btn-soft !min-h-[40px] text-xs" disabled={playerBusy} onClick={() => void cancelListing(r)}>Cancel &amp; take back</button>
-                                    : <button type="button" className="btn btn-gold !min-h-[40px] text-xs" disabled={playerBusy} onClick={() => void claimListing(r)}>🎁 Claim {c?.name}</button>}
+                                    ? <button type="button" className="btn btn-soft !min-h-[36px] text-xs" disabled={playerBusy} onClick={() => void cancelListing(r)}>Cancel &amp; take back</button>
+                                    : <button type="button" className="btn btn-gold !min-h-[36px] text-xs" disabled={playerBusy} onClick={() => void claimListing(r)}>🎁 Claim {c?.name}</button>}
                                 </div> ); })}
                             </div>
                           )}
@@ -2823,7 +2823,7 @@ export function Panels(ctx: Record<string, any>) {
                       <p className="mt-2 text-sm font-bold text-white/70">Trainers post beasts for trade. Pick an offer, choose one of yours, and propose the swap. Matching their wanted type counts for extra. New offers every hour.</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-black text-[#7ee2c0]">Trades completed: {counters?.trades || 0}</span>
-                        <button type="button" className="btn btn-soft !min-h-[40px] text-xs" disabled={tradeRefreshes >= tradeRefreshLimit}
+                        <button type="button" className="btn btn-soft !min-h-[34px] text-xs" disabled={tradeRefreshes >= tradeRefreshLimit}
                           onClick={() => { const used = tradeRefreshes + 1; setTradeRefreshes(used);
                             try { localStorage.setItem('beast-rpg-trade-refresh', JSON.stringify({ day: new Date().toDateString(), count: used })); } catch {}
                             const s = tradeSeed + 1000 + used; setTradeOffers(makeOffers(s)); setTradePick(null);
@@ -2977,7 +2977,7 @@ export function TitleScreens(ctx: Record<string, any>) {
   const { authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename } = ctx;
   return (
     <>
-      <div className="min-h-dvh overflow-x-clip">
+      <div className="min-h-screen overflow-x-clip">
         <div className="mx-auto w-full max-w-6xl px-3 pb-10 pt-5 sm:px-5">
           <p className="font-display text-sm font-bold tracking-[0.3em] text-white drop-shadow">BEASTRPG</p>
           <h1 className="font-display mt-1 text-[clamp(1.7rem,5vw,2.8rem)] font-extrabold leading-tight text-white drop-shadow-[0_3px_0_rgba(20,70,110,.45)]">
@@ -3000,7 +3000,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                     : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
                 </p>
                 {sbUser && (
-                  <button type="button" className="btn btn-soft mt-3 !min-h-[40px] text-sm" onClick={() => void handleSignOutAccount()}>
+                  <button type="button" className="btn btn-soft mt-3 !min-h-[38px] text-sm" onClick={() => void handleSignOutAccount()}>
                     Sign out
                   </button>
                 )}
@@ -3091,14 +3091,14 @@ export function TitleScreens(ctx: Record<string, any>) {
                         const legends = legendaryCaughtCount(v);
                         return (
                           <article key={profile.id} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-[#ffd54d]/50 px-3.5 py-3 shadow-[0_8px_24px_rgba(4,18,32,.45),inset_0_1px_0_rgba(255,255,255,.22)]" style={{ background: 'linear-gradient(135deg, rgba(10,32,54,.94), rgba(14,54,84,.92) 55%, rgba(8,40,52,.94))' }}>
-                            <p className="col-span-2 -mb-1 text-[10px] font-black tracking-[0.28em] text-[#ffd54d]">BEASTRPG TRAINER CARD</p>
+                            <p className="col-span-2 -mb-1 text-[9px] font-black tracking-[0.28em] text-[#ffd54d]">BEASTRPG TRAINER CARD</p>
                             <div className="relative shrink-0">
                               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-white/60 bg-gradient-to-b from-[#a8dcf7] to-[#b7e39a]">
                                 <MonsterSprite species={leadSpecies} shiny={!!leadMon.shiny}
                                   scale={Math.min(1.25, leadSpecies.scale ?? 1)} className="h-14 w-14" />
                               </div>
                               {leadMon.shiny && (
-                                <span aria-label="Shiny lead beast" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#ffd54d] text-[11px] font-black text-[#402c00]">★</span>
+                                <span aria-label="Shiny lead monster" className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white bg-[#f5b921] text-[11px] font-black text-[#402c00]">★</span>
                               )}
                             </div>
                             <div className="min-w-0 flex-1">

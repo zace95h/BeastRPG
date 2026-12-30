@@ -172,7 +172,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'trailSparkle', name: 'Golden Sparkle Trail', slot: 'trail', price: 300, emoji: '✨', color: '#ffd54d', desc: 'Gold sparkles trail behind you as you walk.' },
   { id: 'trailPetal', name: 'Petal Trail', slot: 'trail', price: 350, emoji: '🌸', color: '#f29bb4', desc: 'Pink petals swirl in your footsteps.' },
   { id: 'trailBubble', name: 'Bubble Trail', slot: 'trail', price: 350, emoji: '🫧', color: '#7ec8f7', desc: 'Mirror Lake bubbles bob behind you.' },
-  { id: 'auraEmber', name: 'Ember Battle Aura', slot: 'aura', price: 400, emoji: '🔥', color: '#ff8a3d', desc: 'A fiery aura rings your beast in battle.' },
+  { id: 'auraEmber', name: 'Ember Battle Aura', slot: 'aura', price: 400, emoji: '🔥', color: '#ff8a3d', desc: 'A fiery aura rings your monster in battle.' },
   { id: 'auraFrost', name: 'Frost Battle Aura', slot: 'aura', price: 400, emoji: '❄️', color: '#7ec8f7', desc: 'An icy aurora aura in battle.' },
   { id: 'auraGalaxy', name: 'Galaxy Battle Aura', slot: 'aura', price: 600, emoji: '🌌', color: '#b388eb', desc: 'A violet galaxy aura in battle.' },
   { id: 'frameGold', name: 'Gold Profile Frame', slot: 'frame', price: 250, emoji: '🏅', color: '#f5b921', desc: 'A gold ring around your HUD portrait.' },
@@ -330,7 +330,7 @@ export const DAILY_POOL: DailyQuestDef[] = [
   { id: 'heal1', label: 'Heal at a heal center 1 time', event: 'heal', target: 1, coins: 300, icon: '💖' },
   { id: 'zones2', label: 'Visit 2 different zones', event: 'zone', target: 2, gems: 5, icon: '🗺️' },
   { id: 'levelUp5', label: 'Gain 5 levels total (any monsters)', event: 'levelUp', target: 5, gems: 8, icon: '⬆️' },
-  { id: 'catchZone', label: 'Catch a beast in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
+  { id: 'catchZone', label: 'Catch a monster in a named zone', event: 'catchZone', target: 1, gems: 10, icon: '📍' },
   { id: 'coins500', label: 'Earn 500 Beast Coins from battles', event: 'coins', target: 500, gems: 6, icon: '🪙' },
   { id: 'itemUse3', label: 'Use 3 items', event: 'itemUse', target: 3, coins: 350, icon: '🎒' },
   { id: 'encounter5', label: 'Encounter 5 wild monsters', event: 'encounter', target: 5, coins: 300, icon: '🌿' },
@@ -348,7 +348,7 @@ export function dailyQuestsForDate(dateKey: string): DailyQuestDef[] {
   };
   const zone = DAILY_CATCH_ZONES[Math.floor(rng() * DAILY_CATCH_ZONES.length)];
   const pool = DAILY_POOL.map((d) => (d.id === 'catchZone'
-    ? { ...d, id: `catchZone:${zone}`, label: `Catch a beast in ${zone}`, event: `catchZone:${zone}` }
+    ? { ...d, id: `catchZone:${zone}`, label: `Catch a monster in ${zone}`, event: `catchZone:${zone}` }
     : d));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -367,7 +367,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
   const seenStage2 = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) === 2);
   const seenFinal = dex.seen.some((id) => SPECIES[id] && stageOf(SPECIES[id]) >= 3 && !SPECIES[id].legendary);
   const objectives = [
-    { label: 'Catch a wild beast', progress: `${Math.min(partyLength, 2)}/2 in party`, done: partyLength > 1 },
+    { label: 'Catch a wild monster', progress: `${Math.min(partyLength, 2)}/2 in party`, done: partyLength > 1 },
     {
       label: 'Spot an evolved form',
       progress: seenFinal ? 'Final form spotted!' : seenStage2 ? 'Stage 2 spotted · final forms join from Whisperwood / Mirror Lake on' : 'Spawns roll Base 60% : Stage 2 30% : Final 9% : Legendary 1% where eligible',
@@ -390,7 +390,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
     },
     {
-      label: 'Find a shiny beast (1/2500)',
+      label: 'Find a shiny monster (1/2500)',
       progress: dex.shinyCaught.length
         ? `${dex.shinyCaught.length} shiny species caught ✨`
         : dex.shinySeen.length
@@ -420,13 +420,13 @@ export function buildQuestDerived(args: {
   const shrinesDiscovered = SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length;
   const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
   const achievements = [
-    { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild beast', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
+    { id: 'firstCatch', name: 'First Catch', desc: 'Catch your first wild monster', icon: '🔴', current: counters.catches, target: 1, coins: 300, gems: 0 },
     { id: 'dex10', name: 'Dex Explorer', desc: 'Catch 10 species (Dex)', icon: '📖', current: dex.caught.length, target: 10, coins: 500, gems: 0 },
     { id: 'dex25', name: 'Dex Ranger', desc: 'Catch 25 species (Dex)', icon: '📚', current: dex.caught.length, target: 25, coins: 0, gems: 15 },
     { id: 'dex40', name: 'Dex Master', desc: 'Catch 40 species (Dex)', icon: '👑', current: dex.caught.length, target: 40, coins: 0, gems: 40 },
     { id: 'catches25', name: 'Seasoned Catcher', desc: 'Catch 25 monsters total', icon: '🎯', current: counters.catches, target: 25, coins: 800, gems: 0 },
     { id: 'party6', name: 'Full Party', desc: 'Have 6 monsters in your party', icon: '🎒', current: partyLength, target: 6, coins: 500, gems: 0 },
-    { id: 'firstEvo', name: 'First Evolution', desc: 'Evolve a beast', icon: '🦋', current: Math.max(counters.evolutions, dex.evolved.length), target: 1, coins: 400, gems: 0 },
+    { id: 'firstEvo', name: 'First Evolution', desc: 'Evolve a monster', icon: '🦋', current: Math.max(counters.evolutions, dex.evolved.length), target: 1, coins: 400, gems: 0 },
     { id: 'evo5', name: 'Evolution Expert', desc: 'Evolve 5 monsters', icon: '🌟', current: counters.evolutions, target: 5, coins: 0, gems: 15 },
     { id: 'trainer1', name: 'Trainer Tamer', desc: 'Beat 1 route trainer', icon: '⚔️', current: trainersBeaten, target: 1, coins: 400, gems: 0 },
     { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
@@ -442,12 +442,12 @@ export function buildQuestDerived(args: {
     { id: 'badge4', name: 'Verdant Champion', desc: 'Win the Verdant Badge', icon: '🏅', current: flags.badge4 ? 1 : 0, target: 1, coins: 0, gems: 70 },
     { id: 'shrines4', name: 'Shrine Seeker', desc: 'Discover 4 legendary shrines', icon: '⛩️', current: shrinesDiscovered, target: 4, coins: 600, gems: 0 },
     { id: 'shrines8', name: 'Shrine Sage', desc: 'Discover all 8 legendary shrines', icon: '🔮', current: shrinesDiscovered, target: 8, coins: 0, gems: 25 },
-    { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary beast', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
+    { id: 'legendary1', name: 'Legend Catcher', desc: 'Catch a legendary monster', icon: '⭐', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 1, coins: 0, gems: 20 },
     { id: 'legendary5', name: 'Legend Keeper', desc: 'Catch 5 legendary monsters', icon: '🌌', current: Math.max(counters.legendariesCaught, legendariesCaughtDex), target: 5, coins: 0, gems: 50 },
-    { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny beast', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
-    { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny beast', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
-    { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any beast', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
-    { id: 'level40', name: 'Beast Ace', desc: 'Reach Lv40 with any beast', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
+    { id: 'shinySeen', name: 'Shiny Spotter', desc: 'See a shiny monster', icon: '👀', current: dex.shinySeen.length, target: 1, coins: 500, gems: 0 },
+    { id: 'shinyCaught', name: 'Shiny Hunter', desc: 'Catch a shiny monster', icon: '✨', current: Math.max(counters.shiniesCaught, dex.shinyCaught.length), target: 1, coins: 0, gems: 30 },
+    { id: 'level25', name: 'Rising Star', desc: 'Reach Lv25 with any monster', icon: '⬆️', current: playerLevel, target: 25, coins: 600, gems: 0 },
+    { id: 'level40', name: 'Beast Ace', desc: 'Reach Lv40 with any monster', icon: '🚀', current: playerLevel, target: 40, coins: 0, gems: 25 },
     { id: 'coins10000', name: 'Beast Coin Tycoon', desc: 'Earn 10,000 Beast Coins from battles (lifetime)', icon: '🪙', current: counters.coinsEarned, target: 10000, coins: 0, gems: 20 },
     { id: 'wildWins25', name: 'Wild Champion', desc: 'Win 25 wild battles', icon: '🌿', current: counters.wildWins, target: 25, coins: 800, gems: 0 },
     { id: 'fish5', name: 'Keen Angler', desc: 'Hook 5 monsters while fishing', icon: '🎣', current: counters.fish || 0, target: 5, coins: 600, gems: 0 },
@@ -807,7 +807,7 @@ export function useItemsShop(ctx: Record<string, any>) {
   }
   function usePotionOutside(index: number) {
     if (index < 0 || !party[index]) {
-      setStatus(potions <= 0 ? 'No Berry Tonics left.' : 'No hurt beast needs a Berry Tonic right now.');
+      setStatus(potions <= 0 ? 'No Berry Tonics left.' : 'No hurt monster needs a Berry Tonic right now.');
       showNotice(potions <= 0 ? 'No Berry Tonics left — visit the shop.' : 'Everyone is at full HP.');
       return;
     }

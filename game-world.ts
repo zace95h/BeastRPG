@@ -1096,16 +1096,16 @@ ASTRA_TOWNS.forEach((t, i) => {
   if (t.name !== 'Lumenfall' && t.name !== 'Astral Citadel') {
     const tid = `astra_trainer_${i}`;
     astraNpcs.push({ id: tid, name: `Trainer ${['Vespera','Tarn','Isolde','Rook','Sirocco','Mirelle'][i - 1] || 'Astra'}`, x: t.cx + 6.5, y: t.cy + 1.5, color: t.roof, hair: '#141414', kind: 'trainer', lines: [`The ${t.name} road tests everyone. Show me your team!`] });
-    const astraTeams: Record<string, { ids: string[]; lvl: number }> = {
-      Prismere: { ids: ['lunajell', 'glimfaun', 'crystotter'], lvl: 13 },
-      Cindervault: { ids: ['cindbug', 'embertle', 'forgebeetle'], lvl: 13 },
-      'Verdigris Hollow': { ids: ['verdlet', 'peavine', 'patinolem'], lvl: 25 },
-      Galewatch: { ids: ['zephlet', 'kitely', 'galewing'], lvl: 25 },
-      Frostveil: { ids: ['rimekit', 'glacub', 'snowpard'], lvl: 37 },
-      Umbrafen: { ids: ['shadlet', 'shroomlet', 'umbraeel'], lvl: 37 },
+    const astraTeams: Record<string, string[]> = {
+      Prismere: ['crystagion', 'aegislume', 'rosaluna'],
+      'Verdigris Hollow': ['sporelord', 'sylvatitan', 'empressbloom'],
+      Frostveil: ['ursaglacia', 'frostpaladin', 'auroraempress'],
+      Cindervault: ['volcaniclaw', 'infernovix', 'emberempress'],
+      Galewatch: ['tempestwolf', 'eclipsevane', 'galepetrel'],
+      Umbrafen: ['eclipsemoth', 'mirewraith', 'sonivampire'],
     };
-    const at = astraTeams[t.name] || { ids: ['glimfaun', 'prislet', 'crystotter'], lvl: 13 };
-    astraTrainers[tid] = { team: [[at.ids[0], at.lvl], [at.ids[1], at.lvl + 1], [at.ids[2], at.lvl + 3]], reward: 800 + at.lvl * 60, winLine: '"Strong. The Wardens will want to see that team."' };
+    const teamIds = astraTeams[t.name] || ['crystagion', 'rosaluna', 'helimane'];
+    astraTrainers[tid] = { team: [[teamIds[0], t.min + 2], [teamIds[1], t.min + 3], [teamIds[2], t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
   }
 });
 /* Astra beast set pools (Phase 1): 2 exclusive lines per area plus the

@@ -1,3 +1,17 @@
+/* Diagnostic error trap: installed in the first-loaded module so a
+   load-order crash in any later module shows on screen, not white. */
+if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
+  (window as any).__beastErrTrap = true;
+  const show = (msg: string) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#1a0b2e;color:#ffd7d7;padding:24px;font:14px monospace;white-space:pre-wrap;overflow:auto';
+    d.textContent = 'Beast RPG hit a load error:\n\n' + msg;
+    (document.body || document.documentElement).appendChild(d);
+  };
+  window.addEventListener('error', (e) => show(String((e as ErrorEvent).message || e) + '\n' + String((e as ErrorEvent).filename || '') + ':' + String((e as ErrorEvent).lineno || '')));
+  window.addEventListener('unhandledrejection', (e) => show('Unhandled rejection: ' + String((e as PromiseRejectionEvent).reason)));
+}
+
 
 /* ---------------- data ---------------- */
 
@@ -717,7 +731,7 @@ export function shinyFilter(speciesId: string) {
   const hue = 80 + (hash % 160);
   return `hue-rotate(${hue}deg) saturate(1.45) brightness(1.08)`;
 }
-export const speciesOf = (m: Monster) => SPECIES[resolveSpeciesId(m.speciesId)];
+export const speciesOf = (m: Monster) => SPECIES[resolveSpeciesId(m.speciesId)] || SPECIES['cindervix'];
 export const maxHp = (m: Monster) => speciesOf(m).hp + m.level * 4 + ivBonus(ivOf(m).hp, m.level) + evBonus(evOf(m).hp, m.level);
 export const statsOf = (m: Monster) => {
   const s = speciesOf(m); const iv = ivOf(m); const ev = evOf(m);

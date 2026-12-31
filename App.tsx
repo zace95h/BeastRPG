@@ -19,6 +19,20 @@ import { use3DRenderer, useCanvasWorld } from './game-renderer';
 import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
 
 
+
+/* Diagnostic error trap: never white-screen silently. */
+if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
+  (window as any).__beastErrTrap = true;
+  const show = (msg: string) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#1a0b2e;color:#ffd7d7;padding:24px;font:14px monospace;white-space:pre-wrap;overflow:auto';
+    d.textContent = 'Beast RPG hit a load error:\n\n' + msg;
+    document.body.appendChild(d);
+  };
+  window.addEventListener('error', (e) => show(String((e as ErrorEvent).message || e) + '\n' + String((e as ErrorEvent).filename || '') + ':' + String((e as ErrorEvent).lineno || '')));
+  window.addEventListener('unhandledrejection', (e) => show('Unhandled rejection: ' + String((e as PromiseRejectionEvent).reason)));
+}
+
 /* ---------------- app ---------------- */
 
 const SPAWN = { x: 21, y: 95 };

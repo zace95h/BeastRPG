@@ -592,6 +592,8 @@ export default function App() {
               cx: prev ? prev.cx : m.x - 0.7, cy: prev ? prev.cy : m.y + 0.3, region: m.region,
             } as Wanderer);
           }
+          /* Nearest players first, so the render cap always keeps the closest trainers. */
+          others.sort((a, b) => Math.hypot(a.tx - posRef.current.x, a.ty - posRef.current.y) - Math.hypot(b.tx - posRef.current.x, b.ty - posRef.current.y));
           wanderersRef.current = others.slice(0, 24);
         };
         channel.on('presence', { event: 'sync' }, syncPresence);
@@ -921,10 +923,10 @@ export default function App() {
                       setFlags((f) => ({ ...f, astra_starter_chosen: true }));
                       setDex((d) => ({ ...d, seen: Array.from(new Set([...d.seen, id])), caught: Array.from(new Set([...d.caught, id])) }));
                       setAstraStarterChoice(false);
-                      showNotice(`${SPECIES[id].name} joined you!`);
+                      showNotice(`${(SPECIES[id]?.name || id)} joined you!`);
                     }}>
                     <MonsterSprite species={SPECIES[id]} className="mx-auto h-24 w-24" />
-                    <span className="mt-1 block">{SPECIES[id].name}</span>
+                    <span className="mt-1 block">{(SPECIES[id]?.name || id)}</span>
                     <span className="block text-xs text-white/60">{SPECIES[id].type} / {SPECIES[id].type2}</span>
                   </button>
                 ))}

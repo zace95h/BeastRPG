@@ -88,7 +88,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         { name: 'high', pixelCap: 1.5, pixelFloor: 1.15, shadow: 1536, shadowRange: 30, cull: 58, labelFar: 38, players: 16 },
         { name: 'ultra', pixelCap: 2, pixelFloor: 1.4, shadow: 2048, shadowRange: 34, cull: 64, labelFar: 42, players: 16 },
       ];
-      const gfxMode = (() => { try { return localStorage.getItem('bv-gfx-mode') || 'auto'; } catch { return 'auto'; } })();
+      let gfxMode = (() => { try { return localStorage.getItem('bv-gfx-mode') || 'auto'; } catch { return 'auto'; } })();
       const gpuName = (() => { try { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : ''; } catch { return ''; } })();
       const weakGpu = /mali-g3|mali-g5[12]|adreno \(tm\) [45]|powervr|swiftshader|llvmpipe/i.test(gpuName);
       const cores = navigator.hardwareConcurrency || 4;
@@ -1306,10 +1306,16 @@ export function use3DRenderer(ctx: Record<string, any>) {
       };
       resize();
       const ro = new ResizeObserver(resize); ro.observe(glCanvas);
-      const camPos = new THREE.Vector3(posRef.current.x, 9.5, posRef.current.y + 13.5);
+      const camPos = new THREE.Vector3(posRef.current.x, 8.8, posRef.current.y + 12.4);
       let last = performance.now(); let shown = false; let frameAcc = 0; let frameCount = 0;
       const gfxSessionStart = performance.now(); let gfxPromoted = false; let gfxFastStreak = 0;
       const applyGfxTier = (save: boolean) => { gfx = GFX_TIERS[gfxTier]; pixelScale = Math.min(gfx.pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale); resize(); sun.shadow.mapSize.set(gfx.shadow, gfx.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.camera.left = -gfx.shadowRange; sun.shadow.camera.right = gfx.shadowRange; sun.shadow.camera.top = gfx.shadowRange; sun.shadow.camera.bottom = -gfx.shadowRange; sun.shadow.camera.updateProjectionMatrix(); if (save) { try { localStorage.setItem('bv-gfx-tier', gfxTier + ':' + Date.now()); } catch { /* noop */ } } }; let nearTrees: any[] = []; let nearTreesAt = 0;
+      /* Settings graphics selector applies live, no reload needed. */
+      const onGfxMode = (e: any) => { const mode = String(e?.detail || 'auto'); gfxMode = mode;
+        if (mode !== 'auto') { const idx = GFX_TIERS.findIndex((t) => t.name === mode); if (idx >= 0) { gfxTier = idx; applyGfxTier(false); } }
+        else { try { localStorage.removeItem('bv-gfx-tier'); } catch { /* noop */ } gfxPromoted = false; gfxFastStreak = 0; }
+      };
+      window.addEventListener('bv-gfx-mode', onGfxMode);
       let prevPX = posRef.current.x; let prevPY = posRef.current.y; let walkPhase = 0;
       const daySky = new THREE.Color('#87ceeb'); const nightSky = new THREE.Color('#16233f'); const duskSky = new THREE.Color('#f2a56b');
       const frame3d = (now: number) => {
@@ -1415,8 +1421,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
         camHeightRef.current = Math.max(4, Math.min(16, camHeightRef.current + viewRef.current.y * 0.04)); /* inverted vertical: drag up lowers camera, drag down raises it */
         viewRef.current = { x: 0, y: 0 };
         const yaw = camYawRef.current; const zoom = camZoomRef ? camZoomRef.current : 1;
-        const camH = camHeightRef.current * (0.65 + zoom * 0.35);
-        const camDist = (17.5 - camHeightRef.current * 0.42) * zoom;
+        const camH = camHeightRef.current * (0.65 + zoom * 0.35) * 0.94; /* camera a touch closer */
+        const camDist = (16.1 - camHeightRef.current * 0.42) * zoom; /* camera a touch closer */
         const target = new THREE.Vector3(p.x + Math.sin(yaw) * camDist, camH, p.y + Math.cos(yaw) * camDist);
         camPos.lerp(target, Math.min(1, dt * 6));
         camera.position.copy(camPos);

@@ -1,1 +1,1 @@
-export default { content: ['./index.html','./*.tsx'], theme:{extend:{}}, plugins:[] };
+export default { content: ['./index.html','./src/*.tsx'], theme:{extend:{}}, plugins:[] };

@@ -1324,7 +1324,7 @@ export function Hud(ctx: Record<string, any>) {
               <div className="pointer-events-none absolute inset-x-0 bottom-[62px] z-30 flex justify-center px-3 sm:bottom-[68px]">
                 <button type="button" onClick={interact}
                   className="mmo-panel-solid anim-pop pointer-events-auto flex items-center gap-2 px-4 py-2 font-black">
-                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#ffd54d] text-sm font-black text-[#402c00]">E</span>
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-[#ffd54d] text-sm font-black text-[#402c00]">{typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? '👆' : 'E'}</span>
                   {prompt}
                 </button>
               </div>
@@ -1359,7 +1359,7 @@ export function Hud(ctx: Record<string, any>) {
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {dialogue.actionId && (
                     <button type="button" className="btn btn-primary !min-h-[40px]" onClick={dialogueAction}>
-                      <Swords size={16} /> {dialogue.actionLabel}
+                      <Swords size={16} /> {String(dialogue.actionLabel).replace(/^⚔️\s*/, '')}
                     </button>
                   )}
                   <button type="button" className="btn btn-soft !min-h-[40px]" onClick={() => setDialogue(null)}>
@@ -1506,7 +1506,7 @@ export function Hud(ctx: Record<string, any>) {
             )}
 
             {/* hotbar */}
-            <nav className="hotbar-row absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1.5 sm:gap-2" aria-label="Hotbar">
+            <nav className="hotbar-row absolute bottom-3 left-1/2 z-30 flex max-w-[100vw] -translate-x-1/2 gap-1.5 overflow-x-auto px-2 sm:gap-2" aria-label="Hotbar">
               <button type="button" className="hotbar-btn" aria-label="Open inventory" title="Inventory (B)" onClick={() => setPanel('bag')}>
                 <span className="hotbar-key">B</span><Backpack size={24} />
               </button>
@@ -1531,7 +1531,7 @@ export function Hud(ctx: Record<string, any>) {
             </nav>
 
             {/* menu buttons */}
-            <div className="menu-row absolute right-2 top-[10.8rem] z-20 flex flex-col gap-2 sm:bottom-3 sm:right-3 sm:top-auto sm:flex-row">
+            <div className="menu-row absolute right-3 top-[10.8rem] z-20 flex max-h-[calc(100dvh-11.5rem)] flex-col gap-2 overflow-y-auto pr-0.5 sm:bottom-3 sm:right-3 sm:top-auto sm:max-h-none sm:flex-row sm:overflow-visible">
               <button type="button" className="menu-btn" aria-label="Save progress now" title="Save now (autosave is on)" onClick={() => void saveGame()}>
                 <Save size={20} />
               </button>

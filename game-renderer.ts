@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked, activeRegionId, ASTRA_TOWNS } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked, activeRegionId, ASTRA_TOWNS, weatherAtMinute } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
@@ -103,14 +103,15 @@ export function use3DRenderer(ctx: Record<string, any>) {
       let pixelScale = Math.min(gfx.pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      glCanvas.addEventListener('webglcontextlost', (e: any) => {
+      const onContextLost = (e: any) => {
         e.preventDefault(); pixelScale = 1.25;
         /* a dead context leaves a white world; reload once to recover */
         try {
           const last = Number(sessionStorage.getItem('bv-gl-reload') || 0);
           if (Date.now() - last > 60000) { sessionStorage.setItem('bv-gl-reload', String(Date.now())); setTimeout(() => window.location.reload(), 400); }
         } catch { /* noop */ }
-      });
+      };
+      glCanvas.addEventListener('webglcontextlost', onContextLost);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#87ceeb');
       scene.fog = new THREE.Fog('#a8dcf7', 38, 78);
@@ -1430,14 +1431,16 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const mins = clockMinRef.current; const hour = mins / 60;
         const dayF = Math.max(0, Math.min(1, Math.sin(((hour - 6) / 12) * Math.PI)));
         const duskF = Math.max(0, 1 - Math.abs(hour - 18.5) / 1.6) + Math.max(0, 1 - Math.abs(hour - 6.5) / 1.6);
-        const sky = nightSky.clone().lerp(daySky, dayF).lerp(duskSky, Math.min(0.55, duskF * 0.55));
+        const wx = weatherAtMinute(mins);
+        const wxGrey = wx === 'Storm' ? 0.72 : wx === 'Rain' ? 0.55 : wx === 'Fog' ? 0.6 : wx === 'Snow' ? 0.4 : 0;
+        const sky = nightSky.clone().lerp(daySky, dayF).lerp(duskSky, Math.min(0.55, duskF * 0.55)).lerp(new THREE.Color(wx === 'Snow' ? '#dfe9f2' : '#5f7488'), wxGrey * dayF);
         scene.background = sky; (scene.fog as any).color.copy(sky);
         skyDome.position.set(p.x, 0, p.y);
         skyUniforms.horizonColor.value.copy(sky);
         skyUniforms.topColor.value.copy(new THREE.Color('#101c38').lerp(new THREE.Color('#2f7fc4'), dayF).lerp(duskSky, Math.min(0.4, duskF * 0.4)));
         skyUniforms.sunDir.value.set(0.55, 0.18 + dayF * 0.65, 0.32).normalize();
         skyUniforms.sunColor.value.copy(new THREE.Color('#ffb37a').lerp(new THREE.Color('#fff2cc'), dayF));
-        sun.intensity = 0.25 + dayF * 1.75; hemi.intensity = 0.35 + dayF * 0.65;
+        sun.intensity = (0.25 + dayF * 1.75) * (1 - wxGrey * 0.65); hemi.intensity = 0.35 + dayF * 0.65;
         fill.intensity = 0.12 + dayF * 0.28;
         glowLight.position.set(p.x, 1.7, p.y); glowLight.intensity = (1 - dayF) * 14;
         for (let i = 0; i < pollenCount; i++) {
@@ -1506,7 +1509,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         }
       };
       raf = requestAnimationFrame(frame3d);
-      (glCanvas as any).__cleanup3d = () => { ro.disconnect(); };
+      (glCanvas as any).__cleanup3d = () => { ro.disconnect(); window.removeEventListener('bv-gfx-mode', onGfxMode); glCanvas.removeEventListener('webglcontextlost', onContextLost); };
     })();
     return () => {
       disposed = true; cancelAnimationFrame(raf);
@@ -2813,7 +2816,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
             ctx.globalAlpha = 1;
           }
           const h = drawPerson(pos.x, pos.y + 0.35, '#e63b2e', '#3a2415', f.x, f.y, moving, true, 0);
-          const lvl = stateRef.current.party.length ? Math.max(...stateRef.current.party.map((m) => m.level)) : 1;
+          const lvl = stateRef.current.playerLevel || 1;
           /* Cosmetic: equipped trainer name colour. */
           const nameCosmetic = cosmeticById(stateRef.current.cosmeticsEquipped.nameColor);
           nameplate(pos.x, pos.y + 0.35, h + TILE * 0.18, stateRef.current.trainerName || 'You', lvl,

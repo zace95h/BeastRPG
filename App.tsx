@@ -6,12 +6,12 @@ import {
   Store, Swords, Trash2, Trophy, UserPlus, X,
 } from 'lucide-react';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE, preloadSprites } from './game-assets';
-import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIES, ASTRA_STARTERS, SPECIES, STARTERS, TYPE_COLORS, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, normalizeInventory, ppMax, resolveSpeciesId, rollShiny, sellPriceOf, setShinyCharmUntilMs, shinyFilter, speciesOf, stageLabel, stageOf, starterInventory, statsOf, xpNeed } from './game-monsters';
+import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIES, ASTRA_STARTERS, SPECIES, STARTERS, TYPE_COLORS, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, normalizeInventory, ppMax, resolveSpeciesId, rollShiny, sellPriceOf, setShinyCharmUntilMs, getBattleWeather, setBattleWeather, shinyFilter, speciesOf, stageLabel, stageOf, starterInventory, statsOf, xpNeed } from './game-monsters';
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt, setActiveRegion, REGION_ARRIVAL } from './game-world';
 import type { RegionId } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { useBattleActions, useBattleStarters } from './game-battles';
 import { useOverworld } from './game-overworld';
@@ -127,6 +127,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [battle, setBattle] = useState<Battle | null>(null);
   const [lastHeal, setLastHeal] = useState<{ x: number; y: number; zone: string; region?: RegionId } | null>(null);
+  const [lastHealByRegion, setLastHealByRegion] = useState<Partial<Record<RegionId, { x: number; y: number; zone: string; region: RegionId }>>>({});
+  const regionLoadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* Battle resume: snapshot the live battle (enemy, HP, PP, party, items)
      to local storage on every change, so a refresh, crash or dropped
      connection never loses a rare spawn. Restored on next login. */
@@ -144,9 +146,10 @@ export default function App() {
           setParty(snap.party);
           if (snap.inventory) setInventory(snap.inventory);
           if (typeof snap.money === 'number') setMoney(snap.money);
+          setBattleWeather(snap.weather || weatherAtMinute(clockMinRef.current));
           setBattle({ ...snap.battle, capture: undefined, pendingItem: undefined,
             phase: snap.battle.phase === 'done' ? 'done' : 'menu',
-            log: [...(snap.battle.log || []), '↩️ Battle resumed — pick up where you left off!'] });
+            log: (snap.battle.log || []).filter((l: string) => !String(l).includes('Battle resumed')) });
           showNotice('⚔️ Battle resumed!');
         }
       }
@@ -159,7 +162,7 @@ export default function App() {
     try {
       if (battle) {
         localStorage.setItem('bv_battle_snapshot_v1', JSON.stringify(
-          { trainer: trainerName, battle, party, inventory, money, at: Date.now() }));
+          { trainer: trainerName, battle, party, inventory, money, weather: getBattleWeather(), at: Date.now() }));
       } else if (battleRestoreDoneRef.current) {
         localStorage.removeItem('bv_battle_snapshot_v1');
       }
@@ -263,13 +266,13 @@ export default function App() {
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
   const regionRef = useRef<RegionId>('vale');
   const playerLevelRef = useRef(1);
-  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker , isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
+  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker, playerLevel, isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
   const startedRef = useRef(false);
   const guestRef = useRef(false);
-  const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash });
-  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, region, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash };
+  const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash, lastHealByRegion });
+  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, region, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash, lastHealByRegion };
   const dailyRef = useRef(dailyQuests);
   const countersRef = useRef(counters);
   const questNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -284,8 +287,25 @@ export default function App() {
   const trainerProg = trainerXpProgress(trainerXp);
   const playerLevel = trainerProg.level;
   regionRef.current = region; playerLevelRef.current = playerLevel;
+  useEffect(() => { if (lastHeal && typeof lastHeal.x === 'number') { const r = (lastHeal.region || 'vale') as RegionId; setLastHealByRegion((m) => (m[r]?.x === lastHeal.x && m[r]?.y === lastHeal.y ? m : { ...m, [r]: { ...lastHeal, region: r } })); } }, [lastHeal]);
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
   const teleportRegion = (target: RegionId) => {
+    if (target !== region) {
+      /* Cover the 2D fallback while the 3D renderer rebuilds for the new
+         region; use3DRenderer clears this on its first rendered frame.
+         Safety timeout so a failed 3D load never strands the player. */
+      setWorldLoading(true);
+      setLoadStage(target === 'astra' ? 'Travelling to the Astra Reach…' : 'Returning to the Vale…');
+      if (regionLoadTimerRef.current) clearTimeout(regionLoadTimerRef.current);
+      regionLoadTimerRef.current = setTimeout(() => setWorldLoading(false), 14000);
+      /* Remember this region's heal point, restore the target's own
+         (never carry a Vale heal center into Astra or vice versa). */
+      const healMap = { ...lastHealByRegion };
+      if (lastHeal && (lastHeal.region || 'vale') === region) healMap[region] = { ...lastHeal, region };
+      setLastHealByRegion(healMap);
+      const arrival0 = REGION_ARRIVAL[target];
+      setLastHeal(healMap[target] || { x: arrival0.x, y: arrival0.y, zone: target === 'astra' ? 'Lumenfall' : 'Dunehaven', region: target });
+    }
     if (target !== region && !flags.regions_merged && !(region === 'astra' && !flags.astra_starter_chosen && !regionStash.vale)) {
       const fresh = target === 'astra'
         ? { party: [] as Monster[], box: [] as Monster[], money: 300, inventory: { valeBall: 10, berryTonic: 5 } as Inventory }
@@ -519,14 +539,14 @@ export default function App() {
     setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setTrainerXp, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, setNameAvailability, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
   });
   const { loginProfile, openProfile, submitRename, performSave, saveGame, logout, deleteProfile } = useSaveProfile({
-    box, saveStateRef, setLastHeal, lastHeal, posRef, setRegion, setRegionStash, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
+    box, saveStateRef, setLastHeal, lastHeal, lastHealByRegion, setLastHealByRegion, posRef, setRegion, setRegionStash, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
   });
   /* ---------- battles ---------- */
   const { startWarden, startArchon, startAstraLegendary, startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena } = useBattleStarters({
     setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, badge, playerLevel, showNotice, clockMinRef,
   });
   const { enemy, activeMon, catchChanceForItem, playerAttack, throwBall, chooseBattleHealing, applyBattleItemTo, useBattleBoost, runAway, switchMonster, finishBattle } = useBattleActions({
-    flags, announceLegend, announceShiny, battle, lastHeal, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, box, setBox, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region,
+    flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, box, setBox, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region,
   });
 
   /* ---------- overworld interactions ---------- */
@@ -813,7 +833,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v9`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v11`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

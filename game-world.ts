@@ -279,7 +279,7 @@ export const astraSealCount = (flags: Record<string, boolean>) => WARDEN_FLAGS.f
    freeze at the band recorded in flags when their Warden fell
    (sealband_<town> numeric flags are stored separately by the battle code
    via frozenBand below). Lumenfall is fixed 5-8. */
-export const SEAL_BANDS: [number, number][] = [[8, 12], [15, 19], [21, 25], [27, 31], [33, 37], [39, 43], [45, 49]];
+export const SEAL_BANDS: [number, number][] = [[6, 10], [13, 17], [21, 25], [27, 31], [33, 37], [39, 43], [45, 49]];
 
 /* Warden teams: seal-scaled size 3,4,4,5,6,7 in branch order; levels follow
    the challenger's seal count so either branch order stays fair. Ace last. */

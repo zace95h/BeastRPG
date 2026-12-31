@@ -140,7 +140,18 @@ export async function api(action: string, args: Record<string, any>) {
 
 export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
 export type RegionStash = { party: Monster[]; box: Monster[]; money: number; inventory: Record<string, number> };
+export const SAVE_VERSION = 1;
+/* Stamp + migrate any loaded save. Absent saveVersion = pre-versioning
+   save (v0): fields are defaulted at load as before, then stamped v1
+   on next write. Future migrations slot in here by version. */
+export function migrateSave(v: SavedGame): SavedGame {
+  const from = typeof v?.saveVersion === 'number' ? v.saveVersion : 0;
+  let out: SavedGame = { ...v };
+  if (from < 1) out = { ...out, region: out.region || 'vale', flags: out.flags || {}, party: Array.isArray(out.party) ? out.party : [], box: Array.isArray(out.box) ? out.box : [] };
+  return { ...out, saveVersion: Math.max(SAVE_VERSION, from) };
+}
 export type SavedGame = {
+  saveVersion?: number;
   party: Monster[]; box?: Monster[]; player: { x: number; y: number }; money: number;
   balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean; lastHeal?: { x: number; y: number; zone: string; region?: RegionId } | null;
   /* Full item inventory (absent on old saves — derived from the legacy
@@ -166,6 +177,8 @@ export type SavedGame = {
   /* Inactive region's party/box/wallet/bag while regions are separate
      (absent until first Astra teleport; cleared at the merge). */
   regionStash?: Partial<Record<RegionId, RegionStash>>;
+  /* Last heal center per region (absent on old saves — seeded from lastHeal). */
+  lastHealByRegion?: Partial<Record<RegionId, { x: number; y: number; zone: string; region: RegionId }>>;
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
@@ -1228,7 +1241,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
         dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [], trainerXp: 0,
-        flags: {}, badge: false, worldVersion: 4, dex: initialDex,
+        flags: {}, badge: false, worldVersion: 4, saveVersion: SAVE_VERSION, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
       pendingSaveRef.current = {
@@ -1301,13 +1314,13 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 4, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
-      trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
+      flags: s.flags, badge: s.badge, worldVersion: 4, saveVersion: SAVE_VERSION, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
+      trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null, lastHealByRegion: s.lastHealByRegion || undefined,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
   }
   function loginProfile(profile: ProfileRecord, nameOverride?: string) {
-    const v = profile.value;
+    const v = migrateSave(profile.value);
     const name = nameOverride || v.trainerName?.trim() || 'Trainer';
     /* Old saves have no shiny flag / Dex arrays: default to non-shiny. */
     const loadedParty = v.party.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined }));
@@ -1335,6 +1348,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
        inventory back to this same profile record. */
     setInventory(normalizeInventory(v));
     if (ctx.setRegionStash) ctx.setRegionStash(v.regionStash && typeof v.regionStash === 'object' ? v.regionStash : {});
+    if (ctx.setLastHealByRegion) { const seeded: any = v.lastHealByRegion && typeof v.lastHealByRegion === 'object' ? { ...v.lastHealByRegion } : {}; if (v.lastHeal && typeof v.lastHeal.x === 'number' && !seeded[(v.lastHeal.region || 'vale') as RegionId]) seeded[(v.lastHeal.region || 'vale') as RegionId] = { ...v.lastHeal, region: (v.lastHeal.region || 'vale') as RegionId }; ctx.setLastHealByRegion(seeded); }
     setXpBoostLeft(Math.max(0, Math.floor(v.xpBoostLeft ?? 0)));
     /* Old saves have no gem-store fields: default to 0 gems / empty. */
     setGems(Math.max(0, Math.floor(v.gems ?? 0)));

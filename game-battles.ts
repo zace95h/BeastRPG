@@ -1,6 +1,6 @@
 import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
-import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, WARDENS, ARCHON_TEAM, ASTRA_LEGENDARIES, SEAL_BANDS, WARDEN_FLAGS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
+import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, REGION_ARRIVAL, WARDENS, ARCHON_TEAM, ASTRA_LEGENDARIES, SEAL_BANDS, WARDEN_FLAGS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
 import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 import { resolveEnemyTurn } from './game-ui';
@@ -240,7 +240,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { flags, announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
+  const { flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
@@ -667,11 +667,17 @@ export function useBattleActions(ctx: Record<string, any>) {
     } else if (b.result === 'lost') {
       setParty((p) => p.map((m) => ({ ...m, hp: maxHp(m) })));
       setMoney((m) => Math.max(0, m - 100));
-      const home = lastHeal && typeof lastHeal.x === 'number' ? lastHeal : { x: 13, y: 95, zone: 'Bramblevale Town', region: 'vale' };
-      if (teleportRegion && (home.region || 'vale') !== (region || 'vale')) teleportRegion(home.region || 'vale');
+      /* Fainting respawns in the SAME region: that region's last heal
+         center, else its arrival town. Never teleport across regions. */
+      const cur = (region || 'vale') as 'vale' | 'astra';
+      const saved = (lastHealByRegion && lastHealByRegion[cur]) || (lastHeal && (lastHeal.region || 'vale') === cur ? lastHeal : null);
+      const arrival = REGION_ARRIVAL[cur];
+      const home = saved && typeof saved.x === 'number' ? saved : cur === 'astra'
+        ? { x: arrival.x, y: arrival.y, zone: 'Lumenfall', region: 'astra' as const }
+        : { x: 13, y: 95, zone: 'Bramblevale Town', region: 'vale' as const };
       posRef.current = { x: home.x, y: home.y };
       zoneRef.current = home.zone; setLocation(home.zone);
-      setDialogue({ name: 'Nurse Poppy', text: `Oh dear, your team fainted out in the valley! I patched everyone up here in ${home.zone}. Rest at any red-roofed heal center and you'll wake up at the last one you used.` });
+      setDialogue({ name: 'Nurse Poppy', text: `Oh dear, your team fainted out in the ${cur === 'astra' ? 'Astra Reach' : 'valley'}! I patched everyone up here in ${home.zone}. Rest at any red-roofed heal center and you'll wake up at the last one you used.` });
     } else if (b.kind === 'legendary' && b.result === 'won') {
       /* Fainting a legendary never loses it: the shrine reawakens after healing. */
       setDialogue({ name: 'Ancient Shrine', text: 'The legendary dissolved into light, but its aura still hums in the altar stones. Heal your party and challenge the shrine again whenever you are ready.' });

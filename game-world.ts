@@ -280,6 +280,23 @@ export const astraSealCount = (flags: Record<string, boolean>) => WARDEN_FLAGS.f
    (sealband_<town> numeric flags are stored separately by the battle code
    via frozenBand below). Lumenfall is fixed 5-8. */
 export const SEAL_BANDS: [number, number][] = [[8, 12], [15, 19], [21, 25], [27, 31], [33, 37], [39, 43], [45, 49]];
+
+/* Warden teams: seal-scaled size 3,4,4,5,6,7 in branch order; levels follow
+   the challenger's seal count so either branch order stays fair. Ace last. */
+export const WARDENS: Record<string, { flag: string; name: string; title: string; size: number; team: string[]; line: string; seal: string }> = {
+  Prismere: { flag: 'warden_prismere', name: 'Warden Ondine', title: 'Warden of Prismere', size: 3, team: ['lunajell', 'prislet', 'glimfaun', 'crystotter', 'tideveil', 'mareluna', 'prismotter'], seal: "Prismere Warden's Seal", line: 'Ondine: "The lake shows you as you are. Let us see if you like the reflection!"' },
+  Cindervault: { flag: 'warden_cindervault', name: 'Warden Branka', title: 'Warden of Cindervault', size: 3, team: ['cindbug', 'embertle', 'forgebeetle', 'magmatle', 'anvilisk', 'embermane', 'vaultortoise'], seal: "Cindervault Warden's Seal", line: 'Branka: "Everything here was forged under pressure. So will you be!"' },
+  'Verdigris Hollow': { flag: 'warden_verdigris', name: 'Warden Sylven', title: 'Warden of Verdigris Hollow', size: 4, team: ['verdlet', 'sproutail', 'peavine', 'patinolem', 'glowstag', 'patinacock', 'verdigrarch'], seal: "Verdigris Warden's Seal", line: 'Sylven: "Copper remembers every star that fell here. Make yours worth remembering!"' },
+  Galewatch: { flag: 'warden_galewatch', name: 'Warden Zephyrine', title: 'Warden of Galewatch', size: 4, team: ['zephlet', 'breezray', 'kitely', 'galewing', 'galestrel', 'novawing', 'stratoray'], seal: "Galewatch Warden's Seal", line: 'Zephyrine: "Hold onto your hat, trainer. The cliffs do not forgive!"' },
+  Frostveil: { flag: 'warden_frostveil', name: 'Warden Boreas', title: 'Warden of Frostveil', size: 6, team: ['rimekit', 'glacub', 'rimelune', 'tidelotl', 'snowpard', 'boreavix', 'noctipard'], seal: "Frostveil Warden's Seal", line: 'Boreas: "The aurora has watched a thousand challengers freeze. Warm up!"' },
+  Umbrafen: { flag: 'warden_umbrafen', name: 'Warden Morvain', title: 'Warden of Umbrafen', size: 6, team: ['shadlet', 'shroomlet', 'neblet', 'umbraeel', 'fungoad', 'mycelord', 'abyssombra'], seal: "Umbrafen Warden's Seal", line: 'Morvain: "The marsh glows so you can see what is coming. It will not help!"' },
+};
+export const ARCHON_TEAM = ['novlet', 'astralancer', 'cometdrake', 'heliorion', 'selenotl', 'celestiknight', 'astralagon', 'citadarch'];
+export const ASTRA_LEGENDARIES = [
+  { id: 'aurorath', town: 'Frostveil', level: 50 },
+  { id: 'eclipsara', town: 'Umbrafen', level: 50 },
+  { id: 'astralsteed', town: 'Astral Citadel', level: 55 },
+];
 export const ASTRA_AREA_WARDEN: Record<string, string> = {
   Prismere: 'warden_prismere', 'Prismere Shore': 'warden_prismere',
   Cindervault: 'warden_cindervault', 'Cindervault Depths': 'warden_cindervault',

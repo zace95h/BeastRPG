@@ -1,11 +1,11 @@
 import { MOVES, SPECIES, TYPE_POWER, ivOf, ivPercent, ivRating, maxHp, movesOf, natureOf, speciesOf, teachMove } from './game-monsters';
-import { BUILDINGS, NPCS, SHRINES, PORTAL_SHRINE, SIGNS, TRAINERS, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
+import { BUILDINGS, NPCS, SHRINES, PORTAL_SHRINE, SIGNS, TRAINERS, WARDENS, WARDEN_FLAGS, ASTRA_LEGENDARIES, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, Shrine } from './game-world';
 import { GYM_GATES } from './game-systems';
 
 /* ---------- overworld interactions hook ---------- */
 export function useOverworld(ctx: Record<string, any>) {
-  const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, started, storeOpen, playerLevel, trackDaily, money, setMoney, region, teleportRegion, isAdmin } = ctx;
+  const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, startWarden, startArchon, startAstraLegendary, started, storeOpen, playerLevel, trackDaily, money, setMoney, region, teleportRegion, isAdmin } = ctx;
   function healParty(b?: any) {
     if (b && setLastHeal) { const d = doorFront(b); setLastHeal({ x: d.x, y: d.y, zone: zoneAt(d.x, d.y), region: region || 'vale' }); }
     trackDaily('heal');
@@ -29,8 +29,34 @@ export function useOverworld(ctx: Record<string, any>) {
         return;
       }
     }
-    if (kind === 'warden') { setDialogue({ name: 'Warden Hall', text: 'The Warden is not receiving challengers yet. (Wardens arrive in a later update.)' }); return; }
-    if (kind === 'citadel') { setDialogue({ name: 'Astral Citadel', text: 'Crystal doors, sealed. The Archon receives only trainers the Wardens have tested. (Coming in a later update.)' }); return; }
+    if (kind === 'warden') {
+      const town = b ? zoneAt(b.x + 2, b.y + 2) : '';
+      const w = WARDENS[town];
+      if (!w) { setDialogue({ name: 'Warden Hall', text: 'The hall is quiet.' }); return; }
+      const seals = WARDEN_FLAGS.filter((f) => flags[f]).length;
+      const leg = ASTRA_LEGENDARIES.find((l) => l.town === town);
+      if (flags[w.flag] && leg && !flags[`legend_caught_${leg.id}`]) {
+        setDialogue({ name: w.name, text: `You hold my seal, so I will show you what sleeps near ${town}. The legendary ${leg.id === 'aurorath' ? 'Aurorath' : 'Eclipsara'} (Lv ${leg.level}) can be challenged here. Faint it or lose and it returns after you heal. Ready?`, actionId: `astra_legend:${leg.id}`, actionLabel: '✨ Challenge the legendary' });
+      } else if (flags[w.flag]) {
+        setDialogue({ name: w.name, text: `The ${w.seal} suits you. Fancy a rematch? My full team, about 20 levels stronger.`, actionId: `warden:${town}`, actionLabel: '⚔️ Warden rematch' });
+      } else {
+        setDialogue({ name: `${w.title} · ${w.name}`, text: `${w.line} Win and the ${w.seal} is yours (${seals}/6 seals held). Heal first, then challenge me.`, actionId: `warden:${town}`, actionLabel: `⚔️ Challenge ${w.name}` });
+      }
+      return;
+    }
+    if (kind === 'citadel') {
+      const seals = WARDEN_FLAGS.filter((f) => flags[f]).length;
+      if (flags.archon_defeated && !flags.legend_caught_astralsteed) {
+        setDialogue({ name: 'The Archon', text: 'The Citadel guardian, Astralsteed (Lv 55), will test the trainer who united two worlds. Challenge it?', actionId: 'astra_legend:astralsteed', actionLabel: '✨ Challenge Astralsteed' });
+      } else if (flags.archon_defeated) {
+        setDialogue({ name: 'The Archon', text: 'Two worlds, one sky. Fancy a rematch, about 20 levels stronger?', actionId: 'archon', actionLabel: '⚔️ Archon rematch' });
+      } else if (seals >= 6 || isAdmin) {
+        setDialogue({ name: 'Astral Citadel', text: 'Six seals open the crystal doors. The Archon waits with a team of eight (Lv 50-57). Win, and the Vale and Astra Reach merge permanently. Ready?', actionId: 'archon', actionLabel: '⚔️ Challenge the Archon' });
+      } else {
+        setDialogue({ name: 'Astral Citadel', text: `Crystal doors, sealed. The Archon receives only trainers holding all six Warden Seals. You hold ${seals}/6.` });
+      }
+      return;
+    }
     if (kind === 'heal') healParty(b);
     else if (kind === 'shop') {
       setDialogue({
@@ -230,7 +256,10 @@ export function useOverworld(ctx: Record<string, any>) {
   }
   function dialogueAction() {
     if (!dialogue?.actionId) return;
-    if (/^gym\dr$/.test(dialogue.actionId)) startGymRematch(Number(dialogue.actionId[3]));
+    if (dialogue.actionId.startsWith('warden:')) startWarden(dialogue.actionId.slice(7));
+    else if (dialogue.actionId === 'archon') startArchon();
+    else if (dialogue.actionId.startsWith('astra_legend:')) startAstraLegendary(dialogue.actionId.slice(13));
+    else if (/^gym\dr$/.test(dialogue.actionId)) startGymRematch(Number(dialogue.actionId[3]));
     else if (dialogue.actionId === 'gym') startGym();
     else if (dialogue.actionId === 'gym2') startGym2();
     else if (dialogue.actionId === 'gym3') startGym3();

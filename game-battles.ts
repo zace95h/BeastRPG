@@ -1,6 +1,6 @@
 import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
-import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
+import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, WARDENS, ARCHON_TEAM, ASTRA_LEGENDARIES, SEAL_BANDS, WARDEN_FLAGS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
 import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 import { resolveEnemyTurn } from './game-ui';
@@ -210,12 +210,36 @@ export function useBattleStarters(ctx: Record<string, any>) {
     startBattle('gym', team, `🏟️ Champion Arena · Streak ${streak}`,
       `Arena announcer: "Streak ${streak}! The challenger team takes the field!" They sent out ${SPECIES[team[0].speciesId].name}!`, 'arena');
   }
-  return { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena };
+  function astraSeals() { return WARDEN_FLAGS.filter((f) => flags[f]).length; }
+  function startWarden(town: string) {
+    const w = WARDENS[town]; if (!w) return;
+    const seals = astraSeals(); const rematch = !!flags[w.flag];
+    const size = rematch ? 7 : [3, 4, 4, 5, 6, 7][Math.min(5, seals)];
+    const band = SEAL_BANDS[Math.min(6, seals)];
+    const pool = [...w.team.slice(0, size - 1), w.team[w.team.length - 1]];
+    const team = pool.map((s, i) => makeMonster(s, Math.min(92, band[0] + i + (i === pool.length - 1 ? 3 : 0) + (rematch ? 20 : 0))));
+    startBattle('gym', team, `${w.title}${rematch ? ' · Rematch' : ''}`,
+      `${w.line} ${w.name.split(' ')[1]} sent out ${SPECIES[team[0].speciesId].name}!`, `warden:${town}`);
+  }
+  function startArchon() {
+    const rematch = !!flags.archon_defeated;
+    const team = ARCHON_TEAM.map((s, i) => makeMonster(s, Math.min(95, 50 + i + (rematch ? 20 : 0))));
+    startBattle('gym', team, `The Archon of the Astral Citadel${rematch ? ' · Rematch' : ''}`,
+      `Archon: "Six seals, one sky. Show me the trainer the Reach has made of you!" The Archon sent out ${SPECIES[team[0].speciesId].name}!`, 'archon');
+  }
+  function startAstraLegendary(id: string) {
+    const leg = ASTRA_LEGENDARIES.find((l) => l.id === id); if (!leg) return;
+    announceLegend('encounter', id);
+    const shiny = rollShiny(); if (shiny) announceShiny('encounter', id);
+    startBattle('legendary', [makeMonster(id, leg.level, shiny)], `Legendary · ${leg.town}`,
+      `The legendary ${SPECIES[id].name} (Lv ${leg.level}) appears in a blaze of starlight!`, `astra_legend:${id}`);
+  }
+  return { startWarden, startArchon, startAstraLegendary, startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena };
 }
 
 /* ---------- battle actions hook ---------- */
 export function useBattleActions(ctx: Record<string, any>) {
-  const { announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
+  const { flags, announceLegend, announceShiny, battle, lastHeal, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
   const activeMon = battle ? party[battle.playerIndex] : null;
@@ -239,7 +263,26 @@ export function useBattleActions(ctx: Record<string, any>) {
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
       logs.push(`You won ${reward} Beast Coins!`);
     }
-    if (b.kind === 'gym' && b.trainerId === 'arena') {
+    if (b.kind === 'gym' && b.trainerId === 'archon') {
+      const first = !flags.archon_defeated;
+      setMoney((m) => m + (first ? 10000 : 5000));
+      if (first) setFlags((f) => ({ ...f, archon_defeated: true, regions_merged: true }));
+      logs.push(first
+        ? '🏆 You defeated the Archon! The Vale and the Astra Reach are one world again: your teams, boxes, coins and bags merge permanently!'
+        : 'Rematch won! You earned 5000 Beast Coins!');
+    } else if (b.kind === 'gym' && b.trainerId && b.trainerId.startsWith('warden:')) {
+      const w = WARDENS[b.trainerId.slice(7)];
+      if (w) {
+        const first = !flags[w.flag];
+        const sealsBefore = WARDEN_FLAGS.filter((f) => flags[f]).length;
+        const reward = 1000 + sealsBefore * 600;
+        setMoney((m) => m + reward);
+        if (first) setFlags((f) => ({ ...f, [w.flag]: true, [`sealband_${w.flag}`]: sealsBefore }));
+        logs.push(first
+          ? `✨ You won ${reward} Beast Coins and the ${w.seal}! (${sealsBefore + 1}/6 seals)`
+          : `Rematch won! You earned ${reward} Beast Coins!`);
+      }
+    } else if (b.kind === 'gym' && b.trainerId === 'arena') {
       const reward = 800 + arenaStreak * 400;
       setMoney((m) => m + reward);
       setArenaStreak(arenaStreak + 1);

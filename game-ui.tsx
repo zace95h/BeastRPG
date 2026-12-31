@@ -2126,7 +2126,6 @@ export function GemStore(ctx: Record<string, any>) {
 
 export function Panels(ctx: Record<string, any>) {
   const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts, saveId, posRef, showNotice } = ctx;
-  const [gfxMode, setGfxMode] = useState<string>(() => { try { return localStorage.getItem('bv-gfx-mode') || 'auto'; } catch { return 'auto'; } });
   const [dexQuery, setDexQuery] = useState('');
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen' | 'unseen' | 'shiny'>('all');
   const [dexType, setDexType] = useState('all');
@@ -2999,22 +2998,6 @@ export function Panels(ctx: Record<string, any>) {
                               <MonsterSprite species={sp} className="mx-auto h-16 w-16" />
                               <span className="mt-1 block text-sm font-black text-white">{sp.name}{active && <span className="text-[#ffd54d]"> ✓</span>}</span>
                               <TypeChip type={sp.type} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </section>
-                    <section>
-                      <h3 className="font-display text-base font-extrabold">Graphics</h3>
-                      <p className="mt-0.5 text-sm font-semibold text-white/65">Auto adjusts to your device as you play. Pick a level to lock it in. Applies straight away and is remembered on this device.</p>
-                      <div className="mt-2.5 grid grid-cols-5 gap-2">
-                        {([['auto', 'Auto'], ['low', 'Low'], ['mid', 'Mid'], ['high', 'High'], ['ultra', 'Ultra']] as const).map(([id, label]) => {
-                          const active = gfxMode === id;
-                          return (
-                            <button key={id} type="button" aria-pressed={active}
-                              onClick={() => { setGfxMode(id); try { localStorage.setItem('bv-gfx-mode', id); } catch { /* noop */ } window.dispatchEvent(new CustomEvent('bv-gfx-mode', { detail: id })); }}
-                              className={`rounded-2xl border-2 px-2 py-3 text-center text-sm font-black transition active:scale-[.98] ${active ? 'border-[#ffd54d] bg-[#ffd54d]/15 text-white' : 'border-white/20 bg-white/10 text-white/75 hover:bg-white/15'}`}>
-                              {label}{active && <span className="block text-[#ffd54d]">✓</span>}
                             </button>
                           );
                         })}

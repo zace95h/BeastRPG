@@ -447,6 +447,21 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: dex.shinyCaught.length > 0,
     },
     {
+      label: 'Astra Reach · Warden Seals',
+      progress: `${['warden_prismere','warden_cindervault','warden_verdigris','warden_galewatch','warden_frostveil','warden_umbrafen'].filter((f) => flags[f]).length}/6 seals · portal shrine at Lv60`,
+      done: ['warden_prismere','warden_cindervault','warden_verdigris','warden_galewatch','warden_frostveil','warden_umbrafen'].every((f) => flags[f]),
+    },
+    {
+      label: 'Defeat the Archon · merge the worlds',
+      progress: flags.regions_merged ? 'Vale and Astra Reach merged ✨' : 'Astral Citadel · needs all six seals',
+      done: !!flags.regions_merged,
+    },
+    {
+      label: 'Astra legendaries',
+      progress: `${['aurorath','eclipsara','astralsteed'].filter((id) => dex.caught.includes(id)).length}/3 caught · Frostveil, Umbrafen, Citadel`,
+      done: ['aurorath','eclipsara','astralsteed'].every((id) => dex.caught.includes(id)),
+    },
+    {
       label: 'Catch legendaries',
       progress: `${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught · shrines Lv45-55, bring Ultra Balls`,
       done: Object.values(SPECIES).filter((s) => s.legendary).every((s) => dex.caught.includes(s.id)),

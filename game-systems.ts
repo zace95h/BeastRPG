@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, teachMove, MOVES, evOf, evTotal, starterInventory, xpNeed } from './game-monsters';
 import type { Monster } from './game-monsters';
-import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, migrateValePos, oldPosShift, rollRoamerPresence, setActiveRegion, zoneAt } from './game-world';
+import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, oldPosShift, rollRoamerPresence, setActiveRegion, zoneAt } from './game-world';
 import type { RegionId } from './game-world';
 import { preloadSprites } from './game-assets';
 import type { RarityTier } from './game-world';
 
 /* ---------------- records API ---------------- */
 
-/* Supabase accounts: email/password login, one cloud save per account.
+/* Supabase accounts: username-or-email login (email required at signup
+   for password recovery), one cloud save per account.
    Publishable key is public by design; row-level security protects saves. */
 export const SB_URL = 'https://wzlhqlwqmoopzeaiheaf.supabase.co';
 export const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
@@ -27,7 +28,13 @@ export async function sbFetch(path: string, init: RequestInit = {}, token?: stri
   });
   const text = await res.text();
   let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const raw = String((data && (data.msg || data.message || data.error_description || data.error)) || '');
+    if (/game_saves_trainer_name_unique|duplicate key/i.test(raw + ' ' + JSON.stringify(data || {}))) {
+      throw new Error('That trainer username is already taken. Try a different name.');
+    }
+    throw new Error(raw || `Request failed (${res.status})`);
+  }
   return data;
 }
 export async function sbEnsureSession(): Promise<SbSession | null> {
@@ -48,6 +55,42 @@ export async function sbAuth(mode: 'login' | 'signup', email: string, password: 
     sbStoreSession(session); return session;
   }
   return null; /* email confirmation still on */
+}
+export const isEmailAddress = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+/* Username login/recovery go through the username-auth Edge Function so
+   the account email behind a username is never exposed to the browser. */
+export async function sbUsernameAuth(action: 'login' | 'recover', username: string, password?: string): Promise<SbSession | null> {
+  const data = await sbFetch('/functions/v1/username-auth', {
+    method: 'POST',
+    body: JSON.stringify({ action, username: username.trim(), password, redirectTo: window.location.origin + window.location.pathname }),
+  });
+  if (action === 'login' && data && data.access_token && data.user) {
+    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    sbStoreSession(session); return session;
+  }
+  return null;
+}
+export async function sbRequestPasswordReset(email: string) {
+  await sbFetch('/auth/v1/recover?redirect_to=' + encodeURIComponent(window.location.origin + window.location.pathname), {
+    method: 'POST', body: JSON.stringify({ email: email.trim() }),
+  });
+}
+export async function sbUpdatePassword(password: string) {
+  const session = await sbEnsureSession();
+  if (!session) throw new Error('Your reset link has expired. Request a new one.');
+  await sbFetch('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password }) }, session.access_token);
+}
+/* Server-side availability across ALL accounts (the unique index is the
+   final word; this is just the friendly pre-check). Returns null when the
+   check could not run, so callers do not claim a name is available. */
+export async function sbUsernameAvailable(name: string): Promise<boolean | null> {
+  try {
+    const session = await sbEnsureSession();
+    const data = await sbFetch('/rest/v1/rpc/username_available', {
+      method: 'POST', body: JSON.stringify({ p_username: name.trim() }),
+    }, session?.access_token);
+    return typeof data === 'boolean' ? data : null;
+  } catch { return null; }
 }
 export async function sbSignOut() {
   const cur = sbLoadSession();
@@ -250,6 +293,9 @@ export function validateTrainerName(name: string, profiles: ProfileRecord[], exc
   if (!/^[A-Za-z0-9_]{3,16}$/.test(trimmed)) {
     return 'Use 3–16 characters: letters, numbers, and underscores only.';
   }
+  if (['trainer', 'guest', 'admin', 'system'].includes(trimmed.toLowerCase())) {
+    return `“${trimmed}” is reserved. Try a different name.`;
+  }
   const taken = profiles.some((p) => p.id !== excludeId
     && (p.value.trainerName?.trim() || 'Trainer').toLowerCase() === trimmed.toLowerCase());
   return taken ? `“${trimmed}” is already taken by another trainer profile. Try a different name.` : '';
@@ -283,12 +329,15 @@ export type Battle = {
   capture?: { itemId: string; stage: 'throw' | 'suck' | 'wiggle' | 'caught' | 'break'; key: number };
 };
 export type ChatMsg = { channel: string; color: string; from: string; text: string };
-/* Live chat/presence bridge: App registers the Supabase Realtime
-   broadcaster here; sendChat and announcements go through it.
-   No fake messages are ever generated. */
-export let liveBroadcast: ((msg: ChatMsg & { id: string }) => void) | null = null;
-export function setLiveBroadcast(fn: typeof liveBroadcast) { liveBroadcast = fn; }
-export const getLiveBroadcast = () => liveBroadcast;
+export const FAKE_CHAT: ChatMsg[] = [
+  { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: 'anyone up for the summit gym later? need one more' },
+  { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: 'mirror lake at sunset is so pretty omg' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: 'just caught a Nimbwool on sunpetal route, it follows me everywhere' },
+  { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: 'healing up in pebblebrook then hitting the cinder hills!!' },
+  { channel: 'Local', color: '#8be28b', from: 'Rexford', text: 'careful in whisperwood, Sable nearly wiped my team' },
+  { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: 'grinding caphopper in the forest if anyone wants to join' },
+  { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
+];
 
 /* ---------------- Daily Quests + Achievements ----------------
    Daily set is chosen deterministically from the player's local calendar
@@ -323,8 +372,7 @@ export function sanitizeDaily(v?: Partial<DailyQuestState> | null): DailyQuestSt
     zonesVisited: Array.isArray(v.zonesVisited) ? v.zonesVisited.filter((x) => typeof x === 'string') : [],
   };
 }
-/* Only zones reachable from the start, so the daily is never impossible. */
-export const DAILY_CATCH_ZONES = ['Bramblevale Town', 'Sunpetal Fields', 'Whisperwood Forest', 'Verdant Hollow'];
+export const DAILY_CATCH_ZONES = ['Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills'];
 export const DAILY_POOL: DailyQuestDef[] = [
   { id: 'catch3', label: 'Catch 3 wild monsters', event: 'catch', target: 3, coins: 400, icon: '🔴' },
   { id: 'wildWin3', label: 'Win 3 wild battles', event: 'wildWin', target: 3, coins: 450, icon: '⚔️' },
@@ -376,16 +424,16 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: seenStage2 || seenFinal,
     },
     { label: 'Reach Mirror Lake', progress: flags.visited_lake ? 'Done' : 'North via Whisperwood', done: !!flags.visited_lake },
-    { label: 'Visit Pebblebrook Crossing', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
+    { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
     { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
-    { label: 'Gym 1 · Win the Verdant Badge', progress: flags.badge4 ? '1/8 badges' : 'Verdant Hollow · Sylva Lv20-23', done: !!flags.badge4 },
-    { label: 'Gym 2 · Win the Mirror Badge', progress: flags.badge3 ? '2/8 badges' : 'Mirrorport · Marina Lv26-30', done: !!flags.badge3 },
-    { label: 'Gym 3 · Win the Storm Badge', progress: flags.badge8 ? '3/8 badges' : 'Stormreach Town · Volta Lv33-37', done: !!flags.badge8 },
-    { label: 'Gym 4 · Win the Summit Badge', progress: badge ? '4/8 badges' : 'Frostpeak Village · Marisol Lv39-44', done: badge },
-    { label: 'Gym 5 · Win the Crystal Badge', progress: flags.badge7 ? '5/8 badges' : 'Crystalford · Vesper Lv45-51', done: !!flags.badge7 },
-    { label: 'Gym 6 · Win the Emberfall Badge', progress: flags.badge2 ? '6/8 badges' : 'Emberfall Basin · Pyra Lv52-58', done: !!flags.badge2 },
-    { label: 'Gym 7 · Win the Coral Badge', progress: flags.badge5 ? '7/8 badges' : 'Coral Bay Town · Nami Lv59-65', done: !!flags.badge5 },
-    { label: 'Gym 8 · Win the Dune Badge', progress: flags.badge6 ? '8/8 badges · whole valley open!' : 'Dunehaven · Bram Lv65-72', done: !!flags.badge6 },
+    { label: 'Gym 1 · Win the Verdant Badge', progress: flags.badge4 ? '1/8 badges' : 'Verdant Hollow, northwest · Sylva Lv13-16', done: !!flags.badge4 },
+    { label: 'Gym 2 · Win the Mirror Badge', progress: flags.badge3 ? '2/8 badges' : 'Mirrorport · Marina Lv20-23', done: !!flags.badge3 },
+    { label: 'Gym 3 · Win the Storm Badge', progress: flags.badge8 ? '3/8 badges' : 'Stormreach Town · Volta Lv27-30', done: !!flags.badge8 },
+    { label: 'Gym 4 · Win the Summit Badge', progress: badge ? '4/8 badges' : 'Summit Gym Grounds · Marisol Lv34-37', done: badge },
+    { label: 'Gym 5 · Win the Crystal Badge', progress: flags.badge7 ? '5/8 badges' : 'Crystalford · Vesper Lv41-44', done: !!flags.badge7 },
+    { label: 'Gym 6 · Win the Emberfall Badge', progress: flags.badge2 ? '6/8 badges' : 'Emberfall Basin · Pyra Lv48-51', done: !!flags.badge2 },
+    { label: 'Gym 7 · Win the Coral Badge', progress: flags.badge5 ? '7/8 badges' : 'Coral Bay Town · Nami Lv55-58', done: !!flags.badge5 },
+    { label: 'Gym 8 · Win the Dune Badge', progress: flags.badge6 ? '8/8 badges · whole valley open!' : 'Dunehaven · Bram Lv62-65', done: !!flags.badge6 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -434,7 +482,7 @@ export function buildQuestDerived(args: {
     { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
     { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 8 route trainers', icon: '🏅', current: trainersBeaten, target: 8, coins: 0, gems: 20 },
     { id: 'badge', name: 'Summit Champion', desc: 'Win the Summit Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
-    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 15 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 15, coins: 0, gems: 15 },
+    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
     { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
     { id: 'badge3', name: 'Mirrorport Champion', desc: 'Win the Mirror Badge', icon: '🌊', current: flags.badge3 ? 1 : 0, target: 1, coins: 0, gems: 55 },
     { id: 'badge8', name: 'Storm Champion', desc: 'Win the Storm Badge', icon: '🏅', current: flags.badge8 ? 1 : 0, target: 1, coins: 0, gems: 150 },
@@ -816,25 +864,10 @@ export function useItemsShop(ctx: Record<string, any>) {
     useItemOutside('berryTonic', index);
   }
   function sendChat() {
-    const text = chatInput.trim().slice(0, 240);
+    const text = chatInput.trim();
     if (!text) return;
-    const msg = { channel: 'World', color: '#8be28b', from: trainerName || 'Guest', text };
-    setChat((c) => [...c.slice(-29), msg]);
-    if (liveBroadcast) liveBroadcast({ ...msg, id: Math.random().toString(36).slice(2) + Date.now().toString(36) });
+    setChat((c) => [...c.slice(-29), { channel: 'Local', color: '#8be28b', from: trainerName || 'You', text }]);
     setChatInput('');
-    /* Close the keyboard and restore the fullscreen/landscape state
-       the chat focus interrupted, so the chat returns to its place. */
-    try { (document.activeElement as HTMLElement | null)?.blur?.(); } catch { /* ignore */ }
-    try {
-      const wasFull = (window as any).__bvChatWasFullscreen;
-      (window as any).__bvChatWasFullscreen = false;
-      if (wasFull && !document.fullscreenElement) {
-        const el: any = document.documentElement;
-        const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
-        const lock = () => { try { void (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}); } catch { /* ignore */ } };
-        if (req && req.then) req.then(lock).catch(() => {}); else lock();
-      }
-    } catch { /* ignore */ }
   }
   return { buyItem, sellItem, useItemOutside, usePotionOutside, sendChat };
 }
@@ -969,7 +1002,7 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
 /* ---------- auth + setup hook ---------- */
 export function useAuthSetup(ctx: Record<string, any>) {
-  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
+  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, setNameAvailability, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
   /* Load every trainer profile: one game_saves record per profile. */
   async function loadProfiles() {
     setLoadingSave(true);
@@ -999,20 +1032,55 @@ export function useAuthSetup(ctx: Record<string, any>) {
        values as a fallback and sync state from them. */
     const domEmail = (document.getElementById('auth-email') as HTMLInputElement | null)?.value || '';
     const domPassword = (document.getElementById('auth-password') as HTMLInputElement | null)?.value || '';
-    const email = (authEmail || domEmail).trim();
+    const identifier = (authEmail || domEmail).trim();
     const password = authPassword || domPassword;
     if (domEmail && !authEmail) setAuthEmail(domEmail);
     if (domPassword && !authPassword) setAuthPassword(domPassword);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
+    if (mode === 'signup' && !isEmailAddress(identifier)) {
+      setStatus('Enter a valid email address to create an account. It is needed for password recovery; afterwards you can log in with your trainer username.'); return;
+    }
+    if (mode === 'login' && !isEmailAddress(identifier) && !/^[A-Za-z0-9_]{3,16}$/.test(identifier)) {
+      setStatus('Enter your trainer username or your email address.'); return;
+    }
     if (password.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
     setAuthBusy(true); setStatus('');
     try {
-      const session = await sbAuth(mode, email, password);
+      const session = isEmailAddress(identifier)
+        ? await sbAuth(mode, identifier, password)
+        : await sbUsernameAuth('login', identifier, password);
       if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
       setSbUser(session.user); setAuthPassword('');
       await loadProfiles();
     } catch (e: any) {
-      setStatus(e && e.message ? String(e.message) : 'Could not log in. Check your email and password.');
+      setStatus(mode === 'login' ? 'Could not log in. Check your username or email and password.' : (e && e.message ? String(e.message) : 'Could not create the account.'));
+    } finally { setAuthBusy(false); }
+  }
+  async function handleForgotPassword() {
+    const domEmail = (document.getElementById('auth-email') as HTMLInputElement | null)?.value || '';
+    const identifier = (authEmail || domEmail).trim();
+    if (!isEmailAddress(identifier) && !/^[A-Za-z0-9_]{3,16}$/.test(identifier)) {
+      setStatus('Enter your trainer username or the email on your account.'); return;
+    }
+    setAuthBusy(true); setStatus('');
+    try {
+      if (isEmailAddress(identifier)) await sbRequestPasswordReset(identifier);
+      else await sbUsernameAuth('recover', identifier);
+    } catch { /* Deliberately generic: never reveal whether an account exists. */ }
+    finally { setAuthBusy(false); }
+    setStatus('If an account matches, a password reset link is on its way to the email on file. Check your inbox and spam folder.');
+  }
+  async function handleResetPassword() {
+    if ((recoveryPassword || '').length < 6) { setStatus('Password must be at least 6 characters.'); return; }
+    if (recoveryPassword !== recoveryConfirm) { setStatus('The two passwords do not match.'); return; }
+    setAuthBusy(true); setStatus('');
+    try {
+      await sbUpdatePassword(recoveryPassword);
+      setRecoveryPassword(''); setRecoveryConfirm('');
+      setAuthFlow('login');
+      setStatus('Password updated. You are logged in.');
+      await loadProfiles();
+    } catch (e: any) {
+      setStatus(e && e.message ? String(e.message) : 'Could not update the password. Request a new reset link.');
     } finally { setAuthBusy(false); }
   }
   async function handleSignOutAccount() {
@@ -1020,11 +1088,35 @@ export function useAuthSetup(ctx: Record<string, any>) {
   }
   useEffect(() => {
     preloadSprites();
+    /* Password-reset links land back here with recovery tokens in the hash. */
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (hash.get('type') === 'recovery' && hash.get('access_token')) {
+      const access = hash.get('access_token') || '';
+      void (async () => {
+        try {
+          const user = await sbFetch('/auth/v1/user', {}, access);
+          sbStoreSession({ access_token: access, refresh_token: hash.get('refresh_token') || '', expires_at: Math.floor(Date.now() / 1000) + Number(hash.get('expires_in') || 3600), user });
+          setSbUser(user); setProfiles([]); setAuthFlow('reset'); setStatus('');
+        } catch { setStatus('That reset link has expired. Request a new one below.'); setAuthFlow('forgot'); }
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* noop */ }
+        setLoadingSave(false);
+      })();
+      return;
+    }
     void loadProfiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* chat autoscroll (live messages only) */
+  /* fake chat rotation + autoscroll */
+  useEffect(() => {
+    if (!started) return;
+    let i = 4;
+    const t = setInterval(() => {
+      setChat((c) => [...c.slice(-29), FAKE_CHAT[i % FAKE_CHAT.length]]);
+      i += 1;
+    }, 22000);
+    return () => clearInterval(t);
+  }, [started]);
   useEffect(() => {
     const el = chatScrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -1066,9 +1158,18 @@ export function useAuthSetup(ctx: Record<string, any>) {
     setPendingTrainerName('');
     setAuthFlow('starter');
   }
-  function confirmCreateName() {
+  async function confirmCreateName() {
     const error = validateTrainerName(newTrainerName, profiles);
     if (error) { setStatus(error); return; }
+    setAuthBusy(true);
+    const available = await sbUsernameAvailable(newTrainerName);
+    setAuthBusy(false);
+    if (available === false) {
+      setNameAvailability('taken');
+      setStatus(`“${newTrainerName.trim()}” is already taken by another trainer. Try a different name.`);
+      return;
+    }
+    if (available === true) setNameAvailability('available');
     setStatus('');
     setGuestMode(false); guestRef.current = false;
     setPendingTrainerName(newTrainerName.trim());
@@ -1108,7 +1209,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
         dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [], trainerXp: 0,
-        flags: {}, badge: false, worldVersion: 4, dex: initialDex,
+        flags: {}, badge: false, worldVersion: 3, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
       pendingSaveRef.current = {
@@ -1127,7 +1228,16 @@ export function useAuthSetup(ctx: Record<string, any>) {
         setProfiles((ps) => [{ id: rec.id, value: rec.value, created_at: rec.created_at, updated_at: rec.updated_at }, ...ps]);
         setAutosaveStatus('saved');
         setLastSavedTime(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
-      } catch {
+      } catch (e: any) {
+        if (e && /already taken/i.test(String(e.message || ''))) {
+          /* Lost the race for this username: back to name entry, do not
+             enter the world with an unsavable duplicate name. */
+          setCreatingProfile(false);
+          setPendingTrainerName(name);
+          setAuthFlow('create');
+          setStatus(`“${name}” was just taken by another trainer. Choose a different username.`);
+          return;
+        }
         /* Enter anyway: autosave retries the create (same idempotency
            key while the value is unchanged). */
         setAutosaveStatus('error');
@@ -1140,11 +1250,11 @@ export function useAuthSetup(ctx: Record<string, any>) {
     enterWorld(SPAWN);
     setDialogue({
       name: 'Professor Wren',
-      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Fields east, Whisperwood Forest and Mirror Lake north, Pebblebrook Crossing across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
+      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Route east, Whisperwood Forest and Mirror Lake north, Pebblebrook Village across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
     });
   }
   /* Save-value snapshot + change detection (timestamps excluded). */
-  return { loadProfiles, handleAuth, handleSignOutAccount, markVisited, enterWorld, playGuest, confirmCreateName, chooseStarter };
+  return { loadProfiles, handleAuth, handleForgotPassword, handleResetPassword, handleSignOutAccount, markVisited, enterWorld, playGuest, confirmCreateName, chooseStarter };
 }
 
 /* Save-value change detection (timestamps excluded). */
@@ -1172,7 +1282,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 4, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
+      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
       trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
@@ -1196,9 +1306,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     setRenameTarget(null); setRenameError('');
     setParty(loadedParty);
-    if (setLastHeal) setLastHeal(v.lastHeal && (v.region || 'vale') === 'vale' && (v.worldVersion ?? 0) < 4
-      ? { ...v.lastHeal, ...migrateValePos(...(() => { const q = v.worldVersion === 2 ? oldPosShift(v.lastHeal.x, v.lastHeal.y) : v.lastHeal; return [q.x, q.y] as [number, number]; })()) }
-      : v.lastHeal || null);
+    if (setLastHeal) setLastHeal(v.lastHeal && v.worldVersion === 2 ? { ...v.lastHeal, ...oldPosShift(v.lastHeal.x, v.lastHeal.y) } : v.lastHeal || null);
     setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
@@ -1258,10 +1366,9 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setActiveRegion(loadedRegion); if (setRegion) setRegion(loadedRegion);
     /* Saves from the old small map have no worldVersion: keep progress, respawn in town.
        worldVersion 2 = 192-wide map: shift positions that were in a moved town. */
-    if (((v.worldVersion ?? 0) >= 2 && (v.worldVersion ?? 0) <= 4) && v.player && typeof v.player.x === 'number') {
+    if ((v.worldVersion === 2 || v.worldVersion === 3) && v.player && typeof v.player.x === 'number') {
       const raw = { x: v.player.x + (Number.isInteger(v.player.x) ? 0.5 : 0), y: v.player.y + (Number.isInteger(v.player.y) ? 0.5 : 0) };
-      enterWorld((v.region || 'vale') !== 'vale' || v.worldVersion === 4 ? raw
-        : migrateValePos(...(() => { const q = v.worldVersion === 2 ? oldPosShift(raw.x, raw.y) : raw; return [q.x, q.y] as [number, number]; })()));
+      enterWorld(v.worldVersion === 2 ? oldPosShift(raw.x, raw.y) : raw);
       showNotice(`Welcome back, ${name}!`);
     } else {
       enterWorld(SPAWN);
@@ -1291,10 +1398,15 @@ export function useSaveProfile(ctx: Record<string, any>) {
     }
     loginProfile(profile);
   }
-  function submitRename() {
+  async function submitRename() {
     if (!renameTarget) return;
     const error = validateTrainerName(renameText, profiles, renameTarget.id);
     if (error) { setRenameError(error); return; }
+    const available = await sbUsernameAvailable(renameText);
+    if (available === false) {
+      setRenameError(`“${renameText.trim()}” is already taken by another trainer. Try a different name.`);
+      return;
+    }
     loginProfile(renameTarget, renameText.trim());
   }
   /* Autosave: writes only the active profile's own record (or creates it

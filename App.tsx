@@ -11,7 +11,7 @@ import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt, setActiveRegion, REGION_ARRIVAL } from './game-world';
 import type { RegionId } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
-import { SB_URL, SB_KEY, setLiveBroadcast, getLiveBroadcast, COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
+import { COSMETICS, COSMETIC_SLOTS, FAKE_CHAT, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
 import { useBattleActions, useBattleStarters } from './game-battles';
 import { useOverworld } from './game-overworld';
@@ -35,7 +35,7 @@ if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
 
 /* ---------------- app ---------------- */
 
-const SPAWN = { x: 24.5, y: 99.5 };
+const SPAWN = { x: 21, y: 95 };
 
 export default function App() {
   const [loadingSave, setLoadingSave] = useState(true);
@@ -45,7 +45,10 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const [profilesError, setProfilesError] = useState('');
-  const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter'>('login');
+  const [authFlow, setAuthFlow] = useState<'login' | 'create' | 'starter' | 'forgot' | 'reset'>('login');
+  const [nameAvailability, setNameAvailability] = useState<'idle' | 'checking' | 'available' | 'taken' | 'unknown'>('idle');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryConfirm, setRecoveryConfirm] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [newTrainerName, setNewTrainerName] = useState('');
   const [pendingTrainerName, setPendingTrainerName] = useState('');
@@ -212,7 +215,7 @@ export default function App() {
   const [gatePopup, setGatePopup] = useState('');
   const [prompt, setPrompt] = useState('');
   const [clock, setClock] = useState('10:24');
-  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const [chat, setChat] = useState<ChatMsg[]>(FAKE_CHAT.slice(0, 4));
   const [chatInput, setChatInput] = useState('');
   const [chatOpen, setChatOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [questOpen, setQuestOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
@@ -258,8 +261,6 @@ export default function App() {
   const evoAppliedRef = useRef<Set<string>>(new Set());
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
-  const regionRef = useRef<RegionId>('vale');
-  const playerLevelRef = useRef(1);
   stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker , isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
@@ -280,7 +281,6 @@ export default function App() {
   const monsterLevel = party.length ? Math.max(...party.map((m) => m.level)) : 1;
   const trainerProg = trainerXpProgress(trainerXp);
   const playerLevel = trainerProg.level;
-  regionRef.current = region; playerLevelRef.current = playerLevel;
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
   const teleportRegion = (target: RegionId) => {
     if (target !== region && !flags.regions_merged && !(region === 'astra' && !flags.astra_starter_chosen && !regionStash.vale)) {
@@ -473,31 +473,43 @@ export default function App() {
       arenaBest: num((stored as Partial<LifetimeCounters>).arenaBest),
     };
   }
-  /* Real announcements: broadcast to every online player. */
-  function announceLive(text: string) {
-    const msg = { channel: 'World', color: '#ffd54d', from: '★', text };
-    setChat((c) => [...c.slice(-29), msg]);
-    if (getLiveBroadcast()) getLiveBroadcast()!({ ...msg, id: Math.random().toString(36).slice(2) + Date.now().toString(36) });
-  }
+  /* Fake players react in chat when a legendary is met or caught. */
   function announceLegend(event: 'encounter' | 'caught', speciesId: string) {
     const name = SPECIES[speciesId].name;
-    announceLive(event === 'caught'
-      ? `${trainerName || 'A trainer'} caught the legendary ${name}!`
-      : `${trainerName || 'A trainer'} encountered the legendary ${name}!`);
+    const lines: ChatMsg[] = event === 'caught'
+      ? [
+        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `WAIT. someone just CAUGHT ${name}?!?!` },
+        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `the legendary ${name}?? screenshot or it didn't happen` },
+        { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: `legendary ${name} caught. the valley will remember this` },
+      ]
+      : [
+        { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: `omg the sky just did something weird — is that ${name} waking up??` },
+        { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: `I can feel that aura from here. good luck against ${name}!!` },
+      ];
+    setChat((c) => [...c.slice(-27), ...lines]);
   }
+  /* Fake players react in chat when a shiny is met or caught. */
   function announceShiny(event: 'encounter' | 'caught', speciesId: string) {
     const name = SPECIES[speciesId].name;
-    announceLive(event === 'caught'
-      ? `✨ ${trainerName || 'A trainer'} caught a SHINY ${name}! ✨`
-      : `✨ ${trainerName || 'A trainer'} encountered a SHINY ${name}! ✨`);
+    const lines: ChatMsg[] = event === 'caught'
+      ? [
+        { channel: 'World', color: '#ffd54d', from: 'LunaMoon', text: `✨ SHINY ${name} CAUGHT ✨ I am actually shaking rn` },
+        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `1 in 2,500 and they got it. shiny ${name} is real!!` },
+        { channel: 'Guild', color: '#7ec8f7', from: 'BerryBee', text: `that alternate-color ${name} is going to sparkle everywhere it goes` },
+      ]
+      : [
+        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `WAIT. is that a SHINY ${name}?! sparkles and everything ✨` },
+        { channel: 'Local', color: '#8be28b', from: 'Rexford', text: `do NOT faint the shiny ${name}. weaken it gently!!` },
+      ];
+    setChat((c) => [...c.slice(-27), ...lines]);
   }
 
   /* ---------- dex + evolution ---------- */
   const { markDex, eligibleEvolutions, queueEvolutions, currentEvo, currentEvoKey, cancelEvolution, finishEvolutionStep } = useDexEvolution({
     setDex, evoCancelledRef, setEvoQueue, evoAppliedRef, setParty, party, bumpCounters, evoQueue, evoTimersRef, evoPhase, changeInventory, setEvoShowNew, setEvoFlashWhite, setEvoPhase,
   });
-  const { loadProfiles, handleAuth, handleSignOutAccount, markVisited, enterWorld, playGuest, confirmCreateName, chooseStarter } = useAuthSetup({
-    setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setTrainerXp, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
+  const { loadProfiles, handleAuth, handleForgotPassword, handleResetPassword, handleSignOutAccount, markVisited, enterWorld, playGuest, confirmCreateName, chooseStarter } = useAuthSetup({
+    setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setTrainerXp, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, setNameAvailability, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
   });
   const { loginProfile, openProfile, submitRename, performSave, saveGame, logout, deleteProfile } = useSaveProfile({
     box, saveStateRef, setLastHeal, lastHeal, posRef, setRegion, setRegionStash, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
@@ -540,86 +552,6 @@ export default function App() {
     window.addEventListener('pointerdown', goFull);
     return () => { cancelAnimationFrame(raf1); window.removeEventListener('pointerdown', goFull); };
   }, [started]);
-
-  /* ---------- live players: Supabase Realtime presence + chat ---------- */
-  useEffect(() => {
-    if (!started) return;
-    let channel: any = null; let client: any = null; let timer: any = null; let dead = false;
-    const myKey = (sbUser?.id || 'guest') + ':' + Math.random().toString(36).slice(2, 8);
-    const seenMsg = new Set<string>();
-    (async () => {
-      try {
-        const mod: any = await import(/* @vite-ignore */ 'https://esm.sh/@supabase/supabase-js@2');
-        if (dead) return;
-        client = mod.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
-        channel = client.channel('beast-vale-live', { config: { presence: { key: myKey }, broadcast: { self: false } } });
-        channel.on('broadcast', { event: 'chat' }, ({ payload }: any) => {
-          if (!payload || seenMsg.has(payload.id)) return;
-          seenMsg.add(payload.id);
-          setChat((c) => [...c.slice(-29), { channel: String(payload.channel || 'World').slice(0, 12), color: String(payload.color || '#8be28b'), from: String(payload.from || 'Trainer').slice(0, 24), text: String(payload.text || '').slice(0, 240) }]);
-        });
-        const syncPresence = () => {
-          const state = channel.presenceState();
-          const others: Wanderer[] = [];
-          for (const [key, metas] of Object.entries<any>(state)) {
-            if (key === myKey) continue;
-            const m = (metas as any[])[(metas as any[]).length - 1];
-            if (!m || m.region !== regionRef.current) continue;
-            const prev = wanderersRef.current.find((w: any) => w.name === m.name && Math.hypot(w.x - m.x, w.y - m.y) < 30);
-            others.push({
-              name: String(m.name || 'Trainer').slice(0, 24), level: Number(m.level) || 1,
-              x: prev ? prev.x : m.x, y: prev ? prev.y : m.y, tx: m.x, ty: m.y,
-              color: m.color || '#2f7a3d', hair: m.hair || '#22304a',
-              route: [], wp: 0, pause: 0, faceX: m.faceX ?? 0, faceY: m.faceY ?? 1,
-              moving: !!prev && Math.hypot(m.x - prev.x, m.y - prev.y) > 0.15,
-              companion: m.companion || undefined,
-              cx: prev ? prev.cx : m.x - 0.7, cy: prev ? prev.cy : m.y + 0.3, region: m.region,
-            } as Wanderer);
-          }
-          wanderersRef.current = others.slice(0, 24);
-        };
-        channel.on('presence', { event: 'sync' }, syncPresence);
-        await channel.subscribe(async (status: string) => {
-          if (status !== 'SUBSCRIBED' || dead) return;
-          setLiveBroadcast((msg) => { try { void channel.send({ type: 'broadcast', event: 'chat', payload: msg }); } catch { /* ignore */ } });
-          const track = () => {
-            const leadMon = stateRef.current.party.find((m: any) => m.hp > 0) || stateRef.current.party[0];
-            void channel.track({
-              name: stateRef.current.trainerName || 'Guest', level: playerLevelRef.current,
-              x: posRef.current.x, y: posRef.current.y, region: regionRef.current,
-              faceX: faceRef.current.x, faceY: faceRef.current.y,
-              companion: leadMon ? leadMon.speciesId : undefined,
-              color: avatarRef.current.girl ? '#c9577b' : '#2f7a3d', hair: '#22304a',
-            });
-          };
-          track();
-          timer = setInterval(track, 1200);
-        });
-      } catch { /* offline: solo play, no fake players */ }
-    })();
-    return () => {
-      dead = true;
-      if (timer) clearInterval(timer);
-      setLiveBroadcast(null);
-      wanderersRef.current = [];
-      try { if (channel) void client?.removeChannel(channel); } catch { /* ignore */ }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, sbUser?.id]);
-
-  /* Keep the chat panel above the mobile keyboard while typing. */
-  useEffect(() => {
-    const vv = (window as any).visualViewport;
-    if (!vv) return;
-    const onResize = () => {
-      const el = document.getElementById('bv-chat-panel');
-      if (!el) return;
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      el.style.bottom = kb > 40 ? `${kb + 8}px` : '';
-    };
-    vv.addEventListener('resize', onResize); vv.addEventListener('scroll', onResize);
-    return () => { vv.removeEventListener('resize', onResize); vv.removeEventListener('scroll', onResize); };
-  }, []);
 
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
   use3DRenderer({
@@ -771,18 +703,35 @@ export default function App() {
 
   const filteredProfiles = profiles.filter((p) =>
     profileDisplayName(p).toLowerCase().includes(searchQuery.trim().toLowerCase()));
-  const createNameError = newTrainerName ? validateTrainerName(newTrainerName, profiles) : '';
+  const createNameError = newTrainerName
+    ? validateTrainerName(newTrainerName, profiles)
+      || (nameAvailability === 'taken' ? `“${newTrainerName.trim()}” is already taken by another trainer. Try a different name.` : '')
+    : '';
+  /* Live username availability across all accounts, debounced. */
+  useEffect(() => {
+    const name = newTrainerName.trim();
+    if (!name || validateTrainerName(name, profiles)) { setNameAvailability('idle'); return; }
+    setNameAvailability('checking');
+    let live = true;
+    const t = setTimeout(() => {
+      void sbUsernameAvailable(name).then((available) => {
+        if (!live) return;
+        setNameAvailability(available === true ? 'available' : available === false ? 'taken' : 'unknown');
+      });
+    }, 450);
+    return () => { live = false; clearTimeout(t); };
+  }, [newTrainerName, profiles]);
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature62`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature64`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
   /* ---------------- render ---------------- */
 
   const screen = !started ? (
-    <TitleScreens {...{ authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename }} />
+    <TitleScreens {...{ authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, handleForgotPassword, handleResetPassword, nameAvailability, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename }} />
   ) : (
       <div className="relative w-full overflow-hidden bg-[#5db9f2]"
         style={{ height: 'calc(100dvh - var(--safe-area-inset-top))' }}>

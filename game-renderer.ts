@@ -79,9 +79,28 @@ export function use3DRenderer(ctx: Record<string, any>) {
       }
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      const ultraTier = (navigator.hardwareConcurrency || 4) >= 8 && ((navigator as any).deviceMemory || 8) >= 8;
-      const pixelCap = ultraTier ? 2 : 1.75; const pixelFloor = ultraTier ? 1.75 : 1.25;
-      let pixelScale = Math.min(pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
+      /* Per-device graphics tier: spec hints give a starting guess, measured
+         frame time is the ground truth and moves the tier up/down in Auto.
+         Manual override lives in Settings (bv-gfx-mode). */
+      const GFX_TIERS = [
+        { name: 'low', pixelCap: 1, pixelFloor: 0.85, shadow: 1024, shadowRange: 22, cull: 46, labelFar: 30, players: 8 },
+        { name: 'mid', pixelCap: 1.25, pixelFloor: 1, shadow: 1024, shadowRange: 26, cull: 52, labelFar: 34, players: 12 },
+        { name: 'high', pixelCap: 1.5, pixelFloor: 1.15, shadow: 1536, shadowRange: 30, cull: 58, labelFar: 38, players: 16 },
+        { name: 'ultra', pixelCap: 2, pixelFloor: 1.4, shadow: 2048, shadowRange: 34, cull: 64, labelFar: 42, players: 16 },
+      ];
+      const gfxMode = (() => { try { return localStorage.getItem('bv-gfx-mode') || 'auto'; } catch { return 'auto'; } })();
+      const gpuName = (() => { try { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : ''; } catch { return ''; } })();
+      const weakGpu = /mali-g3|mali-g5[12]|adreno \(tm\) [45]|powervr|swiftshader|llvmpipe/i.test(gpuName);
+      const cores = navigator.hardwareConcurrency || 4;
+      const ram = (navigator as any).deviceMemory || 0;
+      const touchDevice = window.matchMedia?.('(pointer: coarse)').matches;
+      let gfxTier = gfxMode !== 'auto' ? Math.max(0, GFX_TIERS.findIndex((t) => t.name === gfxMode))
+        : (() => { try { const raw = localStorage.getItem('bv-gfx-tier') || ''; const [t, ts] = raw.split(':'); const saved = Number(t);
+              /* saved tier expires after 14 days so the device re-probes */
+              if (Number.isFinite(saved) && saved >= 0 && saved <= 3 && Date.now() - Number(ts || 0) < 14 * 864e5) return saved; } catch { /* noop */ }
+            return weakGpu ? 0 : touchDevice ? 1 : cores >= 8 && ram !== 0 && ram < 4 ? 1 : 2; })();
+      let gfx = GFX_TIERS[gfxTier];
+      let pixelScale = Math.min(gfx.pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       glCanvas.addEventListener('webglcontextlost', (e: any) => {
@@ -94,8 +113,8 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#87ceeb');
-      scene.fog = new THREE.Fog('#a8dcf7', 42, 105);
-      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 320);
+      scene.fog = new THREE.Fog('#a8dcf7', 38, 78);
+      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 150);
       const skyUniforms = { topColor: { value: new THREE.Color('#3d8fd1') }, horizonColor: { value: new THREE.Color('#cfeeff') }, sunDir: { value: new THREE.Vector3(0.5, 0.7, 0.3) }, sunColor: { value: new THREE.Color('#fff2cc') } };
       const skyDome = new THREE.Mesh(new THREE.SphereGeometry(260, 24, 14), new THREE.ShaderMaterial({
         uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -109,9 +128,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const hemi = new THREE.HemisphereLight('#d8f0ff', '#4a7a3d', 1.18); scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff0c8', 2.3);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(ultraTier ? 2048 : 1536, ultraTier ? 2048 : 1536);
-      sun.shadow.camera.left = -36; sun.shadow.camera.right = 36;
-      sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
+      sun.shadow.mapSize.set(gfx.shadow, gfx.shadow);
+      sun.shadow.camera.left = -gfx.shadowRange; sun.shadow.camera.right = gfx.shadowRange;
+      sun.shadow.camera.top = gfx.shadowRange; sun.shadow.camera.bottom = -gfx.shadowRange;
       sun.shadow.camera.far = 160; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;
       scene.add(sun); scene.add(sun.target);
       const fill = new THREE.DirectionalLight('#cfe6ff', 0.7); fill.position.set(-12, 12, 14); scene.add(fill); scene.add(fill.target);
@@ -655,7 +674,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
         const facing = buildingFacing(b);
         g.rotation.y = facing === 1 ? Math.PI : facing === 2 ? Math.PI / 2 : facing === 3 ? -Math.PI / 2 : 0;
-        g.traverse((o: any) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; } });
+        g.traverse((o: any) => { if (o.material) { o.material = o.material.clone(); o.userData.origTransparent = !!o.material.transparent; } });
         scene.add(g); buildingGroups.push({ g, b });
       }
 
@@ -1288,7 +1307,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
       resize();
       const ro = new ResizeObserver(resize); ro.observe(glCanvas);
       const camPos = new THREE.Vector3(posRef.current.x, 9.5, posRef.current.y + 13.5);
-      let last = performance.now(); let shown = false; let frameAcc = 0; let frameCount = 0; let nearTrees: any[] = []; let nearTreesAt = 0;
+      let last = performance.now(); let shown = false; let frameAcc = 0; let frameCount = 0;
+      const gfxSessionStart = performance.now(); let gfxPromoted = false; let gfxFastStreak = 0;
+      const applyGfxTier = (save: boolean) => { gfx = GFX_TIERS[gfxTier]; pixelScale = Math.min(gfx.pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale); resize(); sun.shadow.mapSize.set(gfx.shadow, gfx.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.camera.left = -gfx.shadowRange; sun.shadow.camera.right = gfx.shadowRange; sun.shadow.camera.top = gfx.shadowRange; sun.shadow.camera.bottom = -gfx.shadowRange; sun.shadow.camera.updateProjectionMatrix(); if (save) { try { localStorage.setItem('bv-gfx-tier', gfxTier + ':' + Date.now()); } catch { /* noop */ } } }; let nearTrees: any[] = []; let nearTreesAt = 0;
       let prevPX = posRef.current.x; let prevPY = posRef.current.y; let walkPhase = 0;
       const daySky = new THREE.Color('#87ceeb'); const nightSky = new THREE.Color('#16233f'); const duskSky = new THREE.Color('#f2a56b');
       const frame3d = (now: number) => {
@@ -1308,11 +1329,22 @@ export function use3DRenderer(ctx: Record<string, any>) {
         }
         /* dynamic resolution: hold frame rate on weaker phones, sharpen on strong ones */
         frameAcc += rawDt; frameCount++;
-        if (frameCount >= 45) {
+        if (frameCount >= 90) {
           const avg = frameAcc / frameCount; frameAcc = 0; frameCount = 0;
-          const cap = Math.min(pixelCap, window.devicePixelRatio || 1);
-          if (avg > 0.027 && pixelScale > pixelFloor) { pixelScale = Math.max(pixelFloor, pixelScale - 0.25); renderer.setPixelRatio(pixelScale); resize(); }
-          else if (avg < 0.015 && pixelScale < cap) { pixelScale = Math.min(cap, pixelScale + 0.25); renderer.setPixelRatio(pixelScale); resize(); }
+          const cap = Math.min(gfx.pixelCap, window.devicePixelRatio || 1);
+          if (avg > 0.024 && pixelScale > gfx.pixelFloor) { pixelScale = Math.max(gfx.pixelFloor, pixelScale - 0.15); renderer.setPixelRatio(pixelScale); resize(); }
+          else if (avg > 0.024 && gfxMode === 'auto' && gfxTier > 0) {
+            gfxTier--; gfxFastStreak = 0;
+            /* a downgrade in the first minute is not saved: world-building
+               makes that sample unrepresentative */
+            applyGfxTier(now - gfxSessionStart > 60000);
+          }
+          else if (avg < 0.013 && pixelScale < cap) { pixelScale = Math.min(cap, pixelScale + 0.15); renderer.setPixelRatio(pixelScale); resize(); gfxFastStreak = 0; }
+          else if (avg < 0.013 && gfxMode === 'auto' && !gfxPromoted && gfxTier < 3 && now - gfxSessionStart > 60000) {
+            /* sustained fast frames earn one promotion per session */
+            if (++gfxFastStreak >= 7) { gfxTier++; gfxPromoted = true; gfxFastStreak = 0; applyGfxTier(true); }
+          }
+          else gfxFastStreak = 0;
         }
         const p = posRef.current; const f = faceRef.current;
         if (avatarRef.current.girl !== shownGirl || stateRef.current.cosmeticsEquipped?.character !== shownChar) {
@@ -1370,14 +1402,14 @@ export function use3DRenderer(ctx: Record<string, any>) {
             const sc = 0.75 + flow * 0.7; m.scale.set(sc, sc * 0.55, sc);
           });
         } else { beacon.visible = false; guideDots.forEach((m: any) => { m.visible = false; }); }
-        wanderMeshes.forEach((m: any, i: number) => { m.visible = i < wanderersRef.current.length; });
+        wanderMeshes.forEach((m: any, i: number) => { const w = wanderersRef.current[i]; m.visible = !!w && i < gfx.players && Math.hypot(w.x - posRef.current.x, w.y - posRef.current.y) < 48; });
         wanderersRef.current.forEach((w: any, i: number) => {
           const m = wanderMeshes[i]; if (!m) return;
           m.position.set(w.x, w.moving ? Math.abs(Math.sin(now / 140 + i)) * 0.04 : 0, w.y);
           m.rotation.y = Math.atan2(w.faceX, w.faceY);
           swingPerson(m, now / 130 + i * 2, w.moving ? 0.55 : Math.sin(now / 1000 + i) * 0.04);
         });
-        npcMeshes.forEach((m: any, i: number) => { swingPerson(m, now / 1100 + i * 1.7, 0.06); m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.32 + Math.sin(now / 320 + i) * 0.09; });
+        npcMeshes.forEach((m: any, i: number) => { const nd = Math.hypot(m.position.x - p.x, m.position.z - p.y); m.visible = nd < gfx.cull; if (!m.visible) return; swingPerson(m, now / 1100 + i * 1.7, 0.06); m.rotation.y = Math.sin(now / 2400 + i * 1.7) * 0.5; if (m.userData.marker) m.userData.marker.position.y = 2.32 + Math.sin(now / 320 + i) * 0.09; });
         waterIM.position.y = Math.sin(now / 900) * 0.02; sparkIM.material.opacity = 0.4 + Math.sin(now / 500) * 0.2;
         camYawRef.current -= viewRef.current.x * 0.005; /* inverted: drag right turns view left */
         camHeightRef.current = Math.max(4, Math.min(16, camHeightRef.current + viewRef.current.y * 0.04)); /* inverted vertical: drag up lowers camera, drag down raises it */
@@ -1428,6 +1460,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
         fill.position.set(p.x - 9, 13, p.y + 15); fill.target.position.set(p.x, 1, p.y);
         for (const { g, b } of buildingGroups) {
           const cx = b.x + b.w / 2; const cz = b.y + b.h / 2;
+          const bDist = Math.hypot(cx - p.x, cz - p.y);
+          g.visible = bDist < gfx.cull;
+          if (!g.visible) continue;
           const bx = cx - p.x; const bz = cz - p.y;
           const along = bx * Math.sin(yaw) + bz * Math.cos(yaw);
           const across = bx * Math.cos(yaw) - bz * Math.sin(yaw);
@@ -1439,7 +1474,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           }
           if (Math.abs(g.userData.fadeO - targetO) > 0.004) {
             g.userData.fadeO += (targetO - g.userData.fadeO) * Math.min(1, dt * 7);
-            for (const o of g.userData.fadeMats) { o.material.opacity = g.userData.fadeO; o.castShadow = g.userData.fadeO > 0.5; }
+            for (const o of g.userData.fadeMats) { o.material.opacity = g.userData.fadeO; o.castShadow = g.userData.fadeO > 0.5; const tr = g.userData.fadeO < 0.999 || o.userData.origTransparent; if (o.material.transparent !== tr) { o.material.transparent = tr; o.material.needsUpdate = true; } }
           }
           /* labels fade out when the camera is right on top of them (they'd fill the screen)
              and when far away in the fog */
@@ -1447,9 +1482,9 @@ export function use3DRenderer(ctx: Record<string, any>) {
           if (label) {
             const camD = Math.hypot(cx - camPos.x, 4.35 - camPos.y, cz - camPos.z);
             const near = Math.max(0, Math.min(1, (camD - 5) / 4));
-            const far = Math.max(0, Math.min(1, (78 - camD) / 14));
+            const far = Math.max(0, Math.min(1, (gfx.labelFar + 14 - camD) / 10));
             label.material.opacity = near * far;
-            const grow = Math.max(1, Math.min(2.1, camD / 17));
+            const grow = Math.max(1, Math.min(1.4, camD / 17));
             label.scale.set(label.userData.baseW * grow, label.userData.baseW * grow * 112 / 512, 1);
             label.visible = label.material.opacity > 0.02;
           }

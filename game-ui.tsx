@@ -1452,7 +1452,7 @@ export function Hud(ctx: Record<string, any>) {
 
             {/* chat */}
             {chatOpen && !storeOpen && (
-              <div id="bv-chat-panel" className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
+              <div className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
                 <div ref={chatScrollRef} className="chat-scroll h-24 overflow-y-auto pr-1 sm:h-28" aria-live="polite">
                   {chat.map((m, i) => (
                     <p key={i} className="wrap-anywhere text-[12.5px] font-semibold leading-snug">
@@ -1464,7 +1464,6 @@ export function Hud(ctx: Record<string, any>) {
                 </div>
                 <div className="mt-1.5 flex gap-1.5">
                   <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
-                    onFocus={() => { (window as any).__bvChatWasFullscreen = !!document.fullscreenElement; }}
                     onKeyDown={(e) => { if ((e.key || '') === 'Enter') sendChat(); }}
                     placeholder="Say something..."
                     aria-label="Chat message"
@@ -2636,7 +2635,7 @@ export function Panels(ctx: Record<string, any>) {
                       {mapMarker && <button type="button" className="btn btn-soft !min-h-[40px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
                     </div>
                     <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
-                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — in every town</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#1668b8]" />Shops — both towns</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#2e3f8f]" />Summit Gym — far northeast</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#3d7a34]" />Dark green — tall grass encounters</li>
@@ -2657,7 +2656,7 @@ export function Panels(ctx: Record<string, any>) {
                         {(LEGENDARY_RATES[location] ?? 0) > 0 ? ' · Legendary ~1%' : ''}
                       </p>
                       <p className="mt-1 text-sm font-bold text-white/70">
-                        Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
+                        Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
                       </p>
                       <p className="mt-1 text-sm font-bold text-[#ffd54d]">
                         ✨ Plus a 1 in 2,500 shiny chance on every wild encounter and shrine challenge, rolled independently.
@@ -3020,11 +3019,11 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
                     <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
                     <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Beast Ball.</li>
-                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in every town (none in Sunpetal Fields or Pebblebrook Crossing) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, Evolution/Boosts, Tools, TMs & HMs, and Held Items tabs, quantity controls, and buys items back at half price.</li>
+                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, Evolution/Boosts, Tools, TMs & HMs, and Held Items tabs, quantity controls, and buys items back at half price.</li>
                     <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Beast XP Candy, Level-Up Bonbons, XP Incense, and the Beast Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
                     <li><strong className="text-white">Gyms:</strong> 8 badge gyms in order, each unlocking the next region — Sylva in Verdant Hollow, Marina in Mirrorport, Volta in Stormreach, Marisol at the Summit, Vesper in Crystalford, Pyra in Emberfall Basin, Nami in Coral Bay, and the Dune Badge in Dunehaven. Leaders run from about Lv13 up to the low 60s.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
-                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
+                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny beasts:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Beast Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for Beast Coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>
@@ -3050,7 +3049,7 @@ export function Panels(ctx: Record<string, any>) {
 }
 
 export function TitleScreens(ctx: Record<string, any>) {
-  const { authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename } = ctx;
+  const { authBusy, authEmail, authFlow, authPassword, chooseStarter, confirmCreateName, createNameError, creatingProfile, deleteConfirmText, deleteError, deleteProfile, deleteTarget, filteredProfiles, guestMode, guestRef, handleAuth, handleForgotPassword, handleResetPassword, nameAvailability, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, handleSignOutAccount, loadProfiles, loadingSave, loginProfile, newTrainerName, openProfile, pendingTrainerName, playGuest, profiles, profilesError, renameError, renameTarget, renameText, sbUser, searchQuery, setAuthEmail, setAuthFlow, setAuthPassword, setDeleteConfirmText, setDeleteError, setDeleteTarget, setGuestMode, setNewTrainerName, setRenameError, setRenameTarget, setRenameText, setSearchQuery, setStatus, status, submitRename } = ctx;
   return (
     <>
       <div className="min-h-dvh overflow-x-clip">
@@ -3060,6 +3059,8 @@ export function TitleScreens(ctx: Record<string, any>) {
             {loadingSave ? 'Connecting to Bramblevale...'
               : authFlow === 'create' ? 'Create your trainer account'
               : authFlow === 'starter' ? 'Choose your first partner'
+              : authFlow === 'forgot' ? 'Forgot your password?'
+              : authFlow === 'reset' ? 'Set a new password'
               : sbUser ? 'Your trainer' : 'Log in'}
           </h1>
           {loadingSave ? (
@@ -3071,11 +3072,15 @@ export function TitleScreens(ctx: Record<string, any>) {
             <main className="anim-pop mx-auto mt-6 w-full max-w-2xl">
               <section className="mmo-panel-solid px-5 py-5">
                 <p className="text-sm font-semibold leading-snug text-white/80">
-                  {sbUser
+                  {authFlow === 'reset'
+                    ? 'Choose a new password for your account.'
+                    : authFlow === 'forgot'
+                    ? 'Enter your trainer username or the email on your account and we will send a reset link to that email.'
+                    : sbUser
                     ? `Signed in as ${sbUser.email || 'your account'}. Your trainer autosaves to the cloud, so you can play on any device.`
-                    : 'Log in with your email and password. Your trainer and progress are saved to your account in the cloud.'}
+                    : 'Log in with your trainer username or email. Creating an account needs an email so you can recover your password.'}
                 </p>
-                {sbUser && (
+                {sbUser && authFlow !== 'reset' && (
                   <button type="button" className="btn btn-soft mt-3 !min-h-[40px] text-sm" onClick={() => void handleSignOutAccount()}>
                     Sign out
                   </button>
@@ -3093,20 +3098,52 @@ export function TitleScreens(ctx: Record<string, any>) {
                     </div>
                   </div>
                 )}
-{!sbUser ? (
+{authFlow === 'reset' ? (
                   <div className="mt-4">
-                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
-                    <input id="auth-email" type="email" value={authEmail} autoComplete="email"
-                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }} onInput={(e) => setAuthEmail((e.target as HTMLInputElement).value)}
-                      placeholder="you@example.com"
+                    <label htmlFor="reset-password" className="font-display text-lg font-bold">New password</label>
+                    <input id="reset-password" type="password" value={recoveryPassword} autoComplete="new-password"
+                      onChange={(e) => { setRecoveryPassword(e.target.value); setStatus(''); }}
+                      placeholder="At least 6 characters"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    <label htmlFor="reset-confirm" className="font-display mt-4 block text-lg font-bold">Confirm new password</label>
+                    <input id="reset-confirm" type="password" value={recoveryConfirm} autoComplete="new-password"
+                      onChange={(e) => { setRecoveryConfirm(e.target.value); setStatus(''); }}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !authBusy) void handleResetPassword(); }}
+                      placeholder="Type it again"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleResetPassword()}>
+                        <Play size={18} /> {authBusy ? 'Please wait...' : 'Save new password'}
+                      </button>
+                    </div>
+                  </div>
+                ) : !sbUser ? (
+                  <div className="mt-4">
+                    <label htmlFor="auth-email" className="font-display text-lg font-bold">Username or email</label>
+                    <input id="auth-email" type="text" value={authEmail} autoComplete="username"
+                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }} onInput={(e) => setAuthEmail((e.target as HTMLInputElement).value)}
+                      placeholder="Trainer username or you@example.com"
+                      className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    {authFlow !== 'forgot' && (<>
                     <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
                     <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
                       onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }} onInput={(e) => setAuthPassword((e.target as HTMLInputElement).value)}
                       onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !authBusy) void handleAuth('login'); }}
                       placeholder="At least 6 characters"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
+                    </>)}
                     {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
+                    {authFlow === 'forgot' ? (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleForgotPassword()}>
+                          <Play size={18} /> {authBusy ? 'Please wait...' : 'Send reset link'}
+                        </button>
+                        <button type="button" className="btn btn-soft" disabled={authBusy} onClick={() => { setAuthFlow('login'); setStatus(''); }}>
+                          Back to log in
+                        </button>
+                      </div>
+                    ) : (
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => void handleAuth('login')}>
                         <Play size={18} /> {authBusy ? 'Please wait...' : 'Log in'}
@@ -3114,17 +3151,21 @@ export function TitleScreens(ctx: Record<string, any>) {
                       <button type="button" className="btn btn-teal" disabled={authBusy} onClick={() => void handleAuth('signup')}>
                         <UserPlus size={18} /> Create account
                       </button>
+                      <button type="button" className="btn btn-soft" disabled={authBusy} onClick={() => { setAuthFlow('forgot'); setStatus(''); }}>
+                        Forgot password?
+                      </button>
                       <button type="button" className="btn btn-soft" onClick={playGuest}>
                         Play as guest (not saved)
                       </button>
                     </div>
+                    )}
                   </div>
                 ) : authFlow === 'create' ? (
                   <div className="mt-4">
                     <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
                     <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
                       onChange={(e) => { setNewTrainerName(e.target.value); setStatus(''); }}
-                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !createNameError && newTrainerName) confirmCreateName(); }}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !createNameError && newTrainerName) void confirmCreateName(); }}
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <p className="mt-1.5 text-[13px] font-bold text-white/65">
@@ -3135,12 +3176,18 @@ export function TitleScreens(ctx: Record<string, any>) {
                         {createNameError || status}
                       </p>
                     )}
-                    {newTrainerName && !createNameError && (
+                    {newTrainerName && !createNameError && nameAvailability === 'checking' && (
+                      <p className="mt-2 text-sm font-black text-white/70">Checking if “{newTrainerName.trim()}” is available…</p>
+                    )}
+                    {newTrainerName && !createNameError && nameAvailability === 'available' && (
                       <p className="mt-2 text-sm font-black text-[#a5f29b]">✓ “{newTrainerName.trim()}” is available.</p>
                     )}
+                    {newTrainerName && !createNameError && nameAvailability === 'unknown' && (
+                      <p className="mt-2 text-sm font-black text-[#ffd54d]">Could not check availability right now. We will check again when you continue.</p>
+                    )}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" className="btn btn-primary" disabled={!newTrainerName || !!createNameError}
-                        onClick={confirmCreateName}>
+                      <button type="button" className="btn btn-primary" disabled={!newTrainerName || !!createNameError || authBusy || nameAvailability === 'checking'}
+                        onClick={() => void confirmCreateName()}>
                         <UserPlus size={18} /> Create account · choose starter
                       </button>
                       <button type="button" className="btn btn-soft" onClick={() => { setAuthFlow('login'); setStatus(''); }}>
@@ -3240,12 +3287,12 @@ export function TitleScreens(ctx: Record<string, any>) {
                     <label htmlFor="rename-trainer" className="mt-3 block text-sm font-black text-white/75">Trainer username</label>
                     <input id="rename-trainer" value={renameText} maxLength={16} autoComplete="off"
                       onChange={(e) => { setRenameText(e.target.value); setRenameError(''); }}
-                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && renameText) submitRename(); }}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && renameText) void submitRename(); }}
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     {renameError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{renameError}</p>}
                     <div className="mt-3.5 flex flex-wrap gap-2">
-                      <button type="button" className="btn btn-primary" disabled={!renameText} onClick={submitRename}>
+                      <button type="button" className="btn btn-primary" disabled={!renameText} onClick={() => void submitRename()}>
                         <Play size={16} /> Save name &amp; log in
                       </button>
                       <button type="button" className="btn btn-teal" onClick={() => loginProfile(renameTarget, 'Trainer')}>

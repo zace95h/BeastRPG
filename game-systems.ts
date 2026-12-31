@@ -271,7 +271,7 @@ export function formatCountdown(ms: number): string {
    are a deliberate grind (~175 faints/level at Lv48, ~1.69M XP
    total to cap) so players raise Dex beasts along the way.
    Payouts are halved (feature4c); dailies are a small top-up. */
-export const TRAINER_LEVEL_CAP = 60;
+export const TRAINER_LEVEL_CAP = Infinity; /* player level uncapped for now; beasts cap at 100 */
 export const trainerXpNeed = (level: number) => { const x = level - 1; return Math.round(50 + 45 * x + 2.2 * x * x + 0.5 * x * x * x); };
 export function trainerLevelFromXp(totalXp: number): number {
   let level = 1; let rest = Math.max(0, Math.floor(totalXp || 0));
@@ -1323,7 +1323,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     const v = migrateSave(profile.value);
     const name = nameOverride || v.trainerName?.trim() || 'Trainer';
     /* Old saves have no shiny flag / Dex arrays: default to non-shiny. */
-    const loadedParty = v.party.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined }));
+    const loadedParty = v.party.map((m) => ({ ...m, level: Math.max(1, Math.min(100, m.level || 1)), speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined }));
     setGuestMode(false); guestRef.current = false;
     setTrainerName(name);
     setProfileCreatedAt(v.createdAt || profile.created_at || new Date().toISOString());
@@ -1341,7 +1341,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     if (setLastHeal) setLastHeal(v.lastHeal && (v.region || 'vale') === 'vale' && (v.worldVersion ?? 0) < 4
       ? { ...v.lastHeal, ...migrateValePos(...(() => { const q = v.worldVersion === 2 ? oldPosShift(v.lastHeal.x, v.lastHeal.y) : v.lastHeal; return [q.x, q.y] as [number, number]; })()) }
       : v.lastHeal || null);
-    setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
+    setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, level: Math.max(1, Math.min(100, m.level || 1)), speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
        their legacy ball/potion counts; autosave then writes the full

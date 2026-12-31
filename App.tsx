@@ -13,10 +13,10 @@ import type { RegionId } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from './game-systems';
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, PurchaseRecord, SavedGame } from './game-systems';
-import { useBattleActions, useBattleStarters } from './game-battles';
+import { useBattleActions, useBattleStarters, resolveEnemyTurn } from './game-battles';
 import { useOverworld } from './game-overworld';
 import { use3DRenderer, useCanvasWorld } from './game-renderer';
-import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, resolveEnemyTurn, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
+import { HpBar, ItemIcon, MonsterSprite, ShinyBadge, ShinySparkles, TypeChip, makeJoystickHandlers, BattleScene, BattleArena3D, Hud, EvolutionOverlay, GemStore, Panels, TitleScreens } from './game-ui';
 
 
 
@@ -833,7 +833,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v11`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v13`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

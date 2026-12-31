@@ -1,10 +1,58 @@
-import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
+import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
 import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, REGION_ARRIVAL, WARDENS, ARCHON_TEAM, ASTRA_LEGENDARIES, SEAL_BANDS, WARDEN_FLAGS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
 import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
-import { resolveEnemyTurn } from './game-ui';
-import type { Battle } from './game-systems';
+import type { Battle, BattleBoosts } from './game-systems';
+
+export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS) {
+  const party = partyIn.map((m) => ({ ...m }));
+  const logs: string[] = [];
+  const enemyMoves = movesOf(enemy);
+  /* Legendaries lean on signature; others usually pick best move vs
+     target types (power x effectiveness x accuracy), else random. */
+  const ts0 = speciesOf(party[activeIndex]);
+  const scored = enemyMoves.map((id) => { const mv = MOVES[id];
+    return { id, score: mv.power * effectiveness(mv.type, ts0.type) * (ts0.type2 ? effectiveness(mv.type, ts0.type2) : 1) * (mv.acc / 100) }; })
+    .sort((a, b) => b.score - a.score);
+  const moveId = speciesOf(enemy).legendary && Math.random() < 0.5 ? enemyMoves[0]
+    : Math.random() < 0.7 ? scored[0].id
+    : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
+  const move = MOVES[moveId];
+  const target = party[activeIndex];
+  const enemyCheck = statusBlock(enemy); Object.assign(enemy, enemyCheck.mon);
+  if (!enemyCheck.canMove) {
+    logs.push(...enemyCheck.logs);
+    const chip0 = statusChip(target); Object.assign(target, chip0.mon); logs.push(...chip0.logs);
+    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
+  }
+  logs.push(...enemyCheck.logs);
+  logs.push(`${speciesOf(enemy).name} used ${move.name}!`);
+  if (move.fx) logs.push(move.fx);
+  /* Swift Charm stages raise evasion, so foe accuracy drops. */
+  if (Math.random() * 100 > move.acc * (1 - 0.12 * boosts.spd)) {
+    logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
+    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
+  }
+  const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
+  const hitRes = applyHit(target, move, dmg); Object.assign(target, hitRes.mon); logs.push(...hitRes.logs);
+  if (crit) logs.push('A critical hit!');
+  if (eff > 1) logs.push("It's super effective!");
+  if (eff < 1) logs.push("It's not very effective...");
+  if (target.hp <= 0) {
+    logs.push(`${speciesOf(target).name} fainted!`);
+    const next = party.findIndex((m) => m.hp > 0);
+    if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
+    logs.push(`Go, ${speciesOf(party[next]).name}!`);
+    return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+  }
+  const chip = statusChip(target); Object.assign(target, chip.mon); logs.push(...chip.logs);
+  if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
+    target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
+    logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
+  }
+  return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+}
 
 /* ---------- battle starters hook ---------- */
 export function useBattleStarters(ctx: Record<string, any>) {
@@ -351,6 +399,24 @@ export function useBattleActions(ctx: Record<string, any>) {
     let newBoosts = battle.boosts;
     let phase: Battle['phase'] = 'menu';
     let result: Battle['result'];
+    /* Speed decides turn order: a faster foe strikes first, and the
+       player beast only attacks if it is still standing. */
+    let enemyActed = false;
+    const playerSpd = statsOf(activeMon).spd * (1 + 0.3 * battle.boosts.spd);
+    const enemySpd = statsOf(foe).spd;
+    if (enemySpd > playerSpd || (enemySpd === playerSpd && Math.random() < 0.5)) {
+      enemyActed = true;
+      const r0 = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+      newParty = r0.party; logs.unshift(...r0.logs);
+      if (r0.hit) { showDmgPop('player', r0.hit, 200); playFx('player', r0.hit.type, r0.hit.crit, r0.hit.eff, 200); }
+      enemyLungeSoon();
+      if (r0.lost || r0.activeIndex !== newActive) {
+        if (r0.activeIndex !== newActive) newBoosts = { ...ZERO_BOOSTS };
+        setParty(newParty);
+        setBattle({ ...battle, boosts: newBoosts, enemyTeam, playerIndex: r0.activeIndex, log: logs.filter((l) => !l.includes(' used ' + move.name)), phase: r0.lost ? 'done' : 'menu', result: r0.lost ? 'lost' : undefined });
+        return;
+      }
+    }
     setLunge('player'); setTimeout(() => setLunge(null), spd(520));
     setTimeout(() => { setHitSide('enemy'); setTimeout(() => setHitSide(null), spd(420)); }, spd(200));
     const stCheck = statusBlock(newParty[newActive]);
@@ -360,7 +426,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     if (!stCheck.canMove || Math.random() * 100 > move.acc * (1 + 0.15 * battle.boosts.acc)) {
       if (stCheck.canMove) logs.push('But it missed!');
       playFx('enemy', move.type, false, 1, 200, true);
-      const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+      const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
       newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
       if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
       if (r.lost) { phase = 'done'; result = 'lost'; }
@@ -413,7 +479,7 @@ export function useBattleActions(ctx: Record<string, any>) {
         }
       } else {
         const chip = statusChip(foe); Object.assign(foe, chip.mon); logs.push(...chip.logs);
-        const r = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+        const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
         newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
         if (newActive !== battle.playerIndex) newBoosts = { ...ZERO_BOOSTS };
         if (r.lost) { phase = 'done'; result = 'lost'; }

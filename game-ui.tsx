@@ -242,49 +242,8 @@ export function ItemIcon({ item, size = 44 }: { item: ItemDef; size?: number }) 
   );
 }
 
-export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS) {
-  const party = partyIn.map((m) => ({ ...m }));
-  const logs: string[] = [];
-  const enemyMoves = movesOf(enemy).slice(0, 3);
-  /* Legendaries lean on their signature move (first in their move list). */
-  const moveId = speciesOf(enemy).legendary && Math.random() < 0.5
-    ? enemyMoves[0]
-    : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
-  const move = MOVES[moveId];
-  const target = party[activeIndex];
-  const enemyCheck = statusBlock(enemy); Object.assign(enemy, enemyCheck.mon);
-  if (!enemyCheck.canMove) {
-    logs.push(...enemyCheck.logs);
-    const chip0 = statusChip(target); Object.assign(target, chip0.mon); logs.push(...chip0.logs);
-    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
-  }
-  logs.push(...enemyCheck.logs);
-  logs.push(`${speciesOf(enemy).name} used ${move.name}!`);
-  if (move.fx) logs.push(move.fx);
-  /* Swift Charm stages raise evasion, so foe accuracy drops. */
-  if (Math.random() * 100 > move.acc * (1 - 0.12 * boosts.spd)) {
-    logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
-    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
-  }
-  const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
-  const hitRes = applyHit(target, move, dmg); Object.assign(target, hitRes.mon); logs.push(...hitRes.logs);
-  if (crit) logs.push('A critical hit!');
-  if (eff > 1) logs.push("It's super effective!");
-  if (eff < 1) logs.push("It's not very effective...");
-  if (target.hp <= 0) {
-    logs.push(`${speciesOf(target).name} fainted!`);
-    const next = party.findIndex((m) => m.hp > 0);
-    if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
-    logs.push(`Go, ${speciesOf(party[next]).name}!`);
-    return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
-  }
-  const chip = statusChip(target); Object.assign(target, chip.mon); logs.push(...chip.logs);
-  if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
-    target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
-    logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
-  }
-  return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
-}
+/* resolveEnemyTurn lives in game-battles (moved to break the
+   battles <-> ui import cycle that caused a TDZ load crash). */
 
 /* ---------- virtual joystick handlers (shared by move + view sticks) ---------- */
 export const JOY_MAX = 36; // knob travel radius in px

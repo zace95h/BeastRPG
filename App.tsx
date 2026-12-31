@@ -306,9 +306,6 @@ export default function App() {
     minimapBaseRef.current = null; setMapMarker(null);
     showNotice(target === 'astra' ? '✨ The Astra Reach — Lumenfall' : '✨ Dunehaven, the Vale');
   };
-  useEffect(() => {
-    if (region === 'astra' && party.length === 0 && !flags.astra_starter_chosen) setAstraStarterChoice(true);
-  }, [region, party.length, flags.astra_starter_chosen]);
   const astraSeals = ['warden_prismere', 'warden_cindervault', 'warden_verdigris', 'warden_galewatch', 'warden_frostveil', 'warden_umbrafen'].filter((f) => flags[f]).length;
   const partyCap = region === 'astra' && !flags.regions_merged
     ? 4 + (astraSeals >= 2 ? 1 : 0) + (astraSeals >= 4 ? 1 : 0) + (astraSeals >= 6 ? 1 : 0)
@@ -928,9 +925,9 @@ export default function App() {
                       setAstraStarterChoice(false);
                       showNotice(`${(SPECIES[id]?.name || id)} joined you!`);
                     }}>
-                    <MonsterSprite species={SPECIES[id] || SPECIES['cindervix']} className="mx-auto h-24 w-24" />
+                    <MonsterSprite species={SPECIES[id]} className="mx-auto h-24 w-24" />
                     <span className="mt-1 block">{(SPECIES[id]?.name || id)}</span>
-                    <span className="block text-xs text-white/60">{(SPECIES[id]?.type || 'Plain')}{SPECIES[id]?.type2 ? ' / ' + SPECIES[id].type2 : ''}</span>
+                    <span className="block text-xs text-white/60">{SPECIES[id].type} / {SPECIES[id].type2}</span>
                   </button>
                 ))}
               </div>

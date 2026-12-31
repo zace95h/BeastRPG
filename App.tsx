@@ -256,13 +256,13 @@ export default function App() {
   const evoCancelledRef = useRef<Set<string>>(new Set());
   const evoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const evoAppliedRef = useRef<Set<string>>(new Set());
+  const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
   stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker , isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
   const startedRef = useRef(false);
   const guestRef = useRef(false);
-  const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
   const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash });
   saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, region, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash };
   const dailyRef = useRef(dailyQuests);

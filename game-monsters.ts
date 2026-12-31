@@ -527,7 +527,7 @@ export const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   kitely: { id: 'kitely', name: 'Kitely', type: 'Gale', type2: 'Splash', desc: 'A kite ray that glides on cliff updrafts.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['gust', 'bubble'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 2 },
   stratoray: { id: 'stratoray', name: 'Stratoray', type: 'Gale', type2: 'Splash', desc: 'A kite ray that glides on cliff updrafts.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['cyclone', 'tide'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 3, scale: 1.25 },
   rimekit: { id: 'rimekit', name: 'Rimekit', type: 'Frost', type2: 'Aurora', desc: 'A aurora fox whose tail paints the night sky.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'frost'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 1 },
-  boreavix: { id: 'boreavix', name: 'Boreavix', type: 'Frost', type2: 'Aurora', desc: 'A aurora fox whose tail paints the night sky.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'frost'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 2 },
+  rimelune: { id: 'rimelune', name: 'Rimelune', type: 'Frost', type2: 'Aurora', desc: 'A aurora fox whose tail paints the night sky.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'frost'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 2 },
   boreavix: { id: 'boreavix', name: 'Boreavix', type: 'Frost', type2: 'Aurora', desc: 'A aurora fox whose tail paints the night sky.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['icicle', 'auroraveil'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 3, scale: 1.25 },
   glacub: { id: 'glacub', name: 'Glacub', type: 'Frost', type2: 'Shade', desc: 'A snow leopard that hunts by starlight.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'shade'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 1 },
   snowpard: { id: 'snowpard', name: 'Snowpard', type: 'Frost', type2: 'Shade', desc: 'A snow leopard that hunts by starlight.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'shade'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 99, col: 0, row: 0, stage: 2 },
@@ -544,7 +544,7 @@ export const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   comlet: { id: 'comlet', name: 'Comlet', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon trailing stardust.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'gust'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 1 },
   cometdrake: { id: 'cometdrake', name: 'Cometdrake', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon trailing stardust.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'gust'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 2 },
   astralagon: { id: 'astralagon', name: 'Astralagon', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon trailing stardust.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'cyclone'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 99, col: 0, row: 0, stage: 3, scale: 1.25 },
-  solcub: { id: 'solcub', name: 'Solcub', type: 'Ember', type2: 'Aurora', desc: 'A solar lion cub with a sunrise mane.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 99, col: 0, row: 0, stage: 1 },
+  solkit: { id: 'solkit', name: 'Solkit', type: 'Ember', type2: 'Aurora', desc: 'A solar lion cub with a sunrise mane.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 99, col: 0, row: 0, stage: 1 },
   embermane: { id: 'embermane', name: 'Embermane', type: 'Ember', type2: 'Aurora', desc: 'A solar lion cub with a sunrise mane.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 99, col: 0, row: 0, stage: 2 },
   heliorion: { id: 'heliorion', name: 'Heliorion', type: 'Ember', type2: 'Aurora', desc: 'A solar lion cub with a sunrise mane.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'auroraveil'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 99, col: 0, row: 0, stage: 3, scale: 1.25 },
   lunaxo: { id: 'lunaxo', name: 'Lunaxo', type: 'Splash', type2: 'Shade', desc: 'A lunar axolotl that dreams in moonpools.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['bubble', 'shade'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 99, col: 0, row: 0, stage: 1 },
@@ -580,8 +580,8 @@ export const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   galewing: { to: 'galestrel', level: 36 },
   breezray: { to: 'kitely', level: 18 },
   kitely: { to: 'stratoray', level: 36 },
-  rimekit: { to: 'boreavix', level: 18 },
-  boreavix: { to: 'boreavix', level: 36 },
+  rimekit: { to: 'rimelune', level: 18 },
+  rimelune: { to: 'boreavix', level: 36 },
   glacub: { to: 'snowpard', level: 18 },
   snowpard: { to: 'noctipard', level: 36 },
   shroomlet: { to: 'fungoad', level: 18 },
@@ -592,7 +592,7 @@ export const EVOLUTIONS: Record<string, { to: string; level: number }> = {
   astralancer: { to: 'celestiknight', level: 36 },
   comlet: { to: 'cometdrake', level: 18 },
   cometdrake: { to: 'astralagon', level: 36 },
-  solcub: { to: 'embermane', level: 18 },
+  solkit: { to: 'embermane', level: 18 },
   embermane: { to: 'heliorion', level: 36 },
   lunaxo: { to: 'tidelotl', level: 18 },
   tidelotl: { to: 'selenotl', level: 36 },
@@ -603,7 +603,7 @@ export const EVOLUTIONS: Record<string, { to: string; level: number }> = {
 };
 export const stageOf = (s: Species) => s.stage ?? 1;
 export const stageLabel = (s: Species) => (s.legendary ? 'Legendary' : `Stage ${stageOf(s)}${stageOf(s) >= 3 ? ' · Final form' : ''}`);
-export const ASTRA_STARTERS = ['solcub', 'lunaxo', 'stellit'];
+export const ASTRA_STARTERS = ['solkit', 'lunaxo', 'stellit'];
 export const STARTERS = ['cindervix', 'sproutodon', 'shellume'];
 /* Old saves keep their levels/HP, mapped onto the new sprite species. */
 export const LEGACY_SPECIES: Record<string, string> = {

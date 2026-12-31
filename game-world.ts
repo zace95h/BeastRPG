@@ -1090,11 +1090,11 @@ ASTRA_TOWNS.forEach((t, i) => {
    0-seal defaults. */
 const ASTRA_EXCLUSIVES: Record<string, [string, string, string][]> = {
   Lumenfall: [['soluma', 'dawnsilk', 'solmothra'], ['glimfaun', 'glowstag', 'radiantler']],
-  Prismere: [['prislet', 'crystotter', 'prismotter'], ['lunajell', 'tidelume', 'mareluna']],
+  Prismere: [['prislet', 'crystotter', 'prismotter'], ['lunajell', 'tideveil', 'mareluna']],
   Cindervault: [['embertle', 'magmatle', 'vaultortoise'], ['cindbug', 'forgebeetle', 'anvilisk']],
   'Verdigris Hollow': [['verdlet', 'patinolem', 'verdigrarch'], ['sproutail', 'peavine', 'patinacock']],
-  Galewatch: [['zephlet', 'galewing', 'tempestrel'], ['breezray', 'kitely', 'stratoray']],
-  Frostveil: [['frostkit', 'aurorix', 'boreavix'], ['glacub', 'snowpard', 'noctipard']],
+  Galewatch: [['zephlet', 'galewing', 'galestrel'], ['breezray', 'kitely', 'stratoray']],
+  Frostveil: [['rimekit', 'rimelune', 'boreavix'], ['glacub', 'snowpard', 'noctipard']],
   Umbrafen: [['shroomlet', 'fungoad', 'mycelord'], ['shadlet', 'umbraeel', 'abyssombra']],
   'Astral Citadel': [['novlet', 'astralancer', 'celestiknight'], ['comlet', 'cometdrake', 'astralagon']],
 };
@@ -1217,7 +1217,7 @@ const ASTRA_REGION: RegionData = {
     { speciesId: 'astralsteed', x: 96, y: 70, r: 8, phase: 0, level: 30, tier: 'final' },
   ],
   nightPool: ['astrhoot', 'shadlet', 'lunajell'],
-  weatherPools: { Rain: ['prislet', 'lunaxo'], Storm: ['zephlet', 'stellit'], Snow: ['frostkit', 'glacub'], Fog: ['shroomlet', 'neblet'] },
+  weatherPools: { Rain: ['prislet', 'lunaxo'], Storm: ['zephlet', 'stellit'], Snow: ['rimekit', 'glacub'], Fog: ['shroomlet', 'neblet'] },
 };
 export const REGIONS: Record<RegionId, RegionData> = { vale: VALE_REGION, astra: ASTRA_REGION };
 export function setActiveRegion(id: RegionId) {

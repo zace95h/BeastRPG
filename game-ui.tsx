@@ -596,7 +596,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail 
       if ((canvas as any)._arenaCleanup) (canvas as any)._arenaCleanup();
       if (renderer) {
         try { renderer.dispose(); } catch { /* noop */ }
-        try { renderer.forceContextLoss(); } catch { /* noop */ }
+        /* no forceContextLoss: it can poison the next WebGL canvas */
       }
     };
   }, [title, weather]);
@@ -608,13 +608,21 @@ export function BattleScene(ctx: Record<string, any>) {
   const { battleWarmed, setBattleWarmed, activeMon, applyBattleItemTo, battle, battleFx, catchChanceForItem, chooseBattleHealing, dmgPop, enemy, equippedAura, finishBattle, hitSide, inventory, lunge, party, playerAttack, runAway, setBattle, shakeKey, switchMonster, throwBall, useBattleBoost, battleSpeed, setBattleSpeed } = ctx;
   useEffect(() => {
     if (!battle || battleWarmed) return;
-    const t = setTimeout(() => setBattleWarmed(true), 10000);
+    const t = setTimeout(() => setBattleWarmed(true), 4000);
     return () => clearTimeout(t);
   }, [battle, battleWarmed]);
   return (
     <>
+        {battle && (!enemy || !activeMon) && (
+          <div className="absolute inset-0 z-30 grid place-items-center bg-[#123a6b] px-6 text-center">
+            <div>
+              <p className="text-xl font-black text-white">The battle could not load.</p>
+              <button type="button" className="mt-4 rounded-full bg-[#ffd54d] px-6 py-3 font-black text-[#123a6b]" onClick={() => setBattle(null)}>Back to the world</button>
+            </div>
+          </div>
+        )}
         {battle && enemy && activeMon && (
-          <div className="battle-scene anim-pop absolute inset-0 overflow-hidden" style={shakeKey ? { animation: `${shakeKey % 2 ? 'bv-shake' : 'bv-shake2'} .45s ease` } : undefined}>
+          <div className="battle-scene absolute inset-0 z-30 overflow-hidden bg-[#7ec8e8]" style={shakeKey ? { animation: `${shakeKey % 2 ? 'bv-shake' : 'bv-shake2'} .45s ease` } : undefined}>
             <style>{`
               @media (orientation: landscape) and (max-height: 540px) {
                 .hud-card { transform: scale(.7); transform-origin: top left; }
@@ -639,7 +647,7 @@ export function BattleScene(ctx: Record<string, any>) {
               @keyframes bv-caught-glow { 0%{box-shadow:0 0 0 0 rgba(255,213,77,.85)} 100%{box-shadow:0 0 0 34px rgba(255,213,77,0)} }
               @keyframes bv-miss { 0%{transform:translate(-50%,0) rotate(-6deg);opacity:0} 25%{opacity:1} 100%{transform:translate(-30%,-56px) rotate(5deg);opacity:0} }
             `}</style>
-            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} onReady={() => setBattleWarmed(true)} />
+            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} onReady={() => setBattleWarmed(true)} onFail={() => setBattleWarmed(true)} />
             {!battleWarmed && (
               <div className="absolute inset-0 z-40 grid place-items-center bg-gradient-to-b from-[#123a6b] via-[#1b5e8a] to-[#0d2b4d]" role="status" aria-label="Loading battle">
                 <div className="px-6 text-center">

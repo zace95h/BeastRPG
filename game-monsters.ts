@@ -747,11 +747,14 @@ export function movesOf(m: Monster): string[] {
   const s = speciesOf(m);
   /* Evolved forms lead with the stronger move learned on evolution,
      which takes the slot of the weakest old move. */
+  /* Signature TYPE_POWER moves are power ~100: final forms, legendaries
+     and Lv36+ only, else low-level fights end in one hit. */
+  const sig = (s.stage ?? 1) >= 3 || s.legendary || m.level >= 36 ? TYPE_POWER[s.type] : null;
   const list = s.evoMove
-    ? [s.evoMove, s.moves[0], TYPE_POWER[s.type], s.moves[1]]
-    : [s.moves[0], TYPE_POWER[s.type], s.moves[1], 'quickjab'];
+    ? [s.evoMove, s.moves[0], sig, s.moves[1]]
+    : [s.moves[0], sig, s.moves[1], 'quickjab'];
   const out: string[] = [];
-  for (const id of [...(m.tmMoves ?? []), ...list]) if (MOVES[id] && !out.includes(id)) out.push(id);
+  for (const id of [...(m.tmMoves ?? []), ...list.filter(Boolean) as string[]]) if (MOVES[id] && !out.includes(id)) out.push(id);
   if (!out.includes('tackle')) out.push('tackle');
   return out.slice(0, 4);
 }

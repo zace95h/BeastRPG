@@ -290,8 +290,8 @@ export function useBattleStarters(ctx: Record<string, any>) {
 export function useBattleActions(ctx: Record<string, any>) {
   const { flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
-  const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
-  const activeMon = battle ? party[battle.playerIndex] : null;
+  const enemy = battle ? battle.enemyTeam[Math.min(battle.enemyIndex, battle.enemyTeam.length - 1)] : null;
+  const activeMon = battle && party.length ? party[Math.min(battle.playerIndex, party.length - 1)] : null;
   const catchChanceForItem = (item: ItemDef) => {
     if (!enemy) return 0;
     if (item.guaranteed) return 1;

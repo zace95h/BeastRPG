@@ -286,7 +286,7 @@ export default function App() {
   const monsterLevel = party.length ? Math.max(...party.map((m) => m.level)) : 1;
   const trainerProg = trainerXpProgress(trainerXp);
   const playerLevel = trainerProg.level;
-  regionRef.current = region; playerLevelRef.current = playerLevel;
+  regionRef.current = region; playerLevelRef.current = playerLevel; (stateRef.current as any).playerLevel = playerLevel;
   useEffect(() => { if (lastHeal && typeof lastHeal.x === 'number') { const r = (lastHeal.region || 'vale') as RegionId; setLastHealByRegion((m) => (m[r]?.x === lastHeal.x && m[r]?.y === lastHeal.y ? m : { ...m, [r]: { ...lastHeal, region: r } })); } }, [lastHeal]);
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
   const teleportRegion = (target: RegionId) => {
@@ -833,7 +833,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v17`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v18`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 

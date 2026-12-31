@@ -69,6 +69,20 @@ import props4Url from './props4_cutout.png';
    final and legendary forms — renders from painted art.
    (sheets 4-8), and the shrine legendaries (sheets 9-10) — renders its
    real sprite. The SVG creature is only a loading/error fallback. */
+import astraSheet1Url from './astra_sheet1_cutout.png';
+import astraSheet2Url from './astra_sheet2_cutout.png';
+import astraSheet3Url from './astra_sheet3_cutout.png';
+import astraSheet4Url from './astra_sheet4_cutout.png';
+import astraSheet5Url from './astra_sheet5_cutout.png';
+import astraSheet6Url from './astra_sheet6_cutout.png';
+import astraSheet7Url from './astra_sheet7_cutout.png';
+import astraSheet8Url from './astra_sheet8_cutout.png';
+import astraSheet9Url from './astra_sheet9_cutout.png';
+import astraSheet10Url from './astra_sheet10_cutout.png';
+import astraSheet11Url from './astra_sheet11_cutout.png';
+import astraSheet12Url from './astra_sheet12_cutout.png';
+import astraSheet13Url from './astra_sheet13_cutout.png';
+import astraSheet14Url from './astra_sheet14_cutout.png';
 export const SHEETS = [
   sheet1Url, sheet2Url, sheet3Url, sheet4Url,
   evoSheet1Url, evoSheet2Url, evoSheet3Url, evoSheet4Url, evoSheet5Url,
@@ -83,6 +97,7 @@ export const SHEETS = [
   finalSheet1Url, finalSheet2Url, /* sheets 36-37: final forms */
   apexSheet1Url, apexSheet2Url, apexSheet3Url, apexSheet4Url, apexSheet5Url, apexSheet6Url, apexSheet7Url, apexSheet8Url, apexSheet9Url, apexSheet10Url, /* sheets 38-47: apex finals 1-40 */
   final2Sheet1Url, final2Sheet2Url, final2Sheet3Url, final2Sheet4Url, /* sheets 48-51: last 14 final forms */
+  astraSheet1Url, astraSheet2Url, astraSheet3Url, astraSheet4Url, astraSheet5Url, astraSheet6Url, astraSheet7Url, astraSheet8Url, astraSheet9Url, astraSheet10Url, astraSheet11Url, astraSheet12Url, astraSheet13Url, astraSheet14Url, /* sheets 52-65: Astra */
 ];
 export const SPRITE_IMGS: (HTMLImageElement | null)[] = SHEETS.map(() => null);
 /* painted terrain textures: 3 sheets, each a 2x2 of ground textures */

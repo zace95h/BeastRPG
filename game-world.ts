@@ -214,7 +214,7 @@ export function isTownTile(x: number, y: number): boolean {
    Route: 1 Verdant(badge4) -> 2 Mirrorport(badge3) -> 3 Stormreach(badge8)
    -> 4 Summit(badge) -> 5 Crystalford(badge7) -> 6 Emberfall(badge2)
    -> 7 Coral Bay(badge5) -> 8 Dunehaven(badge6). */
-export let ZONE_LOCKS: Record<string, { flag: string; badgeName: string; gymLabel: string }> = {
+export let ZONE_LOCKS: Record<string, { flag: string; flags?: string[]; badgeName: string; gymLabel: string }> = {
   'Mirror Lake': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Mirrorport': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Pebblebrook Village': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
@@ -227,11 +227,55 @@ export let ZONE_LOCKS: Record<string, { flag: string; badgeName: string; gymLabe
   'Coral Bay Town': { flag: 'badge2', badgeName: 'Emberfall Badge', gymLabel: 'Gym 6 · Pyra in Emberfall Basin' },
   'Dunehaven': { flag: 'badge5', badgeName: 'Coral Badge', gymLabel: 'Gym 7 · Nami in Coral Bay' },
 };
-export function zoneUnlocked(zone: string, flags: Record<string, boolean>, badge: boolean) {
+export function zoneUnlocked(zone: string, flags: Record<string, boolean>, badge: boolean, isAdmin = false) {
+  if (isAdmin) return true;
   const lock = ZONE_LOCKS[zone];
   if (!lock) return true;
+  if (lock.flags) return lock.flags.every((f) => !!flags[f]);
   return lock.flag === 'badge' ? !!badge : !!flags[lock.flag];
 }
+/* Astra Reach Warden seals: two branches from Lumenfall. Prismere and
+   Cindervault open; each next town (and its wilds) needs the previous
+   town's Warden beaten; the Citadel needs all six. Admin bypasses. */
+export const WARDEN_FLAGS = ['warden_prismere', 'warden_cindervault', 'warden_verdigris', 'warden_galewatch', 'warden_frostveil', 'warden_umbrafen'];
+export const astraSealCount = (flags: Record<string, boolean>) => WARDEN_FLAGS.filter((f) => flags[f]).length;
+/* Seal-scaled wild level bands (fresh-adventure curve mirroring the Vale).
+   Index = seals held; unbeaten areas use the current band, beaten areas
+   freeze at the band recorded in flags when their Warden fell
+   (sealband_<town> numeric flags are stored separately by the battle code
+   via frozenBand below). Lumenfall is fixed 5-8. */
+export const SEAL_BANDS: [number, number][] = [[8, 12], [15, 19], [21, 25], [27, 31], [33, 37], [39, 43], [45, 49]];
+export const ASTRA_AREA_WARDEN: Record<string, string> = {
+  Prismere: 'warden_prismere', 'Prismere Shore': 'warden_prismere',
+  Cindervault: 'warden_cindervault', 'Cindervault Depths': 'warden_cindervault',
+  'Verdigris Hollow': 'warden_verdigris', 'Verdigris Wilds': 'warden_verdigris',
+  Galewatch: 'warden_galewatch', 'Galewatch Cliffs': 'warden_galewatch',
+  Frostveil: 'warden_frostveil', 'Frostveil Expanse': 'warden_frostveil',
+  Umbrafen: 'warden_umbrafen', 'Umbrafen Marsh': 'warden_umbrafen',
+};
+export function astraWildBand(zone: string, flags: Record<string, boolean>): [number, number] | null {
+  if (activeRegionId !== 'astra') return null;
+  if (zone === 'Lumenfall' || zone === 'Lumenfall Fields') return [5, 8];
+  if (zone === 'Astral Citadel' || zone === 'Citadel Approach') return SEAL_BANDS[6];
+  const warden = ASTRA_AREA_WARDEN[zone];
+  if (warden && flags[warden]) {
+    const frozen = (flags as any)[`sealband_${warden}`];
+    if (typeof frozen === 'number') return SEAL_BANDS[Math.min(6, frozen)];
+  }
+  return SEAL_BANDS[Math.min(6, astraSealCount(flags))];
+}
+export const ASTRA_ZONE_LOCKS: typeof ZONE_LOCKS = {
+  'Verdigris Hollow': { flag: 'warden_prismere', badgeName: "Prismere Warden's Seal", gymLabel: 'the Warden of Prismere' },
+  'Verdigris Wilds': { flag: 'warden_prismere', badgeName: "Prismere Warden's Seal", gymLabel: 'the Warden of Prismere' },
+  'Galewatch': { flag: 'warden_cindervault', badgeName: "Cindervault Warden's Seal", gymLabel: 'the Warden of Cindervault' },
+  'Galewatch Cliffs': { flag: 'warden_cindervault', badgeName: "Cindervault Warden's Seal", gymLabel: 'the Warden of Cindervault' },
+  'Frostveil': { flag: 'warden_verdigris', badgeName: "Verdigris Warden's Seal", gymLabel: 'the Warden of Verdigris Hollow' },
+  'Frostveil Expanse': { flag: 'warden_verdigris', badgeName: "Verdigris Warden's Seal", gymLabel: 'the Warden of Verdigris Hollow' },
+  'Umbrafen': { flag: 'warden_galewatch', badgeName: "Galewatch Warden's Seal", gymLabel: 'the Warden of Galewatch' },
+  'Umbrafen Marsh': { flag: 'warden_galewatch', badgeName: "Galewatch Warden's Seal", gymLabel: 'the Warden of Galewatch' },
+  'Astral Citadel': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
+  'Citadel Approach': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
+};
 export let ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
 /* Day/night + weather: weather rotates every 3 game hours on a fixed
    daily pattern (1 game minute = 1 real second, full day = 24 min).
@@ -452,6 +496,52 @@ export function rollRoamerPresence(): Set<number> {
     roamer.shiny = rollShiny();
   });
   return present;
+}
+
+/* Hunting grass: big connected clusters you can pace inside, on top of
+   the individual patches each region already scatters. Runs as the LAST
+   pass of each map builder and overwrites trees/rocks/mountains/fences,
+   so no object ever remains inside a cluster. Water, buildings, paths,
+   plazas, bridges and signs are never touched, and clusters stay out
+   of town cores. Deterministic per region via seed. */
+function plantGrassClusters(
+  g: string[][], W: number, H: number, seed: number,
+  inTown: (x: number, y: number) => boolean,
+  keepClear: { x: number; y: number }[],
+) {
+  const hash = (x: number, y: number, n: number) => {
+    const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7 + seed * 913.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const eligible = (x: number, y: number) => {
+    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) return false;
+    if (inTown(x, y)) return false;
+    if (!['.', 'f', 's', 'r', 'n', 'd', 'c', 'l', 'F', ',', 'T', 'R', 'M', '#'].includes(g[y][x])) return false;
+    if (keepClear.some((k) => Math.abs(k.x - x) <= 1 && Math.abs(k.y - y) <= 1)) return false;
+    return true;
+  };
+  const CELL_W = 24; const CELL_H = 20;
+  for (let cy = 0; cy * CELL_H < H; cy++) for (let cx = 0; cx * CELL_W < W; cx++) {
+    if (hash(cx, cy, 41) > 0.82) continue;
+    const ox = cx * CELL_W + 5 + hash(cx, cy, 42) * (CELL_W - 10);
+    const oy = cy * CELL_H + 4 + hash(cx, cy, 43) * (CELL_H - 8);
+    const rx = 5.5 + hash(cx, cy, 44) * 3;   /* 11-17 tiles wide */
+    const ry = 3.5 + hash(cx, cy, 45) * 2;   /* 7-11 tiles tall */
+    for (let y = Math.floor(oy - ry); y <= oy + ry; y++) for (let x = Math.floor(ox - rx); x <= ox + rx; x++) {
+      const d = ((x - ox) / rx) ** 2 + ((y - oy) / ry) ** 2;
+      if (d > 1) continue;
+      /* solid core, ragged edge so it reads as a field, not a stamp */
+      if (d > 0.45 && hash(x, y, 46) < (d - 0.45) * 0.9) continue;
+      if (eligible(x, y)) g[y][x] = ',';
+    }
+  }
+  /* final sweep: any object tile fully surrounded by cluster grass
+     (e.g. a tree the ellipse edge skipped) becomes grass too */
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    if (!['T', 'R', 'M', '#'].includes(g[y][x]) || inTown(x, y)) continue;
+    const around = [g[y - 1][x], g[y + 1][x], g[y][x - 1], g[y][x + 1]].filter((t) => t === ',').length;
+    if (around >= 3 && eligible(x, y)) g[y][x] = ',';
+  }
 }
 
 export function buildMap(): string[][] {
@@ -699,6 +789,8 @@ export function buildMap(): string[][] {
   }
   for (const b of BUILDINGS) rect(b.x, b.y, b.w, b.h, 'H');
   Object.keys(SIGNS).forEach((k) => { const [x, y] = k.split(',').map(Number); if (g[y][x] !== 'W' && g[y][x] !== 'H') set(x, y, 'S'); });
+  plantGrassClusters(g, MAP_W, MAP_H, 1, isTownTile,
+    [...SHRINES, PORTAL_SHRINE, FOUNTAIN, ...LAMPS.map(([x, y]) => ({ x, y })), ...FLOWERBEDS.map(([x, y]) => ({ x, y }))]);
   return g;
 }
 export let MAP = buildMap();
@@ -990,26 +1082,52 @@ ASTRA_TOWNS.forEach((t, i) => {
     astraTrainers[tid] = { team: [[teamIds[0], t.min + 2], [teamIds[1], t.min + 3], [teamIds[2], t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
   }
 });
-/* Placeholder spawns (existing species) until the Astra beast set lands. */
-const ASTRA_POOL = ['astrhoot', 'noctivane', 'caphopper', 'petalume', 'lagoonix'];
-const ASTRA_STAGE2 = ['prismastag', 'umbrivane', 'aegislume', 'moonfang'];
-const ASTRA_FINAL = ['crystagion', 'rosaluna', 'helimane', 'tsukikitsune', 'eclipsemoth'];
+/* Astra beast set pools (Phase 1): 2 exclusive lines per area plus the
+   shared pool (4 new lines + familiar Astrhoot/Caphopper/Petalume lines).
+   Pool entries are weighted by repetition: exclusives x3, new shared x2,
+   familiar x1, so familiar lines are ~10% of all encounters. Levels are
+   seal-scaled at encounter time via astraWildBand; min/max here are the
+   0-seal defaults. */
+const ASTRA_EXCLUSIVES: Record<string, [string, string, string][]> = {
+  Lumenfall: [['soluma', 'dawnsilk', 'solmothra'], ['glimfaun', 'glowstag', 'radiantler']],
+  Prismere: [['prislet', 'crystotter', 'prismotter'], ['lunajell', 'tidelume', 'mareluna']],
+  Cindervault: [['embertle', 'magmatle', 'vaultortoise'], ['cindbug', 'forgebeetle', 'anvilisk']],
+  'Verdigris Hollow': [['verdlet', 'patinolem', 'verdigrarch'], ['sproutail', 'peavine', 'patinacock']],
+  Galewatch: [['zephlet', 'galewing', 'tempestrel'], ['breezray', 'kitely', 'stratoray']],
+  Frostveil: [['frostkit', 'aurorix', 'boreavix'], ['glacub', 'snowpard', 'noctipard']],
+  Umbrafen: [['shroomlet', 'fungoad', 'mycelord'], ['shadlet', 'umbraeel', 'abyssombra']],
+  'Astral Citadel': [['novlet', 'astralancer', 'celestiknight'], ['comlet', 'cometdrake', 'astralagon']],
+};
+const ASTRA_SHARED: [string, string, string][] = [
+  ['solkit', 'embermane', 'heliorion'], ['lunaxo', 'tidelotl', 'selenotl'],
+  ['stellit', 'novawing', 'astralark'], ['neblet', 'staraslug', 'galaxopod'],
+];
+const ASTRA_FAMILIAR: [string, string, string][] = [
+  ['astrhoot', 'cosmihoot', 'cosmovant'], ['caphopper', 'myceliking', 'myceliking'],
+  ['petalume', 'rosalume', 'rosaluna'],
+];
+const astraPoolFor = (area: string, stage: number) => [
+  ...(ASTRA_EXCLUSIVES[area] || []).flatMap((l) => [l[stage], l[stage], l[stage]]),
+  ...ASTRA_SHARED.flatMap((l) => [l[stage], l[stage]]),
+  ...ASTRA_FAMILIAR.map((l) => l[stage]),
+];
+const ASTRA_ZONE_AREA: Record<string, string> = {
+  'Lumenfall Fields': 'Lumenfall', 'Prismere Shore': 'Prismere', 'Cindervault Depths': 'Cindervault',
+  'Verdigris Wilds': 'Verdigris Hollow', 'Galewatch Cliffs': 'Galewatch', 'Frostveil Expanse': 'Frostveil',
+  'Umbrafen Marsh': 'Umbrafen', 'Citadel Approach': 'Astral Citadel',
+};
 const astraEncounters: Record<string, { pool: string[]; min: number; max: number }> = {};
 const astraStage2Pools: Record<string, string[]> = {};
 const astraFinalPools: Record<string, string[]> = {};
 const astraStage2Levels: Record<string, [number, number]> = {};
 const astraFinalLevels: Record<string, [number, number]> = {};
 const astraZoneFlag: Record<string, string> = {};
-for (const t of ASTRA_TOWNS) {
-  astraEncounters[t.name] = { pool: ASTRA_POOL, min: t.min, max: t.max };
-  astraStage2Pools[t.name] = ASTRA_STAGE2; astraFinalPools[t.name] = ASTRA_FINAL;
-  astraStage2Levels[t.name] = [t.min + 2, t.max + 2]; astraFinalLevels[t.name] = [t.min + 4, t.max + 5];
-  astraZoneFlag[t.name] = `visited_${t.name.toLowerCase().replace(/[^a-z]+/g, '_')}`;
-}
-for (const [zone, min, max] of [['Lumenfall Fields', 60, 65], ['Prismere Shore', 63, 68], ['Verdigris Wilds', 67, 72], ['Frostveil Expanse', 71, 76], ['Cindervault Depths', 63, 68], ['Galewatch Cliffs', 67, 72], ['Umbrafen Marsh', 71, 76], ['Citadel Approach', 76, 82]] as [string, number, number][]) {
-  astraEncounters[zone] = { pool: ASTRA_POOL, min, max };
-  astraStage2Pools[zone] = ASTRA_STAGE2; astraFinalPools[zone] = ASTRA_FINAL;
-  astraStage2Levels[zone] = [min + 2, max + 2]; astraFinalLevels[zone] = [min + 4, max + 5];
+for (const zone of [...ASTRA_TOWNS.map((t) => t.name), ...Object.keys(ASTRA_ZONE_AREA)]) {
+  const area = ASTRA_ZONE_AREA[zone] || zone;
+  const band: [number, number] = area === 'Lumenfall' ? [5, 8] : area === 'Astral Citadel' ? [45, 49] : [8, 12];
+  astraEncounters[zone] = { pool: astraPoolFor(area, 0), min: band[0], max: band[1] };
+  astraStage2Pools[zone] = astraPoolFor(area, 1); astraFinalPools[zone] = astraPoolFor(area, 2);
+  astraStage2Levels[zone] = band; astraFinalLevels[zone] = band;
   astraZoneFlag[zone] = `visited_${zone.toLowerCase().replace(/[^a-z]+/g, '_')}`;
 }
 function buildAstraMap(): string[][] {
@@ -1060,6 +1178,9 @@ function buildAstraMap(): string[][] {
   for (let y = 0; y < H; y++) for (const x of [0, 1, W - 2, W - 1]) set(x, y, (x + y) % 5 === 0 ? 'M' : 'T');
   for (const b of astraBuildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) set(x, y, 'H');
   Object.keys(astraSigns).forEach((k) => { const [x, y] = k.split(',').map(Number); if (g[y][x] !== 'H') set(x, y, 'S'); });
+  plantGrassClusters(g, W, H, 2,
+    (x, y) => ASTRA_TOWNS.some((t) => Math.abs(x - t.cx) <= 16 && Math.abs(y - t.cy) <= 12),
+    [{ x: 96, y: 108 }, { x: 90, y: 104 }]);
   return g;
 }
 const astraSigns: Record<string, string> = {};
@@ -1089,16 +1210,14 @@ const ASTRA_REGION: RegionData = {
   fountain: { x: 90, y: 104 }, shrines: [], portal: { x: 96, y: 108, color: '#c9b8ff' },
   townCenters: ASTRA_TOWNS.map((t) => ({ x: t.cx, y: t.cy })),
   allZones: [...ASTRA_TOWNS.map((t) => t.name), 'Lumenfall Fields', 'Prismere Shore', 'Verdigris Wilds', 'Frostveil Expanse', 'Cindervault Depths', 'Galewatch Cliffs', 'Umbrafen Marsh', 'Citadel Approach'],
-  zoneLocks: {}, zoneFlag: astraZoneFlag, encounters: astraEncounters,
+  zoneLocks: ASTRA_ZONE_LOCKS, zoneFlag: astraZoneFlag, encounters: astraEncounters,
   stage2Pools: astraStage2Pools, finalPools: astraFinalPools, stage2Levels: astraStage2Levels,
   finalLevels: astraFinalLevels,
   roamers: [
-    { speciesId: 'tsukikitsune', x: 70, y: 70, r: 6, phase: 0, level: 68, tier: 'final' },
-    { speciesId: 'eclipsemoth', x: 122, y: 70, r: 6, phase: 2, level: 68, tier: 'final' },
-    { speciesId: 'helimane', x: 96, y: 44, r: 7, phase: 4, level: 78, tier: 'final' },
+    { speciesId: 'astralsteed', x: 96, y: 70, r: 8, phase: 0, level: 30, tier: 'final' },
   ],
-  nightPool: ['astrhoot', 'noctivane', 'moonfang'],
-  weatherPools: { Rain: ['lagoonix', 'aegislume'], Storm: ['tempesthound', 'voltitan'], Snow: ['avalahare', 'ursaglacia'], Fog: ['noctivane', 'umbrivane'] },
+  nightPool: ['astrhoot', 'shadlet', 'lunajell'],
+  weatherPools: { Rain: ['prislet', 'lunaxo'], Storm: ['zephlet', 'stellit'], Snow: ['frostkit', 'glacub'], Fog: ['shroomlet', 'neblet'] },
 };
 export const REGIONS: Record<RegionId, RegionData> = { vale: VALE_REGION, astra: ASTRA_REGION };
 export function setActiveRegion(id: RegionId) {
@@ -1111,4 +1230,22 @@ export function setActiveRegion(id: RegionId) {
   ZONE_FLAG = r.zoneFlag; ENCOUNTERS = r.encounters; STAGE2_POOLS = r.stage2Pools;
   FINAL_POOLS = r.finalPools; STAGE2_LEVELS = r.stage2Levels; FINAL_LEVELS = r.finalLevels;
   WILD_ROAMERS = r.roamers; NIGHT_POOL = r.nightPool; WEATHER_POOLS = r.weatherPools;
+}
+
+/* Which regions a species spawns wild in (for tracker messaging when
+   it has no spawn in the region the player is standing in). */
+export function speciesSpawnRegions(speciesId: string): RegionId[] {
+  const out: RegionId[] = [];
+  for (const id of ['vale', 'astra'] as RegionId[]) {
+    const r = REGIONS[id];
+    const hit = r.shrines.some((sh) => sh.speciesId === speciesId)
+      || r.roamers.some((ro) => ro.speciesId === speciesId)
+      || Object.values(r.encounters).some((t) => t.pool.includes(speciesId))
+      || Object.values(r.stage2Pools).some((pool) => pool.includes(speciesId))
+      || Object.values(r.finalPools).some((pool) => pool.includes(speciesId))
+      || r.nightPool.includes(speciesId)
+      || Object.values(r.weatherPools).some((pool) => pool.includes(speciesId));
+    if (hit) out.push(id);
+  }
+  return out;
 }

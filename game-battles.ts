@@ -1,6 +1,6 @@
 import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
 import type { ItemDef, Monster } from './game-monsters';
-import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
+import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LEGENDARY_RATES, NIGHT_POOL, SHRINES, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_POOLS, astraWildBand, eligibleSpawnWeights, isNightMinute, pick, randLevel, weatherAtMinute, zoneAt } from './game-world';
 import type { Npc, RarityTier, Shrine } from './game-world';
 import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 import { resolveEnemyTurn } from './game-ui';
@@ -63,7 +63,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
   }
   function startWild() {
     const zone = zoneAt(posRef.current.x, posRef.current.y);
-    const table = ENCOUNTERS[zone];
+    const rawTable = ENCOUNTERS[zone]; const band = astraWildBand(zone, flags); const table = band && rawTable ? { ...rawTable, min: band[0], max: band[1] } : rawTable;
     /* Tiny roaming chance: 0.5% of encounters in a shrine legendary's
        habitat are that legendary instead of the normal weighted roll
        (skipped once it has been caught — one per save). */
@@ -106,13 +106,13 @@ export function useBattleStarters(ctx: Record<string, any>) {
       weightPick -= entry.weight;
     }
     if (tier === 'final') {
-      startEncounter(pick(FINAL_POOLS[zone]), randLevel(FINAL_LEVELS[zone]), 'final', zone);
+      startEncounter(pick(FINAL_POOLS[zone]), randLevel(band || FINAL_LEVELS[zone]), 'final', zone);
     } else if (tier === 'stage2') {
       const speciesId = pick(STAGE2_POOLS[zone]);
       /* Capped to the location range like base/final spawns (feature5b):
          no evolution-level floor, so an evolved spawn is a head start,
          not a finished beast — trainers still have to train it. */
-      const level = randLevel(STAGE2_LEVELS[zone]);
+      const level = randLevel(band || STAGE2_LEVELS[zone]);
       startEncounter(speciesId, level, 'stage2', zone);
     } else if (specialPool && specialPool.length && Math.random() < 0.35) {
       /* night/weather visitors take 35% of base encounters, so the

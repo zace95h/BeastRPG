@@ -6,7 +6,7 @@ import {
   Store, Swords, Trash2, Trophy, UserPlus, X,
 } from 'lucide-react';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE, preloadSprites } from './game-assets';
-import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIES, SPECIES, STARTERS, TYPE_COLORS, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, normalizeInventory, ppMax, resolveSpeciesId, rollShiny, sellPriceOf, setShinyCharmUntilMs, shinyFilter, speciesOf, stageLabel, stageOf, starterInventory, statsOf, xpNeed } from './game-monsters';
+import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIES, ASTRA_STARTERS, SPECIES, STARTERS, TYPE_COLORS, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, normalizeInventory, ppMax, resolveSpeciesId, rollShiny, sellPriceOf, setShinyCharmUntilMs, shinyFilter, speciesOf, stageLabel, stageOf, starterInventory, statsOf, xpNeed } from './game-monsters';
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
 import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt, setActiveRegion, REGION_ARRIVAL } from './game-world';
 import type { RegionId } from './game-world';
@@ -192,6 +192,8 @@ export default function App() {
   const [logoutArmed, setLogoutArmed] = useState(false);
   const [location, setLocation] = useState('Bramblevale Town');
   const [region, setRegion] = useState<RegionId>('vale');
+  const [regionStash, setRegionStash] = useState<Partial<Record<RegionId, { party: Monster[]; box: Monster[]; money: number; inventory: Inventory }>>>({});
+  const [astraStarterChoice, setAstraStarterChoice] = useState(false);
   const [toast, setToast] = useState('');
   const [gatePopup, setGatePopup] = useState('');
   const [prompt, setPrompt] = useState('');
@@ -241,14 +243,14 @@ export default function App() {
   const evoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const evoAppliedRef = useRef<Set<string>>(new Set());
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
-  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker };
+  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker , isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
   const startedRef = useRef(false);
   const guestRef = useRef(false);
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
-  const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp });
-  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, region, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp };
+  const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash });
+  saveStateRef.current = { party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, lastHeal, region, createdAt: profileCreatedAt, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, trainerXp, regionStash };
   const dailyRef = useRef(dailyQuests);
   const countersRef = useRef(counters);
   const questNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -264,6 +266,15 @@ export default function App() {
   const playerLevel = trainerProg.level;
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
   const teleportRegion = (target: RegionId) => {
+    if (target !== region && !flags.regions_merged && !(region === 'astra' && !flags.astra_starter_chosen && !regionStash.vale)) {
+      const fresh = target === 'astra'
+        ? { party: [] as Monster[], box: [] as Monster[], money: 300, inventory: { valeBall: 10, berryTonic: 5 } as Inventory }
+        : { party: [] as Monster[], box: [] as Monster[], money: 300, inventory: starterInventory() };
+      const incoming = regionStash[target] || fresh;
+      setRegionStash((st) => ({ ...st, [region]: { party, box, money, inventory } }));
+      setParty(incoming.party); setBox(incoming.box); setMoney(incoming.money); setInventory(incoming.inventory);
+      if (target === 'astra' && !flags.astra_starter_chosen) setAstraStarterChoice(true);
+    }
     setActiveRegion(target); setRegion(target);
     const arrival = REGION_ARRIVAL[target];
     posRef.current = { ...arrival };
@@ -275,7 +286,10 @@ export default function App() {
     minimapBaseRef.current = null; setMapMarker(null);
     showNotice(target === 'astra' ? '✨ The Astra Reach — Lumenfall' : '✨ Dunehaven, the Vale');
   };
-  const partyCap = 6 + Math.min(2, Math.max(0, gemBoosts.extraSlots || 0));
+  const astraSeals = ['warden_prismere', 'warden_cindervault', 'warden_verdigris', 'warden_galewatch', 'warden_frostveil', 'warden_umbrafen'].filter((f) => flags[f]).length;
+  const partyCap = region === 'astra' && !flags.regions_merged
+    ? 4 + (astraSeals >= 2 ? 1 : 0) + (astraSeals >= 4 ? 1 : 0) + (astraSeals >= 6 ? 1 : 0)
+    : 6 + Math.min(2, Math.max(0, gemBoosts.extraSlots || 0));
   const equippedNameColor = cosmeticById(cosmeticsEquipped.nameColor);
   const equippedAura = cosmeticById(cosmeticsEquipped.aura);
   const equippedFrame = cosmeticById(cosmeticsEquipped.frame);
@@ -481,7 +495,7 @@ export default function App() {
     setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setTrainerXp, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN,
   });
   const { loginProfile, openProfile, submitRename, performSave, saveGame, logout, deleteProfile } = useSaveProfile({
-    box, saveStateRef, setLastHeal, lastHeal, posRef, setRegion, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
+    box, saveStateRef, setLastHeal, lastHeal, posRef, setRegion, setRegionStash, setGuestMode, guestRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, pendingSaveRef, lastSavedJsonRef, setAutosaveStatus, setLastSavedTime, setRenameTarget, setRenameError, setParty, setMoney, setInventory, setXpBoostLeft, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setPickerItem, setShopMsg, setFlags, setBadge, setTrainerXp, updateDaily, updateCounters, seedCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setDex, setDexShinyIds, evoCancelledRef, setDialogue, enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, renameTarget, renameText, profiles, startedRef, saveInFlightRef, saveQueuedRef, setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
   });
   /* ---------- battles ---------- */
   const { startEncounter, startShrineBattle, startWild, startTrainer, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startGymRematch, startArena } = useBattleStarters({
@@ -773,6 +787,30 @@ export default function App() {
               <div className="mx-auto mt-6 h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-[#ffd54d]" />
               <p className="mt-5 text-base font-black text-white">{loadStage}</p>
               <p className="mt-1 text-sm font-bold text-white/60">The world opens as soon as it is ready.</p>
+            </div>
+          </div>
+        )}
+        {astraStarterChoice && (
+          <div className="fixed inset-0 z-[210] grid place-items-center bg-[#0b1622]/90 px-4">
+            <div className="w-full max-w-2xl rounded-3xl bg-white/10 p-5 text-center">
+              <p className="font-display text-2xl font-black text-white">Choose your Astra partner</p>
+              <p className="mt-1 text-sm font-bold text-white/70">Your Vale team rests until you return. A new adventure starts here in Lumenfall.</p>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                {ASTRA_STARTERS.map((id) => (
+                  <button key={id} type="button" className="rounded-2xl bg-white/10 p-3 font-black text-white"
+                    onClick={() => {
+                      setParty([makeMonster(id, 5)]);
+                      setFlags((f) => ({ ...f, astra_starter_chosen: true }));
+                      setDex((d) => ({ ...d, seen: Array.from(new Set([...d.seen, id])), caught: Array.from(new Set([...d.caught, id])) }));
+                      setAstraStarterChoice(false);
+                      showNotice(`${SPECIES[id].name} joined you!`);
+                    }}>
+                    <MonsterSprite species={SPECIES[id]} className="mx-auto h-24 w-24" />
+                    <span className="mt-1 block">{SPECIES[id].name}</span>
+                    <span className="block text-xs text-white/60">{SPECIES[id].type} / {SPECIES[id].type2}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}

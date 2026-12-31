@@ -3,7 +3,7 @@ import { Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { formatLastPlayed, legendaryCaughtCount, profileDisplayName, sbEnsureSession, sbFetch } from './game-systems';
 import { ArrowLeftRight, Heart, Minus } from 'lucide-react';
 import { EVOLUTIONS, ITEM_CATEGORIES, STARTERS, resolveSpeciesId, sellPriceOf, evOf, evTotal, ivOf, ivPercent, ivRating, statsOf } from './game-monsters';
-import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents, nearestSpawnPoint } from './game-world';
+import { LEGENDARY_RATES, MAP_H, MAP_W, SHRINES, SPAWN_WEIGHTS, spawnStagePercents, nearestSpawnPoint, speciesSpawnRegions, activeRegionId, REGION_NAMES } from './game-world';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { stageLabel } from './game-monsters';
 import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, PREMIUM_UPGRADES, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
@@ -999,6 +999,28 @@ export function BattleScene(ctx: Record<string, any>) {
   );
 }
 
+
+/* Floating panel notification: overlays the top of whatever panel is
+   open, so feedback from a button deep in a scrolled list (Propose,
+   Buy, Claim) is never missed off-screen. Tap to dismiss; auto-clears. */
+export function FloatingMsg({ msg, onClose, tone }: { msg: string; onClose: () => void; tone?: string }) {
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(onClose, 6000);
+    return () => clearTimeout(t);
+  }, [msg]);
+  if (!msg) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[max(4.5rem,var(--safe-area-inset-top))] z-[80] flex justify-center px-3">
+      <button type="button" onClick={onClose} aria-live="polite" aria-label={`${msg} Tap to dismiss`}
+        className="mmo-panel-solid anim-pop pointer-events-auto wrap-anywhere max-w-[min(92vw,30rem)] px-4 py-2.5 text-center text-sm font-black shadow-[0_14px_36px_rgba(0,0,0,.55)]"
+        style={{ color: tone || (msg.startsWith('✓') || msg.startsWith('✅') ? '#a5f29b' : msg.startsWith('❌') || msg.startsWith('⚠️') ? '#ffb199' : '#ffffff') }}>
+        {msg} <span aria-hidden="true" className="ml-1 text-white/50">×</span>
+      </button>
+    </div>
+  );
+}
+
 /* ---------- HUD (portrait, minimap, quests, dialogue, chat, joysticks, hotbar) ---------- */
 export function Hud(ctx: Record<string, any>) {
   const [returnArmedUid, setReturnArmedUid] = useState<string | null>(null);
@@ -1645,7 +1667,7 @@ export function EvolutionOverlay(ctx: Record<string, any>) {
 
 
 export function GemStore(ctx: Record<string, any>) {
-  const { badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName } = ctx;
+  const { badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient, setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName } = ctx;
   return (
     <>
         {storeOpen && !battle && (
@@ -1683,11 +1705,7 @@ export function GemStore(ctx: Record<string, any>) {
                       </button>
                     ))}
                   </div>
-                  {storeMsg && (
-                    <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/45 px-4 py-2.5 text-sm font-black text-[#a5f29b]" aria-live="polite">
-                      {storeMsg}
-                    </p>
-                  )}
+                  <FloatingMsg msg={storeMsg} onClose={() => setStoreMsg('')} />
 
                   {storeTab === 'gems' && (
                     <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -2538,12 +2556,7 @@ export function Panels(ctx: Record<string, any>) {
                         </button>
                       ))}
                     </div>
-                    {shopMsg && (
-                      <p className="wrap-anywhere anim-pop mt-3 rounded-2xl border border-white/25 bg-black/40 px-4 py-2.5 text-sm font-black"
-                        style={{ color: shopMsg.startsWith('✓') ? '#a5f29b' : '#ffb199' }} aria-live="polite">
-                        {shopMsg}
-                      </p>
-                    )}
+                    <FloatingMsg msg={shopMsg} onClose={() => setShopMsg('')} />
                     <div className="mt-3 grid gap-2">
                       {ITEM_LIST.filter((i) => i.cat === shopTab).map((item) => {
                         const owned = inventory[item.id] || 0;
@@ -2629,7 +2642,7 @@ export function Panels(ctx: Record<string, any>) {
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#4aa8d9]" />Mirror Lake & river — cross by bridge</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#e63b2e]" />You are the red dot</li>
                       <li><span className="mr-1 font-black text-[#ffd54d]">+ ♥</span> Heal · <span className="font-black text-[#7ec8f7]">S</span> Shop · <span className="font-black text-[#b9c6ff]">G</span> Gym</li>
-                      <li><span className="mr-1">📍</span> Your marker, with gold trail</li>
+                      <li><span className="mr-1 font-black text-[#e63b2e]">✕</span> Your marked location, with gold trail</li>
                       <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — 8 legendary shrines ({SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 discovered)</li>
                     </ul>
                     <div className="mt-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
@@ -2724,7 +2737,13 @@ export function Panels(ctx: Record<string, any>) {
                                 onClick={() => {
                                   const spot = nearestSpawnPoint(s.id, posRef.current);
                                   if (spot) { setMapMarker({ x: spot.x, y: spot.y }); setPanel(null); showNotice(`📍 Tracking ${s.name} — nearest spawn: ${spot.zone}`); }
-                                  else showNotice(`${s.name} has no wild spawn here — it is obtained by evolution.`);
+                                  else {
+                                    const regions = speciesSpawnRegions(s.id);
+                                    const other = regions.find((r) => r !== activeRegionId);
+                                    showNotice(other
+                                      ? `${s.name} spawns in ${REGION_NAMES[other]}, not ${REGION_NAMES[activeRegionId]}.`
+                                      : `${s.name} has no wild spawn — it is obtained by evolution.`);
+                                  }
                                 }}>
                                 📍 Track
                               </button>
@@ -2808,7 +2827,7 @@ export function Panels(ctx: Record<string, any>) {
                             <button type="button" className="btn btn-soft !min-h-[40px] text-xs" disabled={playerBusy} onClick={() => void loadPlayerTrades()}>↻ Refresh listings</button>
                             {playerBusy && <span className="text-xs font-bold text-white/60">Working…</span>}
                           </div>
-                          {playerMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{playerMsg}</p>}
+                          <FloatingMsg msg={playerMsg} onClose={() => setPlayerMsg('')} />
                           {myListings.length > 0 && (
                             <div className="mt-3 grid gap-2">
                               <p className="font-display font-extrabold text-[#ffd54d]">Your listings</p>
@@ -2876,7 +2895,7 @@ export function Panels(ctx: Record<string, any>) {
                             setTradeMsg(`Fresh offers posted! ${tradeRefreshLimit - used} refresh${tradeRefreshLimit - used === 1 ? '' : 'es'} left today.`); }}>
                           ↻ Refresh offers ({Math.max(0, tradeRefreshLimit - tradeRefreshes)}/{tradeRefreshLimit} left today)</button>
                       </div>
-                      {tradeMsg && <p className="mt-2 rounded-2xl border border-[#7ee2c0]/50 bg-black/35 px-3 py-2 text-sm font-bold">{tradeMsg}</p>}
+                      <FloatingMsg msg={tradeMsg} onClose={() => setTradeMsg('')} />
                       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                         {tradeOffers.map((o) => { const s = SPECIES[o.speciesId]; return (
                           <button key={o.id} type="button" onClick={() => { setTradePick(o.id); setTradeConfirm(false); }}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked, activeRegionId } from './game-world';
+import { BUILDINGS, FLOWERBEDS, FOUNTAIN, LAMPS, MAP, MAP_H, MAP_W, NPCS, SHRINES, PORTAL_SHRINE, buildingFacing, WILD_ROAMERS, collides, isTownTile, findPath, pick, tileAt, zoneAt, ZONE_LOCKS, zoneUnlocked, activeRegionId, ASTRA_TOWNS } from './game-world';
 import type { Building, RarityTier, Shrine } from './game-world';
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE } from './game-assets';
 import { SPECIES, resolveSpeciesId, shinyFilter, speciesOf } from './game-monsters';
@@ -9,7 +9,7 @@ import { cosmeticById } from './game-systems';
 let guideCache: { mx: number; my: number; sx: number; sy: number; lockKey: string; pts: { x: number; y: number }[] } | null = null;
 function lockedZoneSet(state: any) {
   const s = new Set<string>();
-  for (const z of Object.keys(ZONE_LOCKS)) if (!zoneUnlocked(z, state?.flags || {}, !!state?.badge)) s.add(z);
+  for (const z of Object.keys(ZONE_LOCKS)) if (!zoneUnlocked(z, state?.flags || {}, !!state?.badge, !!state?.isAdmin)) s.add(z);
   return s;
 }
 function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number }, locked?: Set<string>) {
@@ -1510,12 +1510,14 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         const curZone = zoneAt(pos.x, pos.y);
         const gateBlocked = (x: number, y: number) => {
           const z = zoneAt(x, y);
-          if (z === curZone || zoneUnlocked(z, stateRef.current.flags || {}, !!stateRef.current.badge)) return false;
+          if (z === curZone || zoneUnlocked(z, stateRef.current.flags || {}, !!stateRef.current.badge, !!(stateRef.current as any).isAdmin)) return false;
+          /* already inside a locked area (older save): never trap, let them walk out */
+          if (!zoneUnlocked(curZone, stateRef.current.flags || {}, !!stateRef.current.badge, !!(stateRef.current as any).isAdmin)) return false;
           const lock = ZONE_LOCKS[z];
           const nowMs = performance.now();
           if (lock && nowMs - ((gateBlocked as any).lastToast || 0) > 2600) {
             (gateBlocked as any).lastToast = nowMs;
-            showGatePopup(`${z} is badge-gated. Win the ${lock.badgeName} (${lock.gymLabel}) to enter.`);
+            showGatePopup(lock.badgeName.includes('Seal') ? `${z} is sealed. Earn ${lock.badgeName} by defeating ${lock.gymLabel} to enter.` : `${z} is badge-gated. Win the ${lock.badgeName} (${lock.gymLabel}) to enter.`);
           }
           return true;
         };
@@ -2776,8 +2778,12 @@ export function useCanvasWorld(ctx: Record<string, any>) {
           });
           const bx = sx(marker2d.x); const by = sy(marker2d.y);
           if (bx > -40 && bx < W + 40 && by > -80 && by < H + 40) {
-            ctx.font = `${Math.round(TILE * 0.85)}px sans-serif`; ctx.textAlign = 'center';
-            ctx.fillText('📍', bx, by - TILE * 0.4 + Math.sin(t * 4) * 4);
+            const xr2 = TILE * 0.34; const xy2 = by - TILE * 0.45 + Math.sin(t * 4) * 4;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(bx - xr2, xy2 - xr2); ctx.lineTo(bx + xr2, xy2 + xr2); ctx.moveTo(bx + xr2, xy2 - xr2); ctx.lineTo(bx - xr2, xy2 + xr2); ctx.stroke();
+            ctx.strokeStyle = '#e63b2e'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(bx - xr2, xy2 - xr2); ctx.lineTo(bx + xr2, xy2 + xr2); ctx.moveTo(bx + xr2, xy2 - xr2); ctx.lineTo(bx - xr2, xy2 + xr2); ctx.stroke();
           }
         }
       }
@@ -2791,7 +2797,9 @@ export function useCanvasWorld(ctx: Record<string, any>) {
   /* Whole-world minimap: terrain is pre-rendered once to an offscreen canvas,
      so each frame only blits it and draws the moving dots. */
   function minimapBase(): HTMLCanvasElement {
-    if (minimapBaseRef.current) return minimapBaseRef.current;
+    /* Cache is keyed by region: a Vale base must never be served in
+       the Astra Reach (or vice versa), however the player got there. */
+    if (minimapBaseRef.current && (minimapBaseRef.current as any).__region === activeRegionId) return minimapBaseRef.current;
     const base = document.createElement('canvas');
     base.width = MAP_W * 4; base.height = MAP_H * 4;
     const ctx = base.getContext('2d');
@@ -2800,10 +2808,11 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       const colors: Record<string, string> = {
         '=': '#c9a86a', 'P': '#d9c9a3', ',': '#3d7a34', W: '#4aa8d9', T: '#2c6e35', f: '#579b44',
         r: '#c2a878', s: '#f0dcab', B: '#a97c50', R: '#8d949c', M: '#7c8794', '#': '#a97c50', F: '#f29bb4',
+        n: '#e8f4fb', c: '#9fd8e8', l: '#e08a3c', '.': '#69b455',
       };
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
-          const color = MAP[y][x] === ',' ? (x >= 145 && y < 45 ? '#cfe8f7' : x >= 140 && y >= 40 && y < 85 ? '#b79ce0' : x >= 110 && x < 162 && y >= 70 ? '#57b8a2' : x >= 75 && x < 125 && y >= 88 ? '#d9b45c' : x >= 115 && y < 48 ? '#8fa5b8' : x >= 112 && y >= 72 ? '#e08a3c' : '#3d7a34') : colors[MAP[y][x]];
+          const color = MAP[y][x] === ',' ? (activeRegionId === 'astra' ? '#3d7a5e' : x >= 145 && y < 45 ? '#cfe8f7' : x >= 140 && y >= 40 && y < 85 ? '#b79ce0' : x >= 110 && x < 162 && y >= 70 ? '#57b8a2' : x >= 75 && x < 125 && y >= 88 ? '#d9b45c' : x >= 115 && y < 48 ? '#8fa5b8' : x >= 112 && y >= 72 ? '#e08a3c' : '#3d7a34') : colors[MAP[y][x]];
           if (!color) continue;
           ctx.fillStyle = color;
           ctx.fillRect(x * 4, y * 4, 4.5, 4.5);
@@ -2816,6 +2825,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         ctx.strokeRect(b.x * 4, b.y * 4, b.w * 4, b.h * 4);
       }
     }
+    (base as any).__region = activeRegionId;
     minimapBaseRef.current = base;
     return base;
   }
@@ -2849,7 +2859,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     if (labels) {
       ctx.font = `900 ${Math.max(10, W / 52)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const b of BUILDINGS) {
-        const glyph = b.kind === 'heal' ? '♥' : b.kind === 'shop' ? 'S' : b.kind.startsWith('gym') ? 'G' : '';
+        const glyph = b.kind === 'heal' ? '♥' : b.kind === 'shop' ? 'S' : b.kind.startsWith('gym') || b.kind === 'warden' ? 'G' : b.kind === 'citadel' ? '★' : '';
         if (!glyph) continue;
         const gx = (b.x + b.w / 2) * cw; const gy = (b.y + b.h / 2) * ch;
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,20,.8)'; ctx.strokeText(glyph, gx, gy);
@@ -2858,12 +2868,14 @@ export function useCanvasWorld(ctx: Record<string, any>) {
     }
     if (labels) {
       /* town names only, centered on each town */
-      const towns: [string, number, number][] = [
-        ['Verdant Hollow', 24, 24], ['Mirrorport', 58, 64], ['Stormreach Town', 134, 18],
-        ['Frostpeak Village', 196, 20], ['Pebblebrook Village', 130, 52], ['Crystalford', 182, 56],
-        ['Bramblevale Town', 21, 94], ['Sunpetal Town', 60, 100], ['Dunehaven', 102, 114],
-        ['Coral Bay Town', 146, 110], ['Emberfall Basin', 186, 98],
-      ];
+      const towns: [string, number, number][] = activeRegionId === 'astra'
+        ? ASTRA_TOWNS.map((t) => [t.name, t.cx, t.cy + 14] as [string, number, number])
+        : [
+          ['Verdant Hollow', 24, 24], ['Mirrorport', 58, 64], ['Stormreach Town', 134, 18],
+          ['Frostpeak Village', 196, 20], ['Pebblebrook Village', 130, 52], ['Crystalford', 182, 56],
+          ['Bramblevale Town', 21, 94], ['Sunpetal Town', 60, 100], ['Dunehaven', 102, 114],
+          ['Coral Bay Town', 146, 110], ['Emberfall Basin', 186, 98],
+        ];
       ctx.font = `800 ${Math.max(11, W / 42)}px 'Baloo 2', Nunito, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const [name, ax, ay] of towns) {
@@ -2883,15 +2895,42 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       else { ctx.moveTo(pos.x * cw, pos.y * ch); ctx.lineTo(mm.x * cw, mm.y * ch); }
       ctx.stroke();
       ctx.restore();
-      ctx.font = `${labels ? 22 : 13}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText('📍', mm.x * cw, mm.y * ch + 2);
+      const xr = labels ? 10 : 6; const xx = mm.x * cw; const xy = mm.y * ch;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = labels ? 7 : 4.5;
+      ctx.beginPath(); ctx.moveTo(xx - xr, xy - xr); ctx.lineTo(xx + xr, xy + xr); ctx.moveTo(xx + xr, xy - xr); ctx.lineTo(xx - xr, xy + xr); ctx.stroke();
+      ctx.strokeStyle = '#e63b2e'; ctx.lineWidth = labels ? 4.5 : 2.8;
+      ctx.beginPath(); ctx.moveTo(xx - xr, xy - xr); ctx.lineTo(xx + xr, xy + xr); ctx.moveTo(xx + xr, xy - xr); ctx.lineTo(xx - xr, xy + xr); ctx.stroke();
     }
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(pos.x * cw, pos.y * ch, labels ? 7 : 4.6, 0, 7); ctx.fill();
-    ctx.fillStyle = '#e63b2e';
-    ctx.beginPath(); ctx.arc(pos.x * cw, pos.y * ch, labels ? 4.8 : 3.1, 0, 7); ctx.fill();
+    /* Live location: mini version of the player's avatar design
+       (outfit colours from equipped character cosmetic, girl hair). */
+    const px = pos.x * cw; const py = pos.y * ch; const u = labels ? 2.1 : 1.35;
+    const girl = !!(stateRef.current as any).avatarGirl;
+    const outfit = cosmeticById(stateRef.current.cosmeticsEquipped?.character);
+    const bodyC = outfit?.body || '#e4572e';
+    const accentC = outfit?.accent || outfit?.color || (girl ? '#c9577b' : '#1668b8');
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(px, py, 6.4 * u, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.beginPath(); ctx.arc(px, py, 5.6 * u, 0, 7); ctx.clip();
+    ctx.fillStyle = '#bfe3f2'; ctx.fillRect(px - 6 * u, py - 6 * u, 12 * u, 12 * u);
+    if (girl) { ctx.fillStyle = '#5a3a22'; ctx.fillRect(px - 3.4 * u, py - 4.6 * u, 6.8 * u, 8.6 * u); }
+    ctx.fillStyle = accentC; ctx.fillRect(px - 2.6 * u, py + 2.2 * u, 5.2 * u, 3.8 * u);
+    ctx.fillStyle = bodyC;
+    ctx.beginPath(); ctx.moveTo(px - 3.2 * u, py + 6 * u); ctx.lineTo(px - 2.2 * u, py + 0.6 * u);
+    ctx.lineTo(px + 2.2 * u, py + 0.6 * u); ctx.lineTo(px + 3.2 * u, py + 6 * u); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f2c49b';
+    ctx.beginPath(); ctx.arc(px, py - 2.2 * u, 2.7 * u, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2415';
+    ctx.beginPath(); ctx.arc(px, py - 3.1 * u, 2.8 * u, Math.PI, 0); ctx.fill();
+    if (girl) { ctx.beginPath(); ctx.arc(px + 2.9 * u, py - 3.4 * u, 1.1 * u, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#241a12';
+    ctx.beginPath(); ctx.arc(px - 1 * u, py - 2.1 * u, 0.34 * u, 0, 7); ctx.arc(px + 1 * u, py - 2.1 * u, 0.34 * u, 0, 7); ctx.fill();
+    ctx.restore();
   }
   useEffect(() => {
     if (panel === 'map') drawMinimap(bigmapRef.current, posRef.current, true);
-  }, [panel, stateRef.current.mapMarker]);
+  }, [panel, stateRef.current.mapMarker, activeRegionId]);
 }

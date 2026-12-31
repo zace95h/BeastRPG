@@ -96,6 +96,7 @@ export async function api(action: string, args: Record<string, any>) {
 }
 
 export type DexState = { seen: string[]; caught: string[]; evolved: string[]; shinySeen: string[]; shinyCaught: string[] };
+export type RegionStash = { party: Monster[]; box: Monster[]; money: number; inventory: Record<string, number> };
 export type SavedGame = {
   party: Monster[]; box?: Monster[]; player: { x: number; y: number }; money: number;
   balls: number; potions: number; ultraBalls?: number; flags: Record<string, boolean>; badge: boolean; lastHeal?: { x: number; y: number; zone: string; region?: RegionId } | null;
@@ -119,6 +120,9 @@ export type SavedGame = {
   trainerXp?: number;
   /* Active region dataset (absent on old saves = the Vale). */
   region?: RegionId;
+  /* Inactive region's party/box/wallet/bag while regions are separate
+     (absent until first Astra teleport; cleared at the merge). */
+  regionStash?: Partial<Record<RegionId, RegionStash>>;
   /* Trainer profile fields (absent on old single-save records). */
   trainerName?: string; createdAt?: string; updatedAt?: string; lastPlayed?: string;
 };
@@ -1156,7 +1160,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex, region: s.region || 'vale',
+      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
       trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
@@ -1187,6 +1191,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
        their legacy ball/potion counts; autosave then writes the full
        inventory back to this same profile record. */
     setInventory(normalizeInventory(v));
+    if (ctx.setRegionStash) ctx.setRegionStash(v.regionStash && typeof v.regionStash === 'object' ? v.regionStash : {});
     setXpBoostLeft(Math.max(0, Math.floor(v.xpBoostLeft ?? 0)));
     /* Old saves have no gem-store fields: default to 0 gems / empty. */
     setGems(Math.max(0, Math.floor(v.gems ?? 0)));

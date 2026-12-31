@@ -2686,8 +2686,8 @@ export function useCanvasWorld(ctx: Record<string, any>) {
             }
             if (Math.hypot(shrine.x - pos.x, shrine.y - pos.y) < 7.5) {
               nameplate(shrine.x, shrine.y + 0.45, TILE * 1.85,
-                dormant ? `${SPECIES[shrine.speciesId].name} Shrine · dormant`
-                  : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Ancient Shrine',
+                dormant ? `${(SPECIES[shrine.speciesId]?.name || 'Ancient')} Shrine · dormant`
+                  : discovered ? `Shrine of ${(SPECIES[shrine.speciesId]?.name || 'Ancient')}` : 'Ancient Shrine',
                 null, dormant ? '#b8c4cc' : '#ffd54d');
             }
           },
@@ -2752,9 +2752,9 @@ export function useCanvasWorld(ctx: Record<string, any>) {
             drawCompanion(rx, ry + 0.3, roamer.speciesId, rare ? 1.12 : 1.05, roamer.tier, !!roamer.shiny);
             /* rare/shiny spawns always show name/level so they can be spotted */
             if (rare || Math.hypot(rx - pos.x, ry - pos.y) < 6.5) {
-              const plateH = TILE * 1.32 * (SPECIES[roamer.speciesId].scale ?? 1);
+              const plateH = TILE * 1.32 * ((SPECIES[roamer.speciesId]?.scale ?? 1) ?? 1);
               nameplate(rx, ry + 0.3, plateH,
-                roamer.shiny ? `✨ ${SPECIES[roamer.speciesId].name}` : SPECIES[roamer.speciesId].name, roamer.level,
+                roamer.shiny ? `✨ ${(SPECIES[roamer.speciesId]?.name || roamer.speciesId)}` : (SPECIES[roamer.speciesId]?.name || roamer.speciesId), roamer.level,
                 roamer.shiny || roamer.tier === 'final' ? '#ffd54d' : roamer.tier === 'stage2' ? '#a8ecff' : '#d8f5c8');
               if (roamer.tier === 'final') {
                 const bx = sx(rx) + TILE * 0.55;

@@ -11,6 +11,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
   const { setDialogue, setPanel, markDex, party, setBattle, trackDaily, announceLegend, announceShiny, setShrinePopup, posRef, flags, badge, playerLevel, showNotice, clockMinRef } = ctx;
   function firstAlive(p: Monster[]) { const i = p.findIndex((m) => m.hp > 0); return i === -1 ? 0 : i; }
   function startBattle(kind: Battle['kind'], team: Monster[], title: string, intro: string, trainerId?: string, rarity?: RarityTier) {
+    if (!party.length || !team.length) { showNotice('Choose your Astra partner first!'); return; }
     setDialogue(null); setPanel(null);
     markDex('seen', team.map((m) => m.speciesId));
     const shinyIds = team.filter((m) => m.shiny).map((m) => m.speciesId);
@@ -27,7 +28,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
      and a caught starter stage 2 still evolves to its final at Lv36. */
   function startEncounter(speciesId: string, level: number, rarity: RarityTier, zone: string, shiny = rollShiny()) {
     trackDaily('encounter');
-    const name = SPECIES[speciesId].name;
+    const name = (SPECIES[speciesId] || SPECIES['cindervix']).name;
     if (rarity === 'legendary') announceLegend('encounter', speciesId);
     if (shiny) announceShiny('encounter', speciesId);
     const intro = shiny

@@ -122,6 +122,7 @@ export function MonsterSprite({ species, flip, fainted, silhouette, scale, shiny
 }) {
   const [, setTick] = useState(0);
   useEffect(() => { preloadSprites(() => setTick((n) => n + 1)); }, []);
+  species = species || SPECIES['cindervix'];
   const img = SPRITE_IMGS[species.sheet];
   const ready = !!img && img.complete && img.naturalWidth > 0;
   const sc = scale ?? 1;

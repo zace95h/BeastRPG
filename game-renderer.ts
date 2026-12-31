@@ -80,7 +80,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const ultraTier = (navigator.hardwareConcurrency || 4) >= 8 && ((navigator as any).deviceMemory || 8) >= 8;
-      const pixelCap = ultraTier ? 2.5 : 2.25; const pixelFloor = ultraTier ? 1.75 : 1.25;
+      const pixelCap = ultraTier ? 2 : 1.75; const pixelFloor = ultraTier ? 1.75 : 1.25;
       let pixelScale = Math.min(pixelCap, window.devicePixelRatio || 1); renderer.setPixelRatio(pixelScale);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -109,7 +109,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       const hemi = new THREE.HemisphereLight('#d8f0ff', '#4a7a3d', 1.18); scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff0c8', 2.3);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(ultraTier ? 3072 : 2048, ultraTier ? 3072 : 2048);
+      sun.shadow.mapSize.set(ultraTier ? 2048 : 1536, ultraTier ? 2048 : 1536);
       sun.shadow.camera.left = -36; sun.shadow.camera.right = 36;
       sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
       sun.shadow.camera.far = 160; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;
@@ -363,7 +363,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
       /* trees: instanced trunks + canopies, biome coloured */
       const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.19, 0.95, 12), new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.95, map: woodTex, bumpMap: woodTex, bumpScale: 0.096 }), trees.length);
-      const canopyIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.68, 3), 0.34),
+      const canopyIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.68, 2), 0.34),
         windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.035), trees.length);
       trunkIM.castShadow = true; canopyIM.castShadow = true;
       trees.forEach(([x, y], i) => {
@@ -380,7 +380,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
       });
       scene.add(trunkIM); scene.add(canopyIM);
-      const canopyTopIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.42, 3), 0.4),
+      const canopyTopIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.42, 2), 0.4),
         windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.05), trees.length);
       canopyTopIM.castShadow = true;
       trees.forEach(([x, y], i) => {
@@ -395,7 +395,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
       });
       scene.add(canopyTopIM);
       /* side canopy blobs so trees read as layered foliage, not one ball */
-      const canopySideIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.4, 3), 0.42),
+      const canopySideIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.4, 2), 0.42),
         windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.14 }), 0.045), Math.max(1, trees.length * 3));
       canopySideIM.castShadow = true;
       trees.forEach(([x, y], i) => {
@@ -528,7 +528,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         scene.add(bladeIM); scene.add(pebIM); scene.add(bloomIM);
         /* shrubs tucked beside a share of the trees */
         const shrubTrees = trees.filter(([x, y]) => pseudo3(x, y, 83) > 0.55);
-        const shrubIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.34, 2), 0.45),
+        const shrubIM = new THREE.InstancedMesh(roughGeo(new THREE.IcosahedronGeometry(0.34, 1), 0.45),
           windify(new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, map: leafTex, bumpMap: leafTex, bumpScale: 0.12 }), 0.03), Math.max(1, shrubTrees.length));
         shrubIM.castShadow = true;
         shrubTrees.forEach(([x, y], i) => {
@@ -1247,6 +1247,37 @@ export function use3DRenderer(ctx: Record<string, any>) {
         const m = makePerson(['#2f7a3d', '#b5651d', '#5b7fb8'][i % 3], ['#6f4e28', '#33415c', '#7a2e3a'][i % 3], i + 7);
         scene.add(m); return m;
       });
+
+
+      /* Chunk static instanced meshes into 24x24-tile pieces so the GPU
+         frustum-culls off-screen parts of the map instead of drawing
+         every tree/tile on the whole 216x128 map every frame. */
+      {
+        const CH = 24; const m4 = new THREE.Matrix4(); const col = new THREE.Color();
+        const statics: any[] = [];
+        scene.children.forEach((o: any) => { if (o.isInstancedMesh && o.count >= 200 && o.frustumCulled) statics.push(o); });
+        for (const im of statics) {
+          const buckets = new Map<string, number[]>();
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m4);
+            const key = Math.floor(m4.elements[12] / CH) + ',' + Math.floor(m4.elements[14] / CH);
+            const b = buckets.get(key); if (b) b.push(i); else buckets.set(key, [i]);
+          }
+          if (buckets.size < 2) continue;
+          for (const idxs of buckets.values()) {
+            const part = new THREE.InstancedMesh(im.geometry, im.material, idxs.length);
+            idxs.forEach((src: number, j: number) => {
+              im.getMatrixAt(src, m4); part.setMatrixAt(j, m4);
+              if (im.instanceColor) { im.getColorAt(src, col); part.setColorAt(j, col); }
+            });
+            part.castShadow = im.castShadow; part.receiveShadow = im.receiveShadow;
+            part.renderOrder = im.renderOrder;
+            if (part.computeBoundingSphere) part.computeBoundingSphere();
+            scene.add(part);
+          }
+          scene.remove(im);
+        }
+      }
 
       const resize = () => {
         const r = glCanvas.getBoundingClientRect();

@@ -956,7 +956,7 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
 /* ---------- auth + setup hook ---------- */
 export function useAuthSetup(ctx: Record<string, any>) {
-  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
+  const { setLoadingSave, setProfilesError, setSbUser, setProfiles, authEmail, authPassword, setAuthEmail, setAuthPassword, setStatus, setAuthBusy, setAuthFlow, started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setGuestMode, guestRef, setPendingTrainerName, newTrainerName, profiles, creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setTrainerXp, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, setCreatingProfile, coreJson, setDialogue, SPAWN } = ctx;
   /* Load every trainer profile: one game_saves record per profile. */
   async function loadProfiles() {
     setLoadingSave(true);
@@ -981,12 +981,20 @@ export function useAuthSetup(ctx: Record<string, any>) {
     }
   }
   async function handleAuth(mode: 'login' | 'signup') {
-    const email = authEmail.trim();
+    /* Browser autofill can fill the inputs without firing React onChange,
+       leaving state empty while the fields look filled. Read the DOM
+       values as a fallback and sync state from them. */
+    const domEmail = (document.getElementById('auth-email') as HTMLInputElement | null)?.value || '';
+    const domPassword = (document.getElementById('auth-password') as HTMLInputElement | null)?.value || '';
+    const email = (authEmail || domEmail).trim();
+    const password = authPassword || domPassword;
+    if (domEmail && !authEmail) setAuthEmail(domEmail);
+    if (domPassword && !authPassword) setAuthPassword(domPassword);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('Enter a valid email address.'); return; }
-    if (authPassword.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
+    if (password.length < 6) { setStatus('Password must be at least 6 characters.'); return; }
     setAuthBusy(true); setStatus('');
     try {
-      const session = await sbAuth(mode, email, authPassword);
+      const session = await sbAuth(mode, email, password);
       if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
       setSbUser(session.user); setAuthPassword('');
       await loadProfiles();
@@ -1289,7 +1297,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     if (!saveStateRef.current.party.length) return true;
     const value = buildSaveValue();
     const json = coreJson(value);
-    if (!force && json === lastSavedJsonRef.current) return true;
+    if (!force && savedRecordRef.current && json === lastSavedJsonRef.current) return true;
     if (saveInFlightRef.current) { saveQueuedRef.current = true; return false; }
     saveInFlightRef.current = true;
     setAutosaveStatus('saving');
@@ -1367,7 +1375,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
     if (battle) { setStatus('Finish the battle first, then log out.'); showNotice('Finish the battle first, then log out.'); return; }
     if (currentEvo) { setStatus('Finish the evolution first, then log out.'); showNotice('Finish the evolution first, then log out.'); return; }
     if (!guestMode) {
-      const ok = await performSave();
+      const ok = await performSave(true);
       if (!ok && !logoutArmed) {
         setLogoutArmed(true);
         setStatus("Couldn't save just now. Tap Log out again to leave anyway — recent progress may be lost.");

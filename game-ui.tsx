@@ -1464,7 +1464,7 @@ export function Hud(ctx: Record<string, any>) {
                 </div>
                 <div className="mt-1.5 flex gap-1.5">
                   <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') sendChat(); }}
+                    onKeyDown={(e) => { if ((e.key || '') === 'Enter') sendChat(); }}
                     placeholder="Say something..."
                     aria-label="Chat message"
                     className="min-w-0 flex-1 rounded-lg border border-white/30 bg-black/40 px-2.5 py-1.5 text-sm font-semibold text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
@@ -3096,13 +3096,13 @@ export function TitleScreens(ctx: Record<string, any>) {
                   <div className="mt-4">
                     <label htmlFor="auth-email" className="font-display text-lg font-bold">Email</label>
                     <input id="auth-email" type="email" value={authEmail} autoComplete="email"
-                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }}
+                      onChange={(e) => { setAuthEmail(e.target.value); setStatus(''); }} onInput={(e) => setAuthEmail((e.target as HTMLInputElement).value)}
                       placeholder="you@example.com"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <label htmlFor="auth-password" className="font-display mt-4 block text-lg font-bold">Password</label>
                     <input id="auth-password" type="password" value={authPassword} autoComplete="current-password"
-                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && !authBusy) void handleAuth('login'); }}
+                      onChange={(e) => { setAuthPassword(e.target.value); setStatus(''); }} onInput={(e) => setAuthPassword((e.target as HTMLInputElement).value)}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !authBusy) void handleAuth('login'); }}
                       placeholder="At least 6 characters"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     {status && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{status}</p>}
@@ -3123,7 +3123,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                     <label htmlFor="trainer-name" className="font-display text-lg font-bold">Trainer username</label>
                     <input id="trainer-name" value={newTrainerName} maxLength={16} autoComplete="off"
                       onChange={(e) => { setNewTrainerName(e.target.value); setStatus(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && !createNameError && newTrainerName) confirmCreateName(); }}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && !createNameError && newTrainerName) confirmCreateName(); }}
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-2 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-3 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     <p className="mt-1.5 text-[13px] font-bold text-white/65">
@@ -3239,7 +3239,7 @@ export function TitleScreens(ctx: Record<string, any>) {
                     <label htmlFor="rename-trainer" className="mt-3 block text-sm font-black text-white/75">Trainer username</label>
                     <input id="rename-trainer" value={renameText} maxLength={16} autoComplete="off"
                       onChange={(e) => { setRenameText(e.target.value); setRenameError(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && renameText) submitRename(); }}
+                      onKeyDown={(e) => { if ((e.key || '') === 'Enter' && renameText) submitRename(); }}
                       placeholder="e.g. Ash_Ketchum99"
                       className="mt-1.5 w-full rounded-xl border border-white/30 bg-black/40 px-3.5 py-2.5 text-base font-bold text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7ec8f7]" />
                     {renameError && <p className="wrap-anywhere mt-2 text-sm font-black text-[#ffb199]" aria-live="polite">{renameError}</p>}

@@ -101,16 +101,14 @@ export const doorFront = (b: Building) => {
 };
 export let SIGNS: Record<string, string> = {
   '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
-  '50,92': 'Sunpetal Route — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
+  '42,92': 'Sunpetal Fields — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
   '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
-  '66,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Village. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
-  '122,36': 'Pebblebrook Village ahead — its own heal center and shop. North road climbs to the Summit Gym.',
-  '134,54': 'Pebblebrook Village — heal center west, shop east. South road drops to the Cinder Hills.',
-  '184,42': 'Frostpeak Village south — Gym 4, Captain Marisol, team level 34-37, in the gym at the south of town. Win her Summit Badge to open Crystalford.',
+  '66,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Crossing. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
+  '122,36': 'Pebblebrook Crossing ahead — no heal center or shop, just the Chronowl shrine. North road climbs to Stormreach.',
+  '196,34': 'Frostpeak Village — Gym 4, Captain Marisol, team level 39-44, in the gym at the south of town. Win her Summit Badge to open Crystalford.',
   '162,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
-  '164,98': 'Emberfall Basin — heal center west, shop east, shrine in the plaza. Gym Leader Pyra waits in Gym 6 south; her team is level 48-51. Win her Emberfall Badge to open Coral Bay!',
-  '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Route. Mind the Caphopper in the reeds.',
-  '66,92': 'Sunpetal Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+  '180,90': 'Emberfall Basin — heal center west, shop east, shrine in the plaza. Gym Leader Pyra waits in Gym 6 south; her team is level 52-58. Win her Emberfall Badge to open Coral Bay!',
+  '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Fields. Mind the Caphopper in the reeds.',
   '58,42': 'Mirrorport — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '30,22': 'Verdant Hollow — heal center and shop in the plaza. Follow the cobble roads to the next town.',
   '172,16': 'Frostpeak Village — heal center and shop in the plaza. Follow the cobble roads to the next town.',
@@ -131,7 +129,7 @@ export let SHRINES: Shrine[] = [
   { speciesId: 'aurorune', x: 58, y: 50, level: 50, color: '#7ec8f7', hint: 'Centre of Mirrorport', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
   { speciesId: 'voltris', x: 140, y: 24, level: 45, color: '#a8ecff', hint: 'Centre of Stormreach Town', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
   { speciesId: 'solmira', x: 172, y: 20, level: 55, color: '#ffd54d', hint: 'Centre of Frostpeak Village', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
-  { speciesId: 'chronowl', x: 136, y: 56, level: 51, color: '#e8c87a', hint: 'Centre of Pebblebrook Village', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock in Pebblebrook.' },
+  { speciesId: 'chronowl', x: 136, y: 56, level: 51, color: '#e8c87a', hint: 'Pebblebrook Crossing', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock that ever stood at Pebblebrook.' },
   { speciesId: 'terrathos', x: 166, y: 62, level: 52, color: '#7ee2c0', hint: 'Centre of Crystalford', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill beneath Crystalford breathes in its sleep.' },
   { speciesId: 'nyxalor', x: 136, y: 92, level: 54, color: '#b388eb', hint: 'Centre of Coral Bay Town', lore: 'The sea goes quiet around this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
   { speciesId: 'pyrovex', x: 182, y: 92, level: 53, color: '#ff8a5c', hint: 'Centre of Emberfall Basin', lore: 'The altar stone is warm to the touch and veined with cooling magma. The whole town was built facing it.' },
@@ -170,42 +168,79 @@ for (const k of Object.keys(SIGNS)) {
 }
 (LAMPS as unknown as number[][]).forEach((p) => { const q = oldPosShift(p[0], p[1]); p[0] = q.x; p[1] = q.y; });
 (FLOWERBEDS as unknown as number[][]).forEach((p) => { const q = oldPosShift(p[0], p[1]); p[0] = q.x; p[1] = q.y; });
+/* ---- feature63 layout: Sunpetal + Pebblebrook removed as towns ----
+   Remaining nine settlements spread evenly. Sunpetal Fields and
+   Pebblebrook Crossing are wilderness routes: no buildings, no heal,
+   no shop, no rest stop. Chronowl's shrine stays at the Crossing. */
+export const VALE_TOWN_CENTERS: Record<string, { x: number; y: number }> = {
+  'Bramblevale Town': { x: 24, y: 98 }, 'Verdant Hollow': { x: 28, y: 28 },
+  'Mirrorport': { x: 62, y: 58 }, 'Stormreach Town': { x: 118, y: 24 },
+  'Frostpeak Village': { x: 188, y: 24 }, 'Crystalford': { x: 168, y: 58 },
+  'Emberfall Basin': { x: 190, y: 90 }, 'Coral Bay Town': { x: 136, y: 104 },
+  'Dunehaven': { x: 80, y: 106 },
+};
+const VALE_TOWN_MOVES = [
+  { cx: 21, cy: 94, dx: 3, dy: 4 }, { cx: 24, cy: 24, dx: 4, dy: 4 },
+  { cx: 58, cy: 64, dx: 4, dy: -6 }, { cx: 134, cy: 18, dx: -16, dy: 6 },
+  { cx: 196, cy: 20, dx: -8, dy: 4 }, { cx: 182, cy: 56, dx: -14, dy: 2 },
+  { cx: 186, cy: 98, dx: 4, dy: -8 }, { cx: 146, cy: 110, dx: -10, dy: -6 },
+  { cx: 102, cy: 114, dx: -22, dy: -8 },
+];
+const inOldRemovedTown = (x: number, y: number) =>
+  (x >= 43 && x < 77 && y >= 87 && y < 113) || (x >= 113 && x < 147 && y >= 43 && y < 69);
+export function valeLayoutShift(x: number, y: number): { x: number; y: number } {
+  let best: typeof VALE_TOWN_MOVES[number] | null = null; let bd = 20;
+  for (const m of VALE_TOWN_MOVES) { const d = Math.hypot(x - m.cx, y - m.cy); if (d < bd) { bd = d; best = m; } }
+  return best ? { x: x + best.dx, y: y + best.dy } : { x, y };
+}
+/* Migrate a saved Vale position from the old layout (worldVersion <=3). */
+export function migrateValePos(x: number, y: number): { x: number; y: number } {
+  if (x >= 43 && x < 77 && y >= 87 && y < 113) return { x: 52.5, y: 98.5 };   // Sunpetal -> Fields road
+  if (x >= 113 && x < 147 && y >= 43 && y < 69) return { x: 132.5, y: 58.5 }; // Pebblebrook -> Crossing road
+  return valeLayoutShift(x, y);
+}
+BUILDINGS = BUILDINGS.filter((b) => !inOldRemovedTown(b.x + b.w / 2, b.y + b.h / 2));
+BUILDINGS.forEach((b) => { const q = valeLayoutShift(b.x + b.w / 2, b.y + b.h / 2); b.x += q.x - (b.x + b.w / 2); b.y += q.y - (b.y + b.h / 2); });
+BUILDINGS.forEach((b) => { if (b.label === 'COTTAGE') { b.x = 14; b.y = 25; } });
+TOWN_SHRINE_CENTERS = TOWN_SHRINE_CENTERS.filter((c) => !inOldRemovedTown(c.x, c.y));
+TOWN_SHRINE_CENTERS.forEach((c) => { const q = valeLayoutShift(c.x, c.y); c.x = q.x; c.y = q.y; });
+SHRINES.forEach((sh) => {
+  if (sh.speciesId === 'chronowl') { sh.x = 130; sh.y = 56; sh.hint = 'Pebblebrook Crossing'; return; }
+  const q = valeLayoutShift(sh.x, sh.y); sh.x = q.x; sh.y = q.y;
+});
+{ const q = valeLayoutShift(PORTAL_SHRINE.x, PORTAL_SHRINE.y); PORTAL_SHRINE.x = q.x; PORTAL_SHRINE.y = q.y; }
+{ const q = valeLayoutShift(FOUNTAIN.x, FOUNTAIN.y); FOUNTAIN.x = q.x; FOUNTAIN.y = q.y; }
+for (const k of Object.keys(SIGNS)) {
+  const [sx, sy] = k.split(',').map(Number);
+  if (inOldRemovedTown(sx, sy)) { delete SIGNS[k]; continue; }
+  const q = valeLayoutShift(sx, sy);
+  if (q.x !== sx || q.y !== sy) { SIGNS[q.x + ',' + q.y] = SIGNS[k]; delete SIGNS[k]; }
+}
+LAMPS = (LAMPS as unknown as number[][]).filter(([x, y]) => !inOldRemovedTown(x, y)).map(([x, y]) => { const q = valeLayoutShift(x, y); return [q.x, q.y]; });
+FLOWERBEDS = (FLOWERBEDS as unknown as number[][]).filter(([x, y]) => !inOldRemovedTown(x, y)).map(([x, y]) => { const q = valeLayoutShift(x, y); return [q.x, q.y]; }) as typeof FLOWERBEDS;
+SIGNS['44,96'] = 'Sunpetal Fields — flower meadows and tall grass. Bramblevale west, Mirrorport north, Dunehaven east (badge gate). No town here: heal before you set out!';
+SIGNS['124,52'] = 'Pebblebrook Crossing — bridge east from Mirror Lake. Stormreach north, Crystalford east, Cinder Hills south. No town here: the Chronowl shrine watches the crossing.';
 export const shrineOf = (speciesId: string) => SHRINES.find((s) => s.speciesId === speciesId);
 
 /* Areas are just coordinate regions of the one map — walking between them is seamless. */
 export function zoneAt(x: number, y: number): string {
   if (activeRegionId === 'astra') return astraZoneAt(x, y);
-  if (x >= 43 && x < 77 && y >= 87 && y < 113) return 'Sunpetal Town';
-  if (x >= 41 && x < 75 && y >= 51 && y < 77) return 'Mirrorport';
-  if (x >= 7 && x < 41 && y >= 11 && y < 37) return 'Verdant Hollow';
-  if (x >= 179 && x < 213 && y >= 7 && y < 33) return 'Frostpeak Village';
-  if (x >= 129 && x < 163 && y >= 97 && y < 123) return 'Coral Bay Town';
-  if (x >= 85 && x < 119 && y >= 101 && y < 127) return 'Dunehaven';
-  if (x >= 165 && x < 199 && y >= 43 && y < 69) return 'Crystalford';
-  if (x >= 117 && x < 151 && y >= 5 && y < 31) return 'Stormreach Town';
-  if (x >= 160 && y < 60) return 'Summit Gym Grounds';
-  if (x >= 120 && y < 72) return 'Pebblebrook Village';
-  if (x >= 160 && y >= 72) return 'Emberfall Basin';
-  if (x >= 112 && y >= 72) return 'Cinder Hills';
+  for (const [name, c] of Object.entries(VALE_TOWN_CENTERS)) {
+    if (x >= c.x - 17 && x < c.x + 17 && y >= c.y - 13 && y < c.y + 13) return name;
+  }
+  if (x >= 150 && y < 45) return 'Summit Gym Grounds';
+  if (x >= 96 && x < 162 && y >= 37 && y < 72) return 'Pebblebrook Crossing';
+  if (x >= 158 && y >= 72) return 'Emberfall Basin';
+  if (x >= 104 && y >= 72) return 'Cinder Hills';
+  if (x >= 38 && y >= 72) return 'Sunpetal Fields';
   if (x >= 56 && y < 72) return 'Mirror Lake';
   if (x < 56 && y < 72) return 'Whisperwood Forest';
-  if (x >= 48 && y >= 72) return 'Sunpetal Route';
   return 'Bramblevale Town';
 }
 /* Town cores: wild roamers never spawn or wander inside these. */
 export function isTownTile(x: number, y: number): boolean {
   if (activeRegionId === 'astra') return ASTRA_TOWNS.some((t) => x >= t.cx - 17 && x < t.cx + 17 && y >= t.cy - 13 && y < t.cy + 13);
-  return (x >= 43 && x < 77 && y >= 87 && y < 113)
-    || (x >= 41 && x < 75 && y >= 51 && y < 77)
-    || (x >= 7 && x < 41 && y >= 11 && y < 37)
-    || (x >= 179 && x < 213 && y >= 7 && y < 33)
-    || (x >= 129 && x < 163 && y >= 97 && y < 123)
-    || (x >= 85 && x < 119 && y >= 101 && y < 127)
-    || (x >= 165 && x < 199 && y >= 43 && y < 69)
-    || (x >= 117 && x < 151 && y >= 5 && y < 31)
-    || (x >= 169 && x < 203 && y >= 85 && y < 111)
-    || (x >= 4 && x < 38 && y >= 81 && y < 107)
-    || (x >= 113 && x < 147 && y >= 43 && y < 69);
+  return Object.values(VALE_TOWN_CENTERS).some((c) => x >= c.x - 17 && x < c.x + 17 && y >= c.y - 13 && y < c.y + 13);
 }
 /* Badge gates: the linear gym route. Each region beyond the start
    opens when the previous gym badge is won; with all 8 badges the
@@ -217,7 +252,7 @@ export function isTownTile(x: number, y: number): boolean {
 export let ZONE_LOCKS: Record<string, { flag: string; flags?: string[]; badgeName: string; gymLabel: string }> = {
   'Mirror Lake': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Mirrorport': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
-  'Pebblebrook Village': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
+  'Pebblebrook Crossing': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
   'Stormreach Town': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
   'Frostpeak Village': { flag: 'badge8', badgeName: 'Storm Badge', gymLabel: 'Gym 3 · Volta in Stormreach' },
   'Summit Gym Grounds': { flag: 'badge8', badgeName: 'Storm Badge', gymLabel: 'Gym 3 · Volta in Stormreach' },
@@ -276,7 +311,7 @@ export const ASTRA_ZONE_LOCKS: typeof ZONE_LOCKS = {
   'Astral Citadel': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
   'Citadel Approach': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
 };
-export let ALL_ZONES = ['Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills', 'Summit Gym Grounds', 'Emberfall Basin'];
+export let ALL_ZONES = ['Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Emberfall Basin', 'Sunpetal Fields', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Crossing', 'Cinder Hills', 'Summit Gym Grounds'];
 /* Day/night + weather: weather rotates every 3 game hours on a fixed
    daily pattern (1 game minute = 1 real second, full day = 24 min).
    Night is 18:00-06:00. Both change wild spawn pools. */
@@ -293,7 +328,7 @@ export let WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
   Snow: ['chillipen', 'crystafawn', 'shellume'],
 };
 export let ZONE_FLAG: Record<string, string> = {
-  'Sunpetal Town': 'visited_sunpetal',
+  'Sunpetal Fields': 'visited_sunpetal',
   'Mirrorport': 'visited_mirrorport',
   'Verdant Hollow': 'visited_verdant',
   'Frostpeak Village': 'visited_frostpeak',
@@ -302,10 +337,9 @@ export let ZONE_FLAG: Record<string, string> = {
   'Crystalford': 'visited_crystalford',
   'Stormreach Town': 'visited_stormreach',
   'Bramblevale Town': 'visited_town',
-  'Sunpetal Route': 'visited_route',
-  'Whisperwood Forest': 'visited_forest',
+    'Whisperwood Forest': 'visited_forest',
   'Mirror Lake': 'visited_lake',
-  'Pebblebrook Village': 'visited_village',
+  'Pebblebrook Crossing': 'visited_village',
   'Cinder Hills': 'visited_hills',
   'Summit Gym Grounds': 'visited_gymgrounds',
   'Emberfall Basin': 'visited_basin',
@@ -315,7 +349,7 @@ export let ZONE_FLAG: Record<string, string> = {
    pool of 17. Stage 2/final pools only contain lines present in that
    location, so exclusivity holds at every stage. */
 export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
-  'Sunpetal Town': { pool: ['thornowl', 'mossdeer', 'leafdragon', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup'], min: 5, max: 8 },
+  'Sunpetal Fields': { pool: ['thornowl', 'mossdeer', 'leafdragon', 'gustrel2', 'petalfaun', 'glowworm', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup', 'pebblepaw', 'cindervix', 'chillipen'], min: 4, max: 8 },
   'Mirrorport': { pool: ['coralcat', 'bubblefrog', 'kelpling', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'nimbwool'], min: 15, max: 19 },
   'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'shadefox', 'caphopper', 'astrhoot', 'noctivane', 'sproutodon', 'petalume'], min: 9, max: 13 },
   'Frostpeak Village': { pool: ['frostfox', 'frostmoth', 'iciclemole', 'snowcub', 'chillipen', 'crystafawn', 'astrhoot', 'noctivane'], min: 27, max: 31 },
@@ -324,10 +358,9 @@ export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number
   'Crystalford': { pool: ['crystalbat', 'stonebird', 'shadepup', 'crystafawn', 'snowcub', 'astrhoot', 'noctivane', 'sproutodon'], min: 34, max: 38 },
   'Stormreach Town': { pool: ['voltmouse', 'sparkfin', 'gustpup', 'voltpup', 'nimbwool', 'petalume', 'astrhoot', 'cindervix'], min: 22, max: 26 },
   'Bramblevale Town': { pool: ['bramblekit', 'pollenbee', 'voltmole2', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup'], min: 3, max: 5 },
-  'Sunpetal Route': { pool: ['gustrel2', 'petalfaun', 'glowworm', 'nimbwool', 'pebblepaw', 'petalume', 'caphopper', 'cindervix', 'chillipen'], min: 4, max: 7 },
   'Whisperwood Forest': { pool: ['duskmoth2', 'duskbat', 'voidkit', 'caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon'], min: 7, max: 11 },
   'Mirror Lake': { pool: ['puddleimp', 'dewdrop', 'mistkit', 'caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume'], min: 14, max: 18 },
-  'Pebblebrook Village': { pool: ['pebbletoad', 'sparknewt', 'gustfinch', 'nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'shellume'], min: 20, max: 24 },
+  'Pebblebrook Crossing': { pool: ['pebbletoad', 'sparknewt', 'gustfinch', 'nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'shellume'], min: 20, max: 24 },
   'Cinder Hills': { pool: ['magmoth', 'embermole', 'embernewt', 'magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'cindervix'], min: 39, max: 43 },
   'Summit Gym Grounds': { pool: ['frosthare', 'aurorakit', 'umbralisk', 'crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'snowcub'], min: 28, max: 32 },
   'Emberfall Basin': { pool: ['emberbat', 'emberfin', 'cindercat', 'magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'noctivane'], min: 41, max: 45 },
@@ -336,7 +369,7 @@ export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number
    One weighted roll per grass encounter, partitioned by stage so the
    probabilities always sum to 100%. Where all three stages are eligible
    with the 1% legendary slice that is exactly 60 / 30 / 9 / 1.
-   Base forms spawn everywhere, stage 2 forms from Sunpetal Route onward,
+   Base forms spawn everywhere, stage 2 forms from Sunpetal Fields onward,
    and starter final forms from the mid areas (Whisperwood / Mirror Lake)
    onward, always habitat-matched. Where a stage is not eligible its
    weight is dropped and the remaining weights renormalize proportionally
@@ -346,12 +379,12 @@ export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number
    weights split the remaining 99%. */
 export type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
 export let STAGE2_POOLS: Record<string, string[]> = {
-  'Sunpetal Route': ['cycloferret', 'rosecentaur', 'lumenmoth', 'voltiram', 'granipaw', 'rosalume', 'myceliking', 'pyrovix', 'glacialier'],
+  'Sunpetal Fields': ['cycloferret', 'rosecentaur', 'lumenmoth', 'elderowl', 'elderstag', 'verdantwyrm', 'voltiram', 'granipaw', 'rosalume', 'myceliking', 'pyrovix', 'glacialier', 'verdanodon', 'stormhound'],
   'Whisperwood Forest': ['umbramoth', 'echovampire', 'voidpanther', 'myceliking', 'cosmihoot', 'umbrivane', 'rosalume', 'verdanodon'],
   'Verdant Hollow': ['oakwarden', 'briarhog', 'nightkitsune', 'myceliking', 'cosmihoot', 'umbrivane', 'verdanodon', 'rosalume'],
   'Mirror Lake': ['mirephantasm', 'dewserpent', 'mistlynx', 'myceliking', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume'],
   'Mirrorport': ['reeflynx', 'foamprince', 'kelpleviathan', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'voltiram'],
-  'Pebblebrook Village': ['boulderback', 'galvanewt', 'stormpetrel', 'voltiram', 'rosalume', 'cosmihoot', 'granipaw', 'lagoonaga', 'tidellume'],
+  'Pebblebrook Crossing': ['boulderback', 'galvanewt', 'stormpetrel', 'voltiram', 'rosalume', 'cosmihoot', 'granipaw', 'lagoonaga', 'tidellume'],
   'Stormreach Town': ['thunderrat', 'galvashark', 'cyclonewolf', 'stormhound', 'voltiram', 'rosalume', 'cosmihoot', 'pyrovix'],
   'Frostpeak Village': ['aurorafox', 'auroramoth', 'permafrost', 'glacierbear', 'glacialier', 'prismastag', 'cosmihoot', 'umbrivane'],
   'Summit Gym Grounds': ['blizzabbit', 'aurorawolf', 'voidbasilisk', 'prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'glacierbear'],
@@ -360,7 +393,6 @@ export let STAGE2_POOLS: Record<string, string[]> = {
   'Emberfall Basin': ['pyrebat', 'phoenixkoi', 'pyropanther', 'erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw', 'umbrivane'],
   'Coral Bay Town': ['tideclaws', 'tsunamihound', 'reefhound', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'stormhound'],
   'Dunehaven': ['dunewyrm', 'mountainmastiff', 'ashhound', 'granipaw', 'aegihorn', 'erupticlaw', 'solmane', 'pyrovix'],
-  'Sunpetal Town': ['elderowl', 'elderstag', 'verdantwyrm', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
   'Bramblevale Town': ['thornmane', 'queenbloom', 'ampercat', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
 };
 export let FINAL_POOLS: Record<string, string[]> = {
@@ -368,7 +400,7 @@ export let FINAL_POOLS: Record<string, string[]> = {
   'Verdant Hollow': ['oaksovereign', 'briarlord', 'tsukikitsune', 'sporelord', 'cosmovant', 'eclipsevane', 'sylvatitan', 'rosaluna'],
   'Mirror Lake': ['mirewraith', 'dewyrm', 'mistsovereign', 'sporelord', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna'],
   'Mirrorport': ['reeflord', 'foamking', 'kelptitan', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'voltitan'],
-  'Pebblebrook Village': ['bouldertitan', 'galvadrake', 'galepetrel', 'voltitan', 'rosaluna', 'cosmovant', 'granititan', 'abyssaga', 'aegislume'],
+  'Pebblebrook Crossing': ['bouldertitan', 'galvadrake', 'galepetrel', 'voltitan', 'rosaluna', 'cosmovant', 'granititan', 'abyssaga', 'aegislume'],
   'Stormreach Town': ['tempestrat', 'megaloshark', 'tempestwolf', 'tempesthound', 'voltitan', 'rosaluna', 'cosmovant', 'infernovix'],
   'Frostpeak Village': ['polarisfox', 'auroraempress', 'permatitan', 'ursaglacia', 'frostpaladin', 'crystagion', 'cosmovant', 'eclipsevane'],
   'Summit Gym Grounds': ['avalahare', 'polariswolf', 'abyssbasilisk', 'crystagion', 'frostpaladin', 'eclipsevane', 'helimane', 'aegititan', 'ursaglacia'],
@@ -377,9 +409,8 @@ export let FINAL_POOLS: Record<string, string[]> = {
   'Emberfall Basin': ['pyrelord', 'solarkoi', 'solpanther', 'volcaniclaw', 'helimane', 'aegititan', 'infernovix', 'granititan', 'eclipsevane'],
   'Coral Bay Town': ['tidelord', 'tsunamilord', 'reefsovereign', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'tempesthound'],
   'Dunehaven': ['saharawyrm', 'mountaintitan', 'ashenfang', 'granititan', 'aegititan', 'volcaniclaw', 'helimane', 'infernovix'],
-  'Sunpetal Town': ['sageowl', 'elderhart', 'worldrootwyrm', 'rosaluna', 'voltitan', 'sporelord', 'sylvatitan', 'tempesthound'],
   'Bramblevale Town': ['thornsovereign', 'empressbloom', 'amperlynx', 'rosaluna', 'voltitan', 'sporelord', 'sylvatitan', 'tempesthound'],
-  'Sunpetal Route': ['tempestferret', 'floracentaur', 'lumenqueen', 'voltitan', 'granititan', 'rosaluna', 'sporelord', 'infernovix', 'frostpaladin'],
+  'Sunpetal Fields': ['tempestferret', 'floracentaur', 'lumenqueen', 'sageowl', 'elderhart', 'worldrootwyrm', 'voltitan', 'granititan', 'rosaluna', 'sporelord', 'infernovix', 'frostpaladin', 'sylvatitan', 'tempesthound'],
 };
 export const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 60, stage2: 30, final: 9 };
 /* Legendary encounters are unchanged from before this weighting. */
@@ -412,12 +443,11 @@ export function spawnStagePercents(zone: string) {
 /* Stage 2 wild levels by area (approx Lv16-30); a species is never below
    the level it evolves at. Final forms roam at approx Lv34-42. */
 export let STAGE2_LEVELS: Record<string, [number, number]> = {
-  'Sunpetal Town': [12, 15],
   'Bramblevale Town': [10, 13],
-  'Sunpetal Route': [16, 18],
+  'Sunpetal Fields': [16, 18],
   'Whisperwood Forest': [14, 17],
   'Mirror Lake': [17, 20],
-  'Pebblebrook Village': [22, 25],
+  'Pebblebrook Crossing': [22, 25],
   'Cinder Hills': [41, 45],
   'Summit Gym Grounds': [30, 34],
   'Emberfall Basin': [43, 47],
@@ -431,12 +461,11 @@ export let STAGE2_LEVELS: Record<string, [number, number]> = {
 };
 export let FINAL_LEVELS: Record<string, [number, number]> = {
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
-  'Sunpetal Town': [10, 13],
   'Bramblevale Town': [8, 11],
-  'Sunpetal Route': [18, 21],
+  'Sunpetal Fields': [18, 21],
   'Whisperwood Forest': [20, 24],
   'Mirror Lake': [21, 25],
-  'Pebblebrook Village': [26, 30],
+  'Pebblebrook Crossing': [26, 30],
   'Cinder Hills': [43, 47],
   'Summit Gym Grounds': [34, 38],
   'Emberfall Basin': [45, 49],
@@ -578,8 +607,8 @@ export function buildMap(): string[][] {
   /* paved routes: one single path between each pair of nearby towns
      (the roadTo list below); off-path stays open to explore. Here only
      the lake bridge and Bramblevale fountain plaza remain. */
-  rect(18, 98, 8, 8, '=');           // town fountain plaza
-  rect(70, 38, 52, 4, 'B');          // long lake bridge, Mirrorport -> Pebblebrook
+  rect(Math.floor(FOUNTAIN.x) - 3, Math.floor(FOUNTAIN.y) - 3, 8, 8, '='); // Bramblevale fountain plaza
+  rect(66, 38, 58, 4, 'B');          // long lake bridge, Mirrorport -> Pebblebrook Crossing
   /* flower tiles + fences */
   [[6, 92], [36, 100], [44, 100], [122, 54], [154, 54], [168, 36], [60, 92], [116, 92]].forEach(([x, y]) => set(x, y, 'F'));
   rect(38, 100, 8, 2, '#'); rect(4, 100, 4, 2, '#'); rect(120, 80, 2, 8, '#'); rect(156, 62, 2, 8, '#');
@@ -588,41 +617,41 @@ export function buildMap(): string[][] {
     for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let k = -1; k <= 1; k++) if (g[y1 + k]?.[x] !== 'W') set(x, y1 + k, '='); else set(x, y1 + k, 'B');
     for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (let k = -1; k <= 1; k++) if (g[y]?.[x2 + k] !== 'W') set(x2 + k, y, '='); else set(x2 + k, y, 'B');
   };
-  rect(43, 87, 34, 26, '.'); // Sunpetal Town
-  rect(43, 96, 34, 3, '='); rect(59, 87, 3, 26, '='); rect(54, 94, 13, 9, '=');
-  rect(44, 110, 8, 5, ','); rect(69, 87, 7, 4, ',');
-  rect(41, 51, 34, 26, 's'); // Mirrorport
-  rect(41, 60, 34, 3, '='); rect(57, 51, 3, 26, '='); rect(52, 58, 13, 9, '=');
-  rect(42, 74, 8, 5, ','); rect(67, 51, 7, 4, ',');
-  rect(7, 11, 34, 26, 'f'); // Verdant Hollow
-  rect(7, 20, 34, 3, '='); rect(23, 11, 3, 26, '='); rect(18, 18, 13, 9, '=');
-  rect(8, 34, 8, 5, ','); rect(33, 11, 7, 4, ',');
-  rect(179, 7, 34, 26, 'n'); // Frostpeak Village
-  rect(179, 16, 34, 3, '='); rect(195, 7, 3, 26, '='); rect(190, 14, 13, 9, '=');
-  rect(180, 30, 8, 5, ','); rect(205, 7, 7, 4, ',');
-  rect(129, 97, 34, 26, 's'); // Coral Bay Town
-  rect(129, 106, 34, 3, '='); rect(145, 97, 3, 26, '='); rect(140, 104, 13, 9, '=');
-  rect(130, 120, 8, 5, ','); rect(155, 97, 7, 4, ',');
-  rect(85, 101, 34, 26, 'd'); // Dunehaven
-  rect(85, 110, 34, 3, '='); rect(101, 101, 3, 26, '='); rect(96, 108, 13, 9, '=');
-  rect(86, 124, 8, 5, ','); rect(111, 101, 7, 4, ',');
-  rect(165, 43, 34, 26, 'c'); // Crystalford
-  rect(165, 52, 34, 3, '='); rect(181, 43, 3, 26, '='); rect(176, 50, 13, 9, '=');
-  rect(166, 66, 8, 5, ','); rect(191, 43, 7, 4, ',');
-  rect(169, 85, 34, 26, 'r'); // Emberfall Basin town
-  rect(169, 94, 34, 3, '='); rect(185, 85, 3, 26, '='); rect(180, 92, 13, 9, '=');
-  rect(170, 108, 8, 5, ','); rect(195, 85, 7, 4, ',');
-  rect(117, 5, 34, 26, 'r'); // Stormreach Town
-  rect(117, 14, 34, 3, '='); rect(133, 5, 3, 26, '='); rect(128, 12, 13, 9, '=');
-  rect(118, 28, 8, 5, ','); rect(143, 5, 7, 4, ',');
-  /* one paved path between each pair of nearby towns, no duplicates */
-  roadTo(21, 95, 24, 24); roadTo(21, 95, 60, 100);
-  roadTo(24, 24, 58, 64); roadTo(58, 64, 60, 100);
-  roadTo(58, 64, 70, 40); roadTo(122, 40, 130, 56);
-  roadTo(60, 100, 102, 114); roadTo(102, 114, 146, 110);
-  roadTo(146, 110, 186, 98); roadTo(186, 98, 182, 56);
-  roadTo(130, 56, 182, 56); roadTo(130, 56, 134, 18);
-  roadTo(134, 18, 196, 20); roadTo(182, 56, 196, 20);
+  /* nine spread settlements: terrain, plaza, cobble cross-roads */
+  const townGround: Record<string, string> = {
+    'Bramblevale Town': '.', 'Verdant Hollow': 'f', 'Mirrorport': 's', 'Stormreach Town': 'r',
+    'Frostpeak Village': 'n', 'Crystalford': 'c', 'Emberfall Basin': 'r', 'Coral Bay Town': 's', 'Dunehaven': 'd',
+  };
+  for (const [name, c] of Object.entries(VALE_TOWN_CENTERS)) {
+    rect(c.x - 17, c.y - 13, 34, 26, townGround[name]);
+    rect(c.x - 17, c.y - 1, 34, 3, '='); rect(c.x - 1, c.y - 13, 3, 26, '=');
+    rect(c.x - 6, c.y - 4, 13, 9, '=');
+    rect(c.x - 16, c.y + 10, 8, 5, ','); rect(c.x + 9, c.y - 13, 7, 4, ',');
+  }
+  /* Sunpetal Fields + Pebblebrook Crossing: open route grass, no town floor */
+  rect(42, 84, 20, 12, ','); rect(44, 104, 16, 10, ','); rect(52, 74, 14, 8, ',');
+  rect(118, 44, 16, 10, ','); rect(122, 62, 18, 8, ','); rect(142, 40, 12, 8, ',');
+  /* one paved path between each pair of nearby places, no duplicates */
+  const C = VALE_TOWN_CENTERS;
+  const roads: [number, number, number, number][] = [
+    [C['Bramblevale Town'].x, C['Bramblevale Town'].y, C['Verdant Hollow'].x, C['Verdant Hollow'].y],
+    [C['Bramblevale Town'].x, C['Bramblevale Town'].y, 52, 98],
+    [52, 98, C['Mirrorport'].x, C['Mirrorport'].y],
+    [C['Verdant Hollow'].x, C['Verdant Hollow'].y, C['Mirrorport'].x, C['Mirrorport'].y],
+    [C['Mirrorport'].x, C['Mirrorport'].y, 70, 40],
+    [124, 40, 130, 56],
+    [130, 56, C['Stormreach Town'].x, C['Stormreach Town'].y],
+    [130, 56, C['Crystalford'].x, C['Crystalford'].y],
+    [C['Stormreach Town'].x, C['Stormreach Town'].y, C['Frostpeak Village'].x, C['Frostpeak Village'].y],
+    [C['Crystalford'].x, C['Crystalford'].y, C['Frostpeak Village'].x, C['Frostpeak Village'].y],
+    [C['Crystalford'].x, C['Crystalford'].y, C['Emberfall Basin'].x, C['Emberfall Basin'].y],
+    [C['Emberfall Basin'].x, C['Emberfall Basin'].y, C['Coral Bay Town'].x, C['Coral Bay Town'].y],
+    [C['Coral Bay Town'].x, C['Coral Bay Town'].y, C['Dunehaven'].x, C['Dunehaven'].y],
+    [C['Dunehaven'].x, C['Dunehaven'].y, 52, 98],
+    [130, 56, 130, 84],
+    [130, 84, C['Coral Bay Town'].x, C['Coral Bay Town'].y],
+  ];
+  for (const [x1, y1, x2, y2] of roads) roadTo(x1, y1, x2, y2);
   /* tall grass flanking the inter-town paths, outside town cores so the
      spawn pool is whichever area the road is crossing, as before */
   const grassBeside = (x1: number, y1: number, x2: number, y2: number) => {
@@ -637,13 +666,7 @@ export function buildMap(): string[][] {
       if (hash(gx, gy, 7) < 0.78) set(gx, gy, ',');
     }
   };
-  grassBeside(21, 95, 24, 24); grassBeside(21, 95, 60, 100);
-  grassBeside(24, 24, 58, 64); grassBeside(58, 64, 60, 100);
-  grassBeside(58, 64, 70, 40); grassBeside(122, 40, 130, 56);
-  grassBeside(60, 100, 102, 114); grassBeside(102, 114, 146, 110);
-  grassBeside(146, 110, 186, 98); grassBeside(186, 98, 182, 56);
-  grassBeside(130, 56, 182, 56); grassBeside(130, 56, 134, 18);
-  grassBeside(134, 18, 196, 20); grassBeside(182, 56, 196, 20);
+  for (const [x1, y1, x2, y2] of roads) grassBeside(x1, y1, x2, y2);
   /* town floor: every town core is paved stone (biome-tinted in the
      renderer), spawn grass kept; building plots get a paved apron so
      no building sits on raw terrain. Runs before scatter so no trees
@@ -706,7 +729,7 @@ export function buildMap(): string[][] {
     if (bg && (g[y][x] === '.' || g[y][x] === 'F')) g[y][x] = bg;
   }
   /* town ground vs wilderness path: streets inside towns become boardwalk 'P' */
-  const TOWN_ZONES = new Set(['Bramblevale Town', 'Pebblebrook Village', 'Sunpetal Town', 'Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town']);
+  const TOWN_ZONES = new Set(Object.keys(VALE_TOWN_CENTERS));
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (g[y][x] === '=' && (TOWN_ZONES.has(zoneAt(x, y)) || isTownTile(x, y))) g[y][x] = 'P';
   }
@@ -895,13 +918,13 @@ export let NPCS: Npc[] = [
   { id: 'sable', name: 'Trainer Sable', x: 33, y: 55, color: '#5b4a7a', hair: '#1c1430', kind: 'trainer', lines: ['The forest grass whispers your name... Battle me, if you dare.'] },
   { id: 'marina', name: 'Trainer Marina', x: 67, y: 55, color: '#2e86c9', hair: '#123a5c', kind: 'trainer', lines: ['Mirror Lake sparkles today — perfect weather for a battle on the shore!'] },
   { id: 'fisher', name: 'Fisher Aldo', x: 117, y: 43, color: '#3fa7e8', hair: '#5a3a1a', kind: 'folk', lines: ['Lagoonix spiral across the lake at dawn. Buy a Beast Fishing Rod at the shop, stand by the water and press E to cast — Tidellume and Lagoonaga bite here, and something huge stirs in the deep... Sweet Bait guarantees a bite!'] },
-  { id: 'noor', name: 'Noor', x: 127, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook! Our heal center and shop work just like Bramblevale\'s. The gym road climbs north from here.'] },
+  { id: 'noor', name: 'Noor', x: 127, y: 57, color: '#c9577b', hair: '#2b1a12', kind: 'folk', lines: ['Welcome to Pebblebrook Crossing! No heal center or shop out here, so stock up in Mirrorport or Stormreach. The gym road climbs north from here.'] },
   { id: 'boulder', name: 'Trainer Boulder', x: 157, y: 93, color: '#8a7968', hair: '#3a2e22', kind: 'trainer', lines: ['The Cinder Hills make monsters tough — and trainers tougher. Come on!'] },
   { id: 'miner', name: 'Miner Gus', x: 180, y: 101, color: '#e89b0c', hair: '#141414', kind: 'folk', lines: ['Magmaclaw shells keep my boots warm. Alloyhorn armour is harder than the hills themselves — bring Leaf or Splash moves.'] },
   { id: 'vega', name: 'Trainer Vega', x: 175, y: 31, color: '#2e3f8f', hair: '#cfe9f7', kind: 'trainer', lines: ['Gym 4 is Captain Marisol\'s. Only trainers who beat me may knock on her door. Prove yourself!'] },
   { id: 'ashka', name: 'Trainer Ashka', x: 167, y: 95, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Emberfall Basin burns hotter than the hills. Pyra is Gym 6 now, she only faces trainers who can stand the heat — like me!'] },
   { id: 'brannock', name: 'Trainer Brannock', x: 192, y: 101, color: '#5a3a1a', hair: '#e8e0d0', kind: 'trainer', lines: ['I train by the basin heal center so I never stay fainted long. Care to test that theory?'] },
-  { id: 'liora', name: 'Elder Liora', x: 135, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira in the sunny heights, Nyxalor and Sakuriel in Whisperwood, Aurorune on the lake\'s far shore, Voltris on the route hills, Terrathos and Pyrovex in the Cinder Hills, Chronowl by the gym grounds. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
+  { id: 'liora', name: 'Elder Liora', x: 135, y: 67, color: '#8a6a1d', hair: '#e8e0d0', kind: 'folk', lines: ['Eight legendary shrines sleep across this valley, child — gold stars on your map. Solmira at Frostpeak, Sakuriel in Verdant Hollow, Aurorune in Mirrorport, Voltris in Stormreach, Terrathos in Crystalford, Pyrovex in Emberfall, Nyxalor in Coral Bay, and Chronowl at Pebblebrook Crossing, where no town stands anymore. They wake at level 45-55, so bring Ultra Balls from the shop and weaken them first. Faint one and it will return after you heal — but each can be caught only once!'] },
   { id: 'tamsin', name: 'Trainer Tamsin', x: 25, y: 60, color: '#5a8a3c', hair: '#2b1a12', kind: 'trainer', lines: ['The Whisperwood path is mine to guard. Show me what you caught!'] },
   { id: 'orla', name: 'Trainer Orla', x: 42, y: 98, color: '#c9577b', hair: '#141414', kind: 'trainer', lines: ['Sunpetal road, best road. Battle me before the flowers distract you!'] },
   { id: 'dario', name: 'Trainer Dario', x: 50, y: 52, color: '#3fa7e8', hair: '#22304a', kind: 'trainer', lines: ['Mirrorport is just ahead. I test everyone who comes down this path.'] },
@@ -910,7 +933,7 @@ export let NPCS: Npc[] = [
   { id: 'ingrid2', name: 'Trainer Ingrid', x: 128, y: 36, color: '#7ec8f7', hair: '#2e4a9a', kind: 'trainer', lines: ['Stormreach road climbs cold. Warm up with a battle.'] },
   { id: 'falk', name: 'Trainer Falk', x: 164, y: 14, color: '#3d6ac9', hair: '#141414', kind: 'trainer', lines: ['Thunderheads gather over this road. So do I.'] },
   { id: 'priya', name: 'Trainer Priya', x: 188, y: 40, color: '#b388eb', hair: '#2c1a4a', kind: 'trainer', lines: ['Crystalford sparkles south, Frostpeak freezes north. I stand between.'] },
-  { id: 'osman', name: 'Trainer Osman', x: 156, y: 52, color: '#8a7968', hair: '#141414', kind: 'trainer', lines: ['Pebblebrook to Crystalford, longest straight road in the valley. Pace yourself.'] },
+  { id: 'osman', name: 'Trainer Osman', x: 156, y: 52, color: '#8a7968', hair: '#141414', kind: 'trainer', lines: ['Crossing to Crystalford, longest straight road in the valley. Pace yourself.'] },
   { id: 'rhea', name: 'Trainer Rhea', x: 178, y: 78, color: '#c93a12', hair: '#2b1206', kind: 'trainer', lines: ['Feel that heat? Emberfall is close. So is your first loss today.'] },
   { id: 'marco', name: 'Trainer Marco', x: 160, y: 102, color: '#e8795a', hair: '#22304a', kind: 'trainer', lines: ['Coral Bay behind me, Emberfall ahead. Nobody passes untested.'] },
   { id: 'zainab', name: 'Trainer Zainab', x: 124, y: 106, color: '#d89a3d', hair: '#141414', kind: 'trainer', lines: ['Dunehaven sand gets in everything. Including battle plans.'] },
@@ -918,8 +941,8 @@ export let NPCS: Npc[] = [
   { id: 'wren2', name: 'Trainer Wrenna', x: 14, y: 52, color: '#4c9a4c', hair: '#8a4a12', kind: 'trainer', lines: ['Deep Whisperwood. The trees judge, I battle.'] },
   { id: 'bibi', name: 'Trainer Bibi', x: 88, y: 72, color: '#3a9ad4', hair: '#2c1a4a', kind: 'trainer', lines: ['South shore of Mirror Lake. Best fishing, second-best trainer. Me.'] },
   { id: 'goran', name: 'Trainer Goran', x: 205, y: 115, color: '#6e4a3a', hair: '#d8d8d8', kind: 'trainer', lines: ['Far south-east corner. You explored this far, you earned a real fight.'] },
-  { id: 'folk_wren', name: 'Wren', x: 62.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Town grew up around the flower fields. Bramblevale is west, Dunehaven east, and the lake road runs north!'] },
-  { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 52.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook.'] },
+  { id: 'folk_wren', name: 'Wren', x: 62.5, y: 98.5, color: '#e8a13d', hair: '#4a3226', kind: 'folk', lines: ['Sunpetal Fields! No town, just flowers as far as you can see. Bramblevale is west, Mirrorport north, and Dunehaven east past the badge gate.'] },
+  { id: 'folk_marinajr', name: 'Marina Jr', x: 60.5, y: 52.5, color: '#2e86c9', hair: '#4a3226', kind: 'folk', lines: ['Mirrorport! Boats, bait and the best lake view in the valley. The bridge east crosses to Pebblebrook Crossing.'] },
   { id: 'folk_fernwick', name: 'Fernwick', x: 26.5, y: 22.5, color: '#2f7a3d', hair: '#4a3226', kind: 'folk', lines: ['Verdant Hollow hides in the Whisperwood. Mind the tall grass, the owls judge everyone here.'] },
   { id: 'folk_ingrid', name: 'Ingrid', x: 180.5, y: 18.5, color: '#7ec8f7', hair: '#4a3226', kind: 'folk', lines: ['Frostpeak Village, highest town in the valley. Aurorakit only shows on clear nights, keep your eyes up!'] },
   { id: 'folk_coral', name: 'Coral', x: 148.5, y: 108.5, color: '#e8795a', hair: '#4a3226', kind: 'folk', lines: ['Coral Bay! Reeflynx swim right up to the shore here. Crystalford is north, Dunehaven west.'] },
@@ -965,35 +988,38 @@ export const GYM4_TEAM: [string, number][] = [['briarlord', 20], ['empressbloom'
 export type Wanderer = {
   name: string; level: number; x: number; y: number; color: string; hair: string;
   route: [number, number][]; wp: number; pause: number; faceX: number; faceY: number; moving: boolean;
-  companion?: string; cx: number; cy: number;
+  companion?: string; cx: number; cy: number; tx?: number; ty?: number; region?: string;
 };
 export function makeWanderers(): Wanderer[] {
-  if (activeRegionId === 'astra') {
-    const astraBase = [
-      { name: 'StarlightSam', level: 60, color: '#7a5fa8', hair: '#2c1a4a', route: [[88.5, 106.5], [104.5, 106.5], [104.5, 110.5], [88.5, 110.5]] as [number, number][] },
-      { name: 'PrismPia', level: 63, color: '#2e86c9', hair: '#123a5c', route: [[42.5, 86.5], [54.5, 86.5]] as [number, number][] },
-      { name: 'EmberEli', level: 63, color: '#c93a12', hair: '#2b1206', route: [[138.5, 86.5], [150.5, 86.5]] as [number, number][] },
-    ];
-    return astraBase.map((w, i) => ({ ...w, x: w.route[0][0], y: w.route[0][1], wp: 1 % w.route.length, pause: i * 0.7, faceX: 0, faceY: 1, moving: false, cx: w.route[0][0] - 0.7, cy: w.route[0][1] + 0.3 }));
-  }
-  const base = [
-    { name: 'xXNovaXx', level: 12, color: '#3fa7e8', hair: '#22304a', route: [[8.5, 47.5], [17.5, 47.5], [17.5, 49.5], [8.5, 49.5]] as [number, number][] },
-    { name: 'LunaMoon', level: 9, color: '#b388eb', hair: '#4a2a6a', route: [[10.5, 25.5], [10.5, 19.5], [18.5, 19.5], [10.5, 19.5]] as [number, number][] },
-    { name: 'Kaito', level: 15, color: '#e4572e', hair: '#141414', route: [[26.5, 47.5], [40.5, 47.5], [40.5, 48.5], [26.5, 48.5]] as [number, number][], companion: 'nimbwool' },
-    { name: 'BerryBee', level: 14, color: '#f2b33d', hair: '#8a4a12', route: [[68.5, 28.5], [68.5, 36.5], [65.5, 39.5], [68.5, 36.5]] as [number, number][] },
-    { name: 'Rexford', level: 13, color: '#2e8b7a', hair: '#5a3a1a', route: [[36.5, 19.5], [58.5, 19.5]] as [number, number][], companion: 'caphopper' },
-    { name: 'AriaVale', level: 18, color: '#c9577b', hair: '#3a1426', route: [[74.5, 39.5], [108.5, 39.5]] as [number, number][], companion: 'magmaclaw' },
-    { name: 'FinnPeak', level: 20, color: '#2e3f8f', hair: '#d8d8d8', route: [[72.5, 15.5], [82.5, 15.5]] as [number, number][] },
-  ];
-  return base.map((w, i) => ({
-    ...w, x: w.route[0][0], y: w.route[0][1], wp: 1 % w.route.length,
-    pause: i * 0.7, faceX: 0, faceY: 1, moving: false, cx: w.route[0][0] - 0.7, cy: w.route[0][1] + 0.3,
-  }));
+  /* No fake players: App fills this from Supabase Realtime presence. */
+  return [];
 }
-
 /* NPCs and roamers move with their town cluster on the bigger map. */
 NPCS.forEach((n) => { const q = oldPosShift(n.x, n.y); n.x = q.x; n.y = q.y; });
+/* feature63: town NPCs move with their town; route NPCs stay on routes. */
+const TOWN_NPC_IDS = new Set(['mira', 'judge_vera', 'tutor_kai', 'bram', 'miner', 'brannock', 'ashka', 'vega',
+  'folk_marinajr', 'folk_fernwick', 'folk_ingrid', 'folk_coral', 'folk_sahara', 'folk_prisma', 'folk_tempest']);
+NPCS.forEach((n) => {
+  if (TOWN_NPC_IDS.has(n.id)) { const q = valeLayoutShift(n.x, n.y); n.x = q.x; n.y = q.y; }
+  if (n.id === 'noor') { n.x = 132.5; n.y = 60.5; }
+  if (n.id === 'folk_wren') { n.x = 50.5; n.y = 96.5; }
+  if (n.id === 'pip') { n.x = 44.5; n.y = 94.5; }
+  if (n.id === 'theo') { n.x = 108; n.y = 108; }
+  if (n.id === 'rowan') { n.x = 60; n.y = 102; }
+  if (n.id === 'zainab') { n.x = 112; n.y = 110; }
+  if (n.id === 'bibi') { n.x = 88; n.y = 68; }
+});
 WILD_ROAMERS.forEach((r) => { const q = oldPosShift(r.x, r.y); r.x = q.x; r.y = q.y; });
+/* feature63: roamers that landed in moved towns / wrong-level zones */
+WILD_ROAMERS.forEach((r) => {
+  if (r.speciesId === 'pebblepaw') { r.x = 48; r.y = 108; }
+  if (r.speciesId === 'noctivane') { r.x = 48; r.y = 20; }
+  if (r.speciesId === 'cindervix') { r.x = 56; r.y = 88; }
+  if (r.speciesId === 'shellume') { r.x = 84; r.y = 64; }
+  if (r.speciesId === 'lagoonaga') { r.x = 90; r.y = 62; }
+  if (r.speciesId === 'alloyhorn') { r.x = 164; r.y = 84; r.level = 44; }
+});
+/* Cottage sits inside Verdant Hollow's footprint. */
 
 /* ================= REGIONS =================
    Each region is an INDEPENDENT dataset: its own map, buildings, NPCs,
@@ -1015,7 +1041,7 @@ export const PORTAL_POINTS: Record<RegionId, { x: number; y: number }> = {
   astra: { x: 96, y: 108 },
 };
 export const REGION_ARRIVAL: Record<RegionId, { x: number; y: number }> = {
-  vale: { x: 100, y: 114.5 },
+  vale: { x: 80, y: 108.5 },
   astra: { x: 96, y: 110.5 },
 };
 
@@ -1207,14 +1233,20 @@ const ASTRA_REGION: RegionData = {
   signs: astraSigns,
   lamps: ASTRA_TOWNS.flatMap((t) => [[t.cx - 8, t.cy - 4], [t.cx + 7, t.cy + 6]]) as unknown as typeof LAMPS,
   flowerbeds: ASTRA_TOWNS.map((t) => [t.cx + 5, t.cy - 5]) as unknown as typeof FLOWERBEDS,
-  fountain: { x: 90, y: 104 }, shrines: [], portal: { x: 96, y: 108, color: '#c9b8ff' },
+  fountain: { x: 90, y: 104 },
+  shrines: [
+    { speciesId: 'aurorath', x: 56, y: 24, level: 78, color: '#7ec8f7', hint: 'Frostveil', lore: 'An aurora whale circles the Frostveil sky, singing in colours.' },
+    { speciesId: 'eclipsara', x: 136, y: 24, level: 80, color: '#5b4a7a', hint: 'Umbrafen', lore: 'The marsh fungi dim when Eclipsara folds its wings over the moon.' },
+    { speciesId: 'astralsteed', x: 160, y: 56, level: 76, color: '#3d6ac9', hint: 'Galewatch', lore: 'Hoofbeats on the wind cliffs, always one gust ahead of the storm.' },
+    { speciesId: 'citadarch', x: 96, y: 16, level: 85, color: '#b8860b', hint: 'Astral Citadel', lore: 'The Citadel guardian has not moved in a thousand years. It is awake.' },
+  ], portal: { x: 96, y: 108, color: '#c9b8ff' },
   townCenters: ASTRA_TOWNS.map((t) => ({ x: t.cx, y: t.cy })),
   allZones: [...ASTRA_TOWNS.map((t) => t.name), 'Lumenfall Fields', 'Prismere Shore', 'Verdigris Wilds', 'Frostveil Expanse', 'Cindervault Depths', 'Galewatch Cliffs', 'Umbrafen Marsh', 'Citadel Approach'],
   zoneLocks: ASTRA_ZONE_LOCKS, zoneFlag: astraZoneFlag, encounters: astraEncounters,
   stage2Pools: astraStage2Pools, finalPools: astraFinalPools, stage2Levels: astraStage2Levels,
   finalLevels: astraFinalLevels,
   roamers: [
-    { speciesId: 'astralsteed', x: 96, y: 70, r: 8, phase: 0, level: 30, tier: 'final' },
+    { speciesId: 'celestiknight', x: 96, y: 36, r: 6, phase: 0, level: 80, tier: 'final' },
   ],
   nightPool: ['astrhoot', 'shadlet', 'lunajell'],
   weatherPools: { Rain: ['prislet', 'lunaxo'], Storm: ['zephlet', 'stellit'], Snow: ['rimekit', 'glacub'], Fog: ['shroomlet', 'neblet'] },

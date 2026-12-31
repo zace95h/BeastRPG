@@ -1452,7 +1452,7 @@ export function Hud(ctx: Record<string, any>) {
 
             {/* chat */}
             {chatOpen && !storeOpen && (
-              <div className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
+              <div id="bv-chat-panel" className="mmo-panel absolute bottom-[264px] left-2 z-20 flex w-52 flex-col px-2.5 py-2 sm:left-3 sm:w-80">
                 <div ref={chatScrollRef} className="chat-scroll h-24 overflow-y-auto pr-1 sm:h-28" aria-live="polite">
                   {chat.map((m, i) => (
                     <p key={i} className="wrap-anywhere text-[12.5px] font-semibold leading-snug">
@@ -1464,6 +1464,7 @@ export function Hud(ctx: Record<string, any>) {
                 </div>
                 <div className="mt-1.5 flex gap-1.5">
                   <input value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+                    onFocus={() => { (window as any).__bvChatWasFullscreen = !!document.fullscreenElement; }}
                     onKeyDown={(e) => { if ((e.key || '') === 'Enter') sendChat(); }}
                     placeholder="Say something..."
                     aria-label="Chat message"
@@ -2635,7 +2636,7 @@ export function Panels(ctx: Record<string, any>) {
                       {mapMarker && <button type="button" className="btn btn-soft !min-h-[40px] text-sm" onClick={() => setMapMarker(null)}>Clear marker</button>}
                     </div>
                     <ul className="mt-3 grid gap-1.5 text-sm font-bold text-white/85 sm:grid-cols-2">
-                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — Bramblevale & Pebblebrook</li>
+                      <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#d92c1a]" />Heal Centers — in every town</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#1668b8]" />Shops — both towns</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#2e3f8f]" />Summit Gym — far northeast</li>
                       <li><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-[#3d7a34]" />Dark green — tall grass encounters</li>
@@ -2656,7 +2657,7 @@ export function Panels(ctx: Record<string, any>) {
                         {(LEGENDARY_RATES[location] ?? 0) > 0 ? ' · Legendary ~1%' : ''}
                       </p>
                       <p className="mt-1 text-sm font-bold text-white/70">
-                        Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
+                        Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, final forms from Whisperwood Forest / Mirror Lake onward. Where a stage can't spawn, the remaining weights renormalize.
                       </p>
                       <p className="mt-1 text-sm font-bold text-[#ffd54d]">
                         ✨ Plus a 1 in 2,500 shiny chance on every wild encounter and shrine challenge, rolled independently.
@@ -3019,11 +3020,11 @@ export function Panels(ctx: Record<string, any>) {
                     <li><strong className="text-white">Move:</strong> WASD / arrow keys (8 directions), or drag the joystick. One seamless world — the camera follows you everywhere.</li>
                     <li><strong className="text-white">Interact:</strong> E key or tap the prompt near people, signs, and building doors.</li>
                     <li><strong className="text-white">Catch:</strong> tall grass in every area hides different monsters (levels rise further from town); weaken them, then ITEMS → Beast Ball.</li>
-                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in Bramblevale (southwest) and Pebblebrook (across the lake bridge) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, Evolution/Boosts, Tools, TMs & HMs, and Held Items tabs, quantity controls, and buys items back at half price.</li>
+                    <li><strong className="text-white">Heal & shop:</strong> red/blue-roofed buildings in every town (none in Sunpetal Fields or Pebblebrook Crossing) — or open the shop any time from the hotbar store button. The shop has Balls, Healing, Battle, Evolution/Boosts, Tools, TMs & HMs, and Held Items tabs, quantity controls, and buys items back at half price.</li>
                     <li><strong className="text-white">Items:</strong> Grand/Ultra/type-boost balls catch better (the 12,000-coin Crown Ball never fails). Tonics, revives, and full heals work from the inventory (B) with a party picker, or in battle via ITEMS. Battle charms raise Attack/Defense/Speed-evasion/accuracy for one battle and stack 3×; Focus Tea restores PP and a Smoke Pellet guarantees escape from wild monsters. Beast XP Candy, Level-Up Bonbons, XP Incense, and the Beast Evolution Stone (instant evolution, refunded if you cancel) live in Evolution/Boosts.</li>
                     <li><strong className="text-white">Gyms:</strong> 8 badge gyms in order, each unlocking the next region — Sylva in Verdant Hollow, Marina in Mirrorport, Volta in Stormreach, Marisol at the Summit, Vesper in Crystalford, Pyra in Emberfall Basin, Nami in Coral Bay, and the Dune Badge in Dunehaven. Leaders run from about Lv13 up to the low 60s.</li>
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
-                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Route onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
+                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
                     <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
                     <li><strong className="text-white">✨ Shiny beasts:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Beast Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
                     <li><strong className="text-white">🏟️ Champion Arena &amp; gym rematches:</strong> after earning a badge, revisit that gym to rematch the leader with a team about 20 levels stronger, repeatable for Beast Coins. The Champion Arena in your party screen is an endless streak mode vs final-form teams that scale +3 levels per win.</li>

@@ -274,7 +274,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
       setMoney((m) => m + 900);
       setFlags((f) => ({ ...f, badge3: true }));
-      logs.push('You won 900 Beast Coins and the Mirror Badge! Pebblebrook and Stormreach are open!');
+      logs.push('You won 900 Beast Coins and the Mirror Badge! Pebblebrook Crossing and Stormreach are open!');
     } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
       setMoney((m) => m + 3100);
       setFlags((f) => ({ ...f, badge2: true }));
@@ -644,7 +644,7 @@ export function useBattleActions(ctx: Record<string, any>) {
     } else if (b.kind === 'gym' && b.trainerId === 'gym8' && b.result === 'won') {
       setDialogue({ name: 'Gym Leader Volta', text: 'The storm breaks! The Storm Badge is yours - three badges down. Frostpeak and the Summit climb north!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym3' && b.result === 'won') {
-      setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — two badges down. Cross the bridge to Pebblebrook, then north to Stormreach!' });
+      setDialogue({ name: 'Gym Leader Marina', text: 'You rode every wave! The Mirror Badge is yours — two badges down. Cross the bridge to Pebblebrook Crossing, then north to Stormreach!' });
     } else if (b.kind === 'gym' && b.trainerId === 'gym2' && b.result === 'won') {
       setDialogue({ name: 'Gym Leader Pyra', text: 'Blazing teamwork! The Emberfall Badge is yours — six badges down, champion. Coral Bay glitters west!' });
     } else if (b.kind === 'gym' && b.trainerId === 'arena' && b.result === 'won') {

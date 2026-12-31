@@ -154,10 +154,10 @@ export function useOverworld(ctx: Record<string, any>) {
       }
       const pools: Record<string, { common: string[]; rare: string[]; min: number; max: number }> = {
         'Mirror Lake': { common: ['shellume', 'lagoonix', 'chillipen'], rare: ['tidellume', 'lagoonaga'], min: 10, max: 16 },
-        'Sunpetal Route': { common: ['lagoonix', 'shellume'], rare: ['tidellume'], min: 7, max: 12 },
-        'Pebblebrook Village': { common: ['lagoonix', 'shellume', 'chillipen'], rare: ['lagoonaga'], min: 12, max: 18 },
+        'Sunpetal Fields': { common: ['lagoonix', 'shellume'], rare: ['tidellume'], min: 7, max: 12 },
+        'Pebblebrook Crossing': { common: ['lagoonix', 'shellume', 'chillipen'], rare: ['lagoonaga'], min: 12, max: 18 },
       };
-      const pool = pools[zone] || pools['Sunpetal Route'];
+      const pool = pools[zone] || pools['Sunpetal Fields'];
       const isRare = Math.random() < 0.18 * rareMult;
       const speciesId = pick(isRare ? pool.rare : pool.common);
       const level = randLevel([pool.min, pool.max]) + (isRare ? 4 : 0);

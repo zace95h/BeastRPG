@@ -375,7 +375,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         dummy.scale.set(sc * (pine ? 0.95 : 1.05), sc * (pine ? 1.28 : 0.92), sc * (pine ? 0.95 : 1.05));
         dummy.updateMatrix(); canopyIM.setMatrixAt(i, dummy.matrix);
         const col = zone === 'Frostpeak Village' ? '#dceef5' : zone === 'Crystalford' ? '#9b6dd6'
-          : zone === 'Dunehaven' ? '#3f9e4d' : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f2a7c3'
+          : zone === 'Dunehaven' ? '#3f9e4d' : zone === 'Sunpetal Fields' && pseudo3(x, y, 9) > 0.5 ? '#f2a7c3'
           : zone === 'Cinder Hills' ? '#d97b2e' : pine ? '#3d8a47' : '#46a855';
         canopyIM.setColorAt(i, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 5) * 0.06 - 0.03));
       });
@@ -389,7 +389,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
         dummy.rotation.set(0, pseudo3(x, y, 12) * 3, 0); dummy.scale.set(sc, sc * 0.85, sc);
         dummy.updateMatrix(); canopyTopIM.setMatrixAt(i, dummy.matrix);
         const col = zone === 'Frostpeak Village' ? '#eef7fb' : zone === 'Crystalford' ? '#b388eb'
-          : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f7c3d8'
+          : zone === 'Sunpetal Fields' && pseudo3(x, y, 9) > 0.5 ? '#f7c3d8'
           : zone === 'Cinder Hills' ? '#e8943e' : '#57b96a';
         canopyTopIM.setColorAt(i, new THREE.Color(col));
       });
@@ -407,7 +407,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           const ss = sc * (0.8 + pseudo3(x, y, 27 + j) * 0.45); dummy.scale.set(ss, ss * 0.82, ss); dummy.updateMatrix();
           canopySideIM.setMatrixAt(i * 3 + j, dummy.matrix);
           const col = zone === 'Frostpeak Village' ? '#e4f2f8' : zone === 'Crystalford' ? '#a87fe0'
-            : zone === 'Sunpetal Town' && pseudo3(x, y, 9) > 0.5 ? '#f4b8d0'
+            : zone === 'Sunpetal Fields' && pseudo3(x, y, 9) > 0.5 ? '#f4b8d0'
             : zone === 'Cinder Hills' ? '#e08434' : j ? '#4caf5c' : '#3d9950';
           canopySideIM.setColorAt(i * 3 + j, new THREE.Color(col).offsetHSL(0, 0, pseudo3(x, y, 29 + j) * 0.05 - 0.025));
         }
@@ -536,7 +536,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
           dummy.rotation.set(0, pseudo3(x, y, 97) * 3, 0);
           const ss = 0.8 + pseudo3(x, y, 101) * 0.7; dummy.scale.set(ss, ss * 0.72, ss); dummy.updateMatrix();
           shrubIM.setMatrixAt(i, dummy.matrix);
-          shrubIM.setColorAt(i, new THREE.Color(zoneAt(x, y) === 'Sunpetal Town' && pseudo3(x, y, 103) > 0.6 ? '#e88bb0' : '#3d9950').offsetHSL(0, 0, pseudo3(x, y, 107) * 0.05 - 0.025));
+          shrubIM.setColorAt(i, new THREE.Color(zoneAt(x, y) === 'Sunpetal Fields' && pseudo3(x, y, 103) > 0.6 ? '#e88bb0' : '#3d9950').offsetHSL(0, 0, pseudo3(x, y, 107) * 0.05 - 0.025));
         });
         scene.add(shrubIM);
       }
@@ -1243,9 +1243,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
         marker.position.y = 2.32; m.add(marker); m.userData.marker = marker;
         m.position.set(n.x, 0, n.y); scene.add(m); return m;
       });
-      const wanderMeshes = wanderersRef.current.map((w: any, i: number) => {
-        const m = makePerson(['#2f7a3d', '#b5651d', '#5b7fb8'][i % 3], ['#6f4e28', '#33415c', '#7a2e3a'][i % 3], i + 7);
-        scene.add(m); return m;
+      /* Pool for real online players (presence); hidden when unused. */
+      const wanderMeshes = Array.from({ length: 24 }, (_, i) => {
+        const m = makePerson(['#2f7a3d', '#b5651d', '#5b7fb8', '#c9577b'][i % 4], ['#6f4e28', '#33415c', '#7a2e3a', '#22304a'][i % 4], i + 7);
+        m.visible = false; scene.add(m); return m;
       });
 
 
@@ -1369,6 +1370,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
             const sc = 0.75 + flow * 0.7; m.scale.set(sc, sc * 0.55, sc);
           });
         } else { beacon.visible = false; guideDots.forEach((m: any) => { m.visible = false; }); }
+        wanderMeshes.forEach((m: any, i: number) => { m.visible = i < wanderersRef.current.length; });
         wanderersRef.current.forEach((w: any, i: number) => {
           const m = wanderMeshes[i]; if (!m) return;
           m.position.set(w.x, w.moving ? Math.abs(Math.sin(now / 140 + i)) * 0.04 : 0, w.y);
@@ -1577,27 +1579,20 @@ export function useCanvasWorld(ctx: Record<string, any>) {
         if (tid !== nearbyTrainerRef.current) { nearbyTrainerRef.current = tid; setNearbyTrainerId(tid); }
       }
 
-      /* wanderers */
+      /* real online players: smooth toward their last presence position */
       for (const w of wanderersRef.current) {
-        if (!frozen()) {
-          if (w.pause > 0) { w.pause -= dt; w.moving = false; }
-          else {
-            const [tx, ty] = w.route[w.wp];
-            const dx = tx - w.x; const dy = ty - w.y;
-            const d = Math.hypot(dx, dy);
-            if (d < 0.12) { w.wp = (w.wp + 1) % w.route.length; w.pause = 1 + Math.random() * 2.5; w.moving = false; }
-            else {
-              w.moving = true;
-              w.faceX = dx / d; w.faceY = dy / d;
-              w.x += (dx / d) * 1.7 * dt;
-              w.y += (dy / d) * 1.7 * dt;
-            }
-          }
-          if (w.companion) {
-            const gx = w.x - w.faceX * 0.85; const gy = w.y - w.faceY * 0.85 + 0.15;
-            w.cx += (gx - w.cx) * Math.min(1, dt * 3.2);
-            w.cy += (gy - w.cy) * Math.min(1, dt * 3.2);
-          }
+        if (frozen() || w.tx === undefined || w.ty === undefined) continue;
+        const dx = w.tx - w.x; const dy = w.ty - w.y; const d = Math.hypot(dx, dy);
+        if (d > 6) { w.x = w.tx; w.y = w.ty; w.moving = false; }
+        else if (d > 0.05) {
+          w.moving = true; w.faceX = dx / d; w.faceY = dy / d;
+          const step = Math.min(d, Math.max(1.7 * dt, d * dt * 4));
+          w.x += (dx / d) * step; w.y += (dy / d) * step;
+        } else w.moving = false;
+        if (w.companion) {
+          const gx = w.x - w.faceX * 0.85; const gy = w.y - w.faceY * 0.85 + 0.15;
+          w.cx += (gx - w.cx) * Math.min(1, dt * 3.2);
+          w.cy += (gy - w.cy) * Math.min(1, dt * 3.2);
         }
       }
 
@@ -2040,7 +2035,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
             : zone === 'Crystalford' ? [1, 0, 0]
             : zone === 'Dunehaven' ? [1, 1, 0]
             : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? [0, 0, 1]
-            : zone === 'Sunpetal Town' ? (v > 0.5 ? [1, 0, 1] : [0, 0, 0])
+            : zone === 'Sunpetal Fields' ? (v > 0.5 ? [1, 0, 1] : [0, 0, 0])
             : zone === 'Cinder Hills' || zone === 'Emberfall Basin' ? [1, 1, 1]
             : zone === 'Whisperwood Forest' || zone === 'Verdant Hollow' ? (v > 0.45 ? [0, 1, 0] : [0, 0, 0])
             : v > 0.6 ? [0, 1, 0] : [0, 0, 0];
@@ -2113,7 +2108,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
             : zone === 'Coral Bay Town' || zone === 'Mirrorport' ? [1, 1, 1]
             : zone === 'Verdant Hollow' || zone === 'Whisperwood Forest' ? [2, 0, 0]
             : zone === 'Stormreach Town' ? [2, 1, 0]
-            : zone === 'Sunpetal Town' || zone === 'Pebblebrook Village' ? [2, 1, 1]
+            : zone === 'Sunpetal Fields' || zone === 'Pebblebrook Crossing' ? [2, 1, 1]
             : [0, 1, 1];
           const bImg = BUILDING_IMGS[pick[0]];
           if (bImg && bImg.complete && bImg.naturalWidth) {
@@ -2902,10 +2897,10 @@ export function useCanvasWorld(ctx: Record<string, any>) {
       const towns: [string, number, number][] = activeRegionId === 'astra'
         ? ASTRA_TOWNS.map((t) => [t.name, t.cx, t.cy + 14] as [string, number, number])
         : [
-          ['Verdant Hollow', 24, 24], ['Mirrorport', 58, 64], ['Stormreach Town', 134, 18],
-          ['Frostpeak Village', 196, 20], ['Pebblebrook Village', 130, 52], ['Crystalford', 182, 56],
-          ['Bramblevale Town', 21, 94], ['Sunpetal Town', 60, 100], ['Dunehaven', 102, 114],
-          ['Coral Bay Town', 146, 110], ['Emberfall Basin', 186, 98],
+          ['Verdant Hollow', 28, 28], ['Mirrorport', 62, 58], ['Stormreach Town', 118, 24],
+          ['Frostpeak Village', 188, 24], ['Pebblebrook Crossing', 130, 52], ['Crystalford', 168, 58],
+          ['Bramblevale Town', 24, 98], ['Sunpetal Fields', 52, 90], ['Dunehaven', 80, 106],
+          ['Coral Bay Town', 136, 104], ['Emberfall Basin', 190, 90],
         ];
       ctx.font = `800 ${Math.max(11, W / 42)}px 'Baloo 2', Nunito, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

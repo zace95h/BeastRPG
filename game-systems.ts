@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { EVOLUTIONS, ITEMS, SPECIES, awardXp, makeMonster, maxHp, normalizeInventory, resolveSpeciesId, sellPriceOf, speciesOf, stageOf, teachMove, MOVES, evOf, evTotal, starterInventory, xpNeed } from './game-monsters';
 import type { Monster } from './game-monsters';
-import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, oldPosShift, rollRoamerPresence, setActiveRegion, zoneAt } from './game-world';
+import { ALL_ZONES, MAP_H, MAP_W, SHRINES, TRAINERS, ZONE_FLAG, collides, migrateValePos, oldPosShift, rollRoamerPresence, setActiveRegion, zoneAt } from './game-world';
 import type { RegionId } from './game-world';
 import { preloadSprites } from './game-assets';
 import type { RarityTier } from './game-world';
@@ -329,15 +329,12 @@ export type Battle = {
   capture?: { itemId: string; stage: 'throw' | 'suck' | 'wiggle' | 'caught' | 'break'; key: number };
 };
 export type ChatMsg = { channel: string; color: string; from: string; text: string };
-export const FAKE_CHAT: ChatMsg[] = [
-  { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: 'anyone up for the summit gym later? need one more' },
-  { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: 'mirror lake at sunset is so pretty omg' },
-  { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: 'just caught a Nimbwool on sunpetal route, it follows me everywhere' },
-  { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: 'healing up in pebblebrook then hitting the cinder hills!!' },
-  { channel: 'Local', color: '#8be28b', from: 'Rexford', text: 'careful in whisperwood, Sable nearly wiped my team' },
-  { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: 'grinding caphopper in the forest if anyone wants to join' },
-  { channel: 'Guild', color: '#7ec8f7', from: 'PipFan99', text: 'crossed the whole lake bridge without a single battle lol' },
-];
+/* Live chat/presence bridge: App registers the Supabase Realtime
+   broadcaster here; sendChat and announcements go through it.
+   No fake messages are ever generated. */
+export let liveBroadcast: ((msg: ChatMsg & { id: string }) => void) | null = null;
+export function setLiveBroadcast(fn: typeof liveBroadcast) { liveBroadcast = fn; }
+export const getLiveBroadcast = () => liveBroadcast;
 
 /* ---------------- Daily Quests + Achievements ----------------
    Daily set is chosen deterministically from the player's local calendar
@@ -372,7 +369,8 @@ export function sanitizeDaily(v?: Partial<DailyQuestState> | null): DailyQuestSt
     zonesVisited: Array.isArray(v.zonesVisited) ? v.zonesVisited.filter((x) => typeof x === 'string') : [],
   };
 }
-export const DAILY_CATCH_ZONES = ['Sunpetal Route', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Village', 'Cinder Hills'];
+/* Only zones reachable from the start, so the daily is never impossible. */
+export const DAILY_CATCH_ZONES = ['Bramblevale Town', 'Sunpetal Fields', 'Whisperwood Forest', 'Verdant Hollow'];
 export const DAILY_POOL: DailyQuestDef[] = [
   { id: 'catch3', label: 'Catch 3 wild monsters', event: 'catch', target: 3, coins: 400, icon: '🔴' },
   { id: 'wildWin3', label: 'Win 3 wild battles', event: 'wildWin', target: 3, coins: 450, icon: '⚔️' },
@@ -424,16 +422,16 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
       done: seenStage2 || seenFinal,
     },
     { label: 'Reach Mirror Lake', progress: flags.visited_lake ? 'Done' : 'North via Whisperwood', done: !!flags.visited_lake },
-    { label: 'Visit Pebblebrook Village', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
+    { label: 'Visit Pebblebrook Crossing', progress: flags.visited_village ? 'Done' : 'Across the lake bridge', done: !!flags.visited_village },
     { label: 'Defeat 3 trainers', progress: `${Math.min(trainersBeaten, 3)}/3 beaten`, done: trainersBeaten >= 3 },
-    { label: 'Gym 1 · Win the Verdant Badge', progress: flags.badge4 ? '1/8 badges' : 'Verdant Hollow, northwest · Sylva Lv13-16', done: !!flags.badge4 },
-    { label: 'Gym 2 · Win the Mirror Badge', progress: flags.badge3 ? '2/8 badges' : 'Mirrorport · Marina Lv20-23', done: !!flags.badge3 },
-    { label: 'Gym 3 · Win the Storm Badge', progress: flags.badge8 ? '3/8 badges' : 'Stormreach Town · Volta Lv27-30', done: !!flags.badge8 },
-    { label: 'Gym 4 · Win the Summit Badge', progress: badge ? '4/8 badges' : 'Summit Gym Grounds · Marisol Lv34-37', done: badge },
-    { label: 'Gym 5 · Win the Crystal Badge', progress: flags.badge7 ? '5/8 badges' : 'Crystalford · Vesper Lv41-44', done: !!flags.badge7 },
-    { label: 'Gym 6 · Win the Emberfall Badge', progress: flags.badge2 ? '6/8 badges' : 'Emberfall Basin · Pyra Lv48-51', done: !!flags.badge2 },
-    { label: 'Gym 7 · Win the Coral Badge', progress: flags.badge5 ? '7/8 badges' : 'Coral Bay Town · Nami Lv55-58', done: !!flags.badge5 },
-    { label: 'Gym 8 · Win the Dune Badge', progress: flags.badge6 ? '8/8 badges · whole valley open!' : 'Dunehaven · Bram Lv62-65', done: !!flags.badge6 },
+    { label: 'Gym 1 · Win the Verdant Badge', progress: flags.badge4 ? '1/8 badges' : 'Verdant Hollow · Sylva Lv20-23', done: !!flags.badge4 },
+    { label: 'Gym 2 · Win the Mirror Badge', progress: flags.badge3 ? '2/8 badges' : 'Mirrorport · Marina Lv26-30', done: !!flags.badge3 },
+    { label: 'Gym 3 · Win the Storm Badge', progress: flags.badge8 ? '3/8 badges' : 'Stormreach Town · Volta Lv33-37', done: !!flags.badge8 },
+    { label: 'Gym 4 · Win the Summit Badge', progress: badge ? '4/8 badges' : 'Frostpeak Village · Marisol Lv39-44', done: badge },
+    { label: 'Gym 5 · Win the Crystal Badge', progress: flags.badge7 ? '5/8 badges' : 'Crystalford · Vesper Lv45-51', done: !!flags.badge7 },
+    { label: 'Gym 6 · Win the Emberfall Badge', progress: flags.badge2 ? '6/8 badges' : 'Emberfall Basin · Pyra Lv52-58', done: !!flags.badge2 },
+    { label: 'Gym 7 · Win the Coral Badge', progress: flags.badge5 ? '7/8 badges' : 'Coral Bay Town · Nami Lv59-65', done: !!flags.badge5 },
+    { label: 'Gym 8 · Win the Dune Badge', progress: flags.badge6 ? '8/8 badges · whole valley open!' : 'Dunehaven · Bram Lv65-72', done: !!flags.badge6 },
     {
       label: 'Legendary shrines discovered',
       progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
@@ -482,7 +480,7 @@ export function buildQuestDerived(args: {
     { id: 'trainer3', name: 'Route Rival', desc: 'Beat 3 route trainers', icon: '🥊', current: trainersBeaten, target: 3, coins: 700, gems: 0 },
     { id: 'trainerAll', name: 'Valley Victor', desc: 'Beat all 8 route trainers', icon: '🏅', current: trainersBeaten, target: 8, coins: 0, gems: 20 },
     { id: 'badge', name: 'Summit Champion', desc: 'Win the Summit Badge', icon: '🏆', current: badge ? 1 : 0, target: 1, coins: 0, gems: 25 },
-    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 8 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 8, coins: 0, gems: 15 },
+    { id: 'zonesAll', name: 'Valley Wanderer', desc: 'Visit all 15 zones', icon: '🗺️', current: Math.max(counters.zonesVisited, zonesVisitedCount(flags)), target: 15, coins: 0, gems: 15 },
     { id: 'badge2', name: 'Emberfall Champion', desc: 'Win the Emberfall Badge', icon: '🔥', current: flags.badge2 ? 1 : 0, target: 1, coins: 0, gems: 40 },
     { id: 'badge3', name: 'Mirrorport Champion', desc: 'Win the Mirror Badge', icon: '🌊', current: flags.badge3 ? 1 : 0, target: 1, coins: 0, gems: 55 },
     { id: 'badge8', name: 'Storm Champion', desc: 'Win the Storm Badge', icon: '🏅', current: flags.badge8 ? 1 : 0, target: 1, coins: 0, gems: 150 },
@@ -864,10 +862,25 @@ export function useItemsShop(ctx: Record<string, any>) {
     useItemOutside('berryTonic', index);
   }
   function sendChat() {
-    const text = chatInput.trim();
+    const text = chatInput.trim().slice(0, 240);
     if (!text) return;
-    setChat((c) => [...c.slice(-29), { channel: 'Local', color: '#8be28b', from: trainerName || 'You', text }]);
+    const msg = { channel: 'World', color: '#8be28b', from: trainerName || 'Guest', text };
+    setChat((c) => [...c.slice(-29), msg]);
+    if (liveBroadcast) liveBroadcast({ ...msg, id: Math.random().toString(36).slice(2) + Date.now().toString(36) });
     setChatInput('');
+    /* Close the keyboard and restore the fullscreen/landscape state
+       the chat focus interrupted, so the chat returns to its place. */
+    try { (document.activeElement as HTMLElement | null)?.blur?.(); } catch { /* ignore */ }
+    try {
+      const wasFull = (window as any).__bvChatWasFullscreen;
+      (window as any).__bvChatWasFullscreen = false;
+      if (wasFull && !document.fullscreenElement) {
+        const el: any = document.documentElement;
+        const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+        const lock = () => { try { void (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}); } catch { /* ignore */ } };
+        if (req && req.then) req.then(lock).catch(() => {}); else lock();
+      }
+    } catch { /* ignore */ }
   }
   return { buyItem, sellItem, useItemOutside, usePotionOutside, sendChat };
 }
@@ -1107,16 +1120,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* fake chat rotation + autoscroll */
-  useEffect(() => {
-    if (!started) return;
-    let i = 4;
-    const t = setInterval(() => {
-      setChat((c) => [...c.slice(-29), FAKE_CHAT[i % FAKE_CHAT.length]]);
-      i += 1;
-    }, 22000);
-    return () => clearInterval(t);
-  }, [started]);
+  /* chat autoscroll (live messages only) */
   useEffect(() => {
     const el = chatScrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -1209,7 +1213,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
         gems: 0, cosmeticsOwned: [], cosmeticsEquipped: {}, gemBoosts: emptyGemBoosts(),
         purchaseHistory: [], monthlyPass: { until: 0, lastClaimDay: '' },
         dailyQuests: freshDaily(), counters: emptyCounters(), claimedAchievements: [], trainerXp: 0,
-        flags: {}, badge: false, worldVersion: 3, dex: initialDex,
+        flags: {}, badge: false, worldVersion: 4, dex: initialDex,
         trainerName: name, createdAt: nowIso, updatedAt: nowIso, lastPlayed: nowIso,
       };
       pendingSaveRef.current = {
@@ -1250,7 +1254,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
     enterWorld(SPAWN);
     setDialogue({
       name: 'Professor Wren',
-      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Route east, Whisperwood Forest and Mirror Lake north, Pebblebrook Village across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
+      text: `${guest ? '' : `${name}, `}${SPECIES[speciesId].name} chose you right back! The whole valley is yours to roam: Sunpetal Fields east, Whisperwood Forest and Mirror Lake north, Pebblebrook Crossing across the bridge, and the Summit Gym far northeast. Heal free at any red-roofed center.${guest ? ' You are playing as a guest, so this progress will not be saved.' : ' Your trainer profile saves automatically as you play.'}`,
     });
   }
   /* Save-value snapshot + change detection (timestamps excluded). */
@@ -1282,7 +1286,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
       dailyQuests: sanitizeDaily(s.dailyQuests),
       counters: { ...s.counters, zonesVisited: Math.max(s.counters.zonesVisited, zonesVisitedCount(s.flags)) },
       claimedAchievements: s.claimedAchievements, trainerXp: s.trainerXp,
-      flags: s.flags, badge: s.badge, worldVersion: 3, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
+      flags: s.flags, badge: s.badge, worldVersion: 4, dex: s.dex, region: s.region || 'vale', regionStash: s.regionStash || undefined,
       trainerName: s.trainerName || undefined, lastHeal: s.lastHeal || null,
       createdAt: s.createdAt || nowIso, updatedAt: nowIso, lastPlayed: nowIso,
     };
@@ -1306,7 +1310,9 @@ export function useSaveProfile(ctx: Record<string, any>) {
       ? lastDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     setRenameTarget(null); setRenameError('');
     setParty(loadedParty);
-    if (setLastHeal) setLastHeal(v.lastHeal && v.worldVersion === 2 ? { ...v.lastHeal, ...oldPosShift(v.lastHeal.x, v.lastHeal.y) } : v.lastHeal || null);
+    if (setLastHeal) setLastHeal(v.lastHeal && (v.region || 'vale') === 'vale' && (v.worldVersion ?? 0) < 4
+      ? { ...v.lastHeal, ...migrateValePos(...(() => { const q = v.worldVersion === 2 ? oldPosShift(v.lastHeal.x, v.lastHeal.y) : v.lastHeal; return [q.x, q.y] as [number, number]; })()) }
+      : v.lastHeal || null);
     setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
     setMoney(Math.max(0, v.money ?? 300));
     /* Old saves without an inventory map load with defaults derived from
@@ -1366,9 +1372,10 @@ export function useSaveProfile(ctx: Record<string, any>) {
     setActiveRegion(loadedRegion); if (setRegion) setRegion(loadedRegion);
     /* Saves from the old small map have no worldVersion: keep progress, respawn in town.
        worldVersion 2 = 192-wide map: shift positions that were in a moved town. */
-    if ((v.worldVersion === 2 || v.worldVersion === 3) && v.player && typeof v.player.x === 'number') {
+    if (((v.worldVersion ?? 0) >= 2 && (v.worldVersion ?? 0) <= 4) && v.player && typeof v.player.x === 'number') {
       const raw = { x: v.player.x + (Number.isInteger(v.player.x) ? 0.5 : 0), y: v.player.y + (Number.isInteger(v.player.y) ? 0.5 : 0) };
-      enterWorld(v.worldVersion === 2 ? oldPosShift(raw.x, raw.y) : raw);
+      enterWorld((v.region || 'vale') !== 'vale' || v.worldVersion === 4 ? raw
+        : migrateValePos(...(() => { const q = v.worldVersion === 2 ? oldPosShift(raw.x, raw.y) : raw; return [q.x, q.y] as [number, number]; })()));
       showNotice(`Welcome back, ${name}!`);
     } else {
       enterWorld(SPAWN);

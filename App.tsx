@@ -35,7 +35,7 @@ if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
 
 /* ---------------- app ---------------- */
 
-const SPAWN = { x: 21, y: 95 };
+const SPAWN = { x: 24.5, y: 99.5 };
 
 export default function App() {
   const [loadingSave, setLoadingSave] = useState(true);
@@ -215,7 +215,7 @@ export default function App() {
   const [gatePopup, setGatePopup] = useState('');
   const [prompt, setPrompt] = useState('');
   const [clock, setClock] = useState('10:24');
-  const [chat, setChat] = useState<ChatMsg[]>(FAKE_CHAT.slice(0, 4));
+  const [chat, setChat] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatOpen, setChatOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [questOpen, setQuestOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
@@ -261,6 +261,8 @@ export default function App() {
   const evoAppliedRef = useRef<Set<string>>(new Set());
   const savedRecordRef = useRef<{ id: string; value: SavedGame } | null>(null);
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
+  const regionRef = useRef<RegionId>('vale');
+  const playerLevelRef = useRef(1);
   stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker , isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
@@ -281,6 +283,7 @@ export default function App() {
   const monsterLevel = party.length ? Math.max(...party.map((m) => m.level)) : 1;
   const trainerProg = trainerXpProgress(trainerXp);
   const playerLevel = trainerProg.level;
+  regionRef.current = region; playerLevelRef.current = playerLevel;
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
   const teleportRegion = (target: RegionId) => {
     if (target !== region && !flags.regions_merged && !(region === 'astra' && !flags.astra_starter_chosen && !regionStash.vale)) {
@@ -473,35 +476,23 @@ export default function App() {
       arenaBest: num((stored as Partial<LifetimeCounters>).arenaBest),
     };
   }
-  /* Fake players react in chat when a legendary is met or caught. */
+  /* Real announcements: broadcast to every online player. */
+  function announceLive(text: string) {
+    const msg = { channel: 'World', color: '#ffd54d', from: '★', text };
+    setChat((c) => [...c.slice(-29), msg]);
+    if (getLiveBroadcast()) getLiveBroadcast()!({ ...msg, id: Math.random().toString(36).slice(2) + Date.now().toString(36) });
+  }
   function announceLegend(event: 'encounter' | 'caught', speciesId: string) {
     const name = SPECIES[speciesId].name;
-    const lines: ChatMsg[] = event === 'caught'
-      ? [
-        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `WAIT. someone just CAUGHT ${name}?!?!` },
-        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `the legendary ${name}?? screenshot or it didn't happen` },
-        { channel: 'Guild', color: '#7ec8f7', from: 'Kaito', text: `legendary ${name} caught. the valley will remember this` },
-      ]
-      : [
-        { channel: 'World', color: '#ffd54d', from: 'BerryBee', text: `omg the sky just did something weird — is that ${name} waking up??` },
-        { channel: 'Local', color: '#8be28b', from: 'LunaMoon', text: `I can feel that aura from here. good luck against ${name}!!` },
-      ];
-    setChat((c) => [...c.slice(-27), ...lines]);
+    announceLive(event === 'caught'
+      ? `${trainerName || 'A trainer'} caught the legendary ${name}!`
+      : `${trainerName || 'A trainer'} encountered the legendary ${name}!`);
   }
-  /* Fake players react in chat when a shiny is met or caught. */
   function announceShiny(event: 'encounter' | 'caught', speciesId: string) {
     const name = SPECIES[speciesId].name;
-    const lines: ChatMsg[] = event === 'caught'
-      ? [
-        { channel: 'World', color: '#ffd54d', from: 'LunaMoon', text: `✨ SHINY ${name} CAUGHT ✨ I am actually shaking rn` },
-        { channel: 'World', color: '#ffd54d', from: 'xXNovaXx', text: `1 in 2,500 and they got it. shiny ${name} is real!!` },
-        { channel: 'Guild', color: '#7ec8f7', from: 'BerryBee', text: `that alternate-color ${name} is going to sparkle everywhere it goes` },
-      ]
-      : [
-        { channel: 'World', color: '#ffd54d', from: 'MossQueen', text: `WAIT. is that a SHINY ${name}?! sparkles and everything ✨` },
-        { channel: 'Local', color: '#8be28b', from: 'Rexford', text: `do NOT faint the shiny ${name}. weaken it gently!!` },
-      ];
-    setChat((c) => [...c.slice(-27), ...lines]);
+    announceLive(event === 'caught'
+      ? `✨ ${trainerName || 'A trainer'} caught a SHINY ${name}! ✨`
+      : `✨ ${trainerName || 'A trainer'} encountered a SHINY ${name}! ✨`);
   }
 
   /* ---------- dex + evolution ---------- */
@@ -552,6 +543,86 @@ export default function App() {
     window.addEventListener('pointerdown', goFull);
     return () => { cancelAnimationFrame(raf1); window.removeEventListener('pointerdown', goFull); };
   }, [started]);
+
+  /* ---------- live players: Supabase Realtime presence + chat ---------- */
+  useEffect(() => {
+    if (!started) return;
+    let channel: any = null; let client: any = null; let timer: any = null; let dead = false;
+    const myKey = (sbUser?.id || 'guest') + ':' + Math.random().toString(36).slice(2, 8);
+    const seenMsg = new Set<string>();
+    (async () => {
+      try {
+        const mod: any = await import(/* @vite-ignore */ 'https://esm.sh/@supabase/supabase-js@2');
+        if (dead) return;
+        client = mod.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+        channel = client.channel('beast-vale-live', { config: { presence: { key: myKey }, broadcast: { self: false } } });
+        channel.on('broadcast', { event: 'chat' }, ({ payload }: any) => {
+          if (!payload || seenMsg.has(payload.id)) return;
+          seenMsg.add(payload.id);
+          setChat((c) => [...c.slice(-29), { channel: String(payload.channel || 'World').slice(0, 12), color: String(payload.color || '#8be28b'), from: String(payload.from || 'Trainer').slice(0, 24), text: String(payload.text || '').slice(0, 240) }]);
+        });
+        const syncPresence = () => {
+          const state = channel.presenceState();
+          const others: Wanderer[] = [];
+          for (const [key, metas] of Object.entries<any>(state)) {
+            if (key === myKey) continue;
+            const m = (metas as any[])[(metas as any[]).length - 1];
+            if (!m || m.region !== regionRef.current) continue;
+            const prev = wanderersRef.current.find((w: any) => w.name === m.name && Math.hypot(w.x - m.x, w.y - m.y) < 30);
+            others.push({
+              name: String(m.name || 'Trainer').slice(0, 24), level: Number(m.level) || 1,
+              x: prev ? prev.x : m.x, y: prev ? prev.y : m.y, tx: m.x, ty: m.y,
+              color: m.color || '#2f7a3d', hair: m.hair || '#22304a',
+              route: [], wp: 0, pause: 0, faceX: m.faceX ?? 0, faceY: m.faceY ?? 1,
+              moving: !!prev && Math.hypot(m.x - prev.x, m.y - prev.y) > 0.15,
+              companion: m.companion || undefined,
+              cx: prev ? prev.cx : m.x - 0.7, cy: prev ? prev.cy : m.y + 0.3, region: m.region,
+            } as Wanderer);
+          }
+          wanderersRef.current = others.slice(0, 24);
+        };
+        channel.on('presence', { event: 'sync' }, syncPresence);
+        await channel.subscribe(async (status: string) => {
+          if (status !== 'SUBSCRIBED' || dead) return;
+          setLiveBroadcast((msg) => { try { void channel.send({ type: 'broadcast', event: 'chat', payload: msg }); } catch { /* ignore */ } });
+          const track = () => {
+            const leadMon = stateRef.current.party.find((m: any) => m.hp > 0) || stateRef.current.party[0];
+            void channel.track({
+              name: stateRef.current.trainerName || 'Guest', level: playerLevelRef.current,
+              x: posRef.current.x, y: posRef.current.y, region: regionRef.current,
+              faceX: faceRef.current.x, faceY: faceRef.current.y,
+              companion: leadMon ? leadMon.speciesId : undefined,
+              color: avatarRef.current.girl ? '#c9577b' : '#2f7a3d', hair: '#22304a',
+            });
+          };
+          track();
+          timer = setInterval(track, 1200);
+        });
+      } catch { /* offline: solo play, no fake players */ }
+    })();
+    return () => {
+      dead = true;
+      if (timer) clearInterval(timer);
+      setLiveBroadcast(null);
+      wanderersRef.current = [];
+      try { if (channel) void client?.removeChannel(channel); } catch { /* ignore */ }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, sbUser?.id]);
+
+  /* Keep the chat panel above the mobile keyboard while typing. */
+  useEffect(() => {
+    const vv = (window as any).visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      const el = document.getElementById('bv-chat-panel');
+      if (!el) return;
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      el.style.bottom = kb > 40 ? `${kb + 8}px` : '';
+    };
+    vv.addEventListener('resize', onResize); vv.addEventListener('scroll', onResize);
+    return () => { vv.removeEventListener('resize', onResize); vv.removeEventListener('scroll', onResize); };
+  }, []);
 
   /* ---------- 3D world renderer (Three.js overlay; 2D loop still runs logic) ---------- */
   use3DRenderer({

@@ -1,66 +1,66 @@
-import sheet1Url from './assets/sheets/monsters_sheet1_cutout.png';
-import sheet2Url from './assets/sheets/monsters_sheet2_cutout.png';
-import sheet3Url from './assets/sheets/monsters_sheet3_cutout.png';
-import sheet4Url from './assets/sheets/monsters_sheet4_cutout.png';
-import evoSheet1Url from './assets/sheets/evo_sheet1_cutout.png';
-import evoSheet2Url from './assets/sheets/evo_sheet2_cutout.png';
-import evoSheet3Url from './assets/sheets/evo_sheet3_cutout.png';
-import evoSheet4Url from './assets/sheets/evo_sheet4_cutout.png';
-import evoSheet5Url from './assets/sheets/evo_sheet5_cutout.png';
-import legendarySheet1Url from './assets/sheets/legendary_sheet1_cutout.png';
-import legendarySheet2Url from './assets/sheets/legendary_sheet2_cutout.png';
-import wave2Sheet1Url from './assets/sheets/wave2_sheet1_cutout.png';
-import wave2Sheet2Url from './assets/sheets/wave2_sheet2_cutout.png';
-import wave2Sheet3Url from './assets/sheets/wave2_sheet3_cutout.png';
-import wave2Sheet4Url from './assets/sheets/wave2_sheet4_cutout.png';
-import batch2Sheet1Url from './assets/sheets/batch2_sheet1_cutout.png';
-import batch2Sheet2Url from './assets/sheets/batch2_sheet2_cutout.png';
-import batch2Sheet3Url from './assets/sheets/batch2_sheet3_cutout.png';
-import batch2Sheet4Url from './assets/sheets/batch2_sheet4_cutout.png';
-import batch3Sheet1Url from './assets/sheets/batch3_sheet1_cutout.png';
-import batch3Sheet2Url from './assets/sheets/batch3_sheet2_cutout.png';
-import batch3Sheet3Url from './assets/sheets/batch3_sheet3_cutout.png';
-import batch3Sheet4Url from './assets/sheets/batch3_sheet4_cutout.png';
-import batch4Sheet1Url from './assets/sheets/batch4_sheet1_cutout.png';
-import batch4Sheet2Url from './assets/sheets/batch4_sheet2_cutout.png';
-import batch4Sheet3Url from './assets/sheets/batch4_sheet3_cutout.png';
-import batch4Sheet4Url from './assets/sheets/batch4_sheet4_cutout.png';
-import batch5Sheet1Url from './assets/sheets/batch5_sheet1_cutout.png';
-import batch5Sheet2Url from './assets/sheets/batch5_sheet2_cutout.png';
-import batch5Sheet3Url from './assets/sheets/batch5_sheet3_cutout.png';
-import batch5Sheet4Url from './assets/sheets/batch5_sheet4_cutout.png';
-import batch6Sheet1Url from './assets/sheets/batch6_sheet1_cutout.png';
-import batch6Sheet2Url from './assets/sheets/batch6_sheet2_cutout.png';
-import batch6Sheet3Url from './assets/sheets/batch6_sheet3_cutout.png';
-import batch6Sheet4Url from './assets/sheets/batch6_sheet4_cutout.png';
-import batch7Sheet1Url from './assets/sheets/batch7_sheet1_cutout.png';
-import finalSheet1Url from './assets/sheets/final_sheet1_cutout.png';
-import finalSheet2Url from './assets/sheets/final_sheet2_cutout.png';
-import apexSheet1Url from './assets/sheets/apex_sheet1_cutout.png';
-import apexSheet2Url from './assets/sheets/apex_sheet2_cutout.png';
-import apexSheet3Url from './assets/sheets/apex_sheet3_cutout.png';
-import apexSheet4Url from './assets/sheets/apex_sheet4_cutout.png';
-import apexSheet5Url from './assets/sheets/apex_sheet5_cutout.png';
-import apexSheet6Url from './assets/sheets/apex_sheet6_cutout.png';
-import apexSheet7Url from './assets/sheets/apex_sheet7_cutout.png';
-import apexSheet8Url from './assets/sheets/apex_sheet8_cutout.png';
-import apexSheet9Url from './assets/sheets/apex_sheet9_cutout.png';
-import apexSheet10Url from './assets/sheets/apex_sheet10_cutout.png';
-import final2Sheet1Url from './assets/sheets/final2_sheet1_cutout.png';
-import final2Sheet2Url from './assets/sheets/final2_sheet2_cutout.png';
-import final2Sheet3Url from './assets/sheets/final2_sheet3_cutout.png';
-import final2Sheet4Url from './assets/sheets/final2_sheet4_cutout.png';
-import terrain1Url from './assets/world/terrain1.png';
-import terrain2Url from './assets/world/terrain2.png';
-import terrain3Url from './assets/world/terrain3.png';
-import buildings1Url from './assets/world/buildings1_cutout.png';
-import buildings2Url from './assets/world/buildings2_cutout.png';
-import buildings3Url from './assets/world/buildings3_cutout.png';
-import buildings4Url from './assets/world/buildings4_cutout.png';
-import props1Url from './assets/world/props1_cutout.png';
-import props2Url from './assets/world/props2_cutout.png';
-import props3Url from './assets/world/props3_cutout.png';
-import props4Url from './assets/world/props4_cutout.png';
+import sheet1Url from './725bb0bd767d8cc8-monsters_sheet1_cutout.png';
+import sheet2Url from './c388e1ab23924420-monsters_sheet2_cutout.png';
+import sheet3Url from './fd49ecec12868558-monsters_sheet3_cutout.png';
+import sheet4Url from './08e40b85e139f512-monsters_sheet4_cutout.png';
+import evoSheet1Url from './5b50237f897535c4-evo_sheet1_cutout.png';
+import evoSheet2Url from './4c8a9f2da4163c5a-evo_sheet2_cutout.png';
+import evoSheet3Url from './4767f8b450e23a6e-evo_sheet3_cutout.png';
+import evoSheet4Url from './7b56ace8e7ba25b0-evo_sheet4_cutout.png';
+import evoSheet5Url from './bb9aab32f69563bc-evo_sheet5_cutout.png';
+import legendarySheet1Url from './052f98452441d937-legendary_sheet1_cutout.png';
+import legendarySheet2Url from './17452799cfa12f00-legendary_sheet2_cutout.png';
+import wave2Sheet1Url from './wave2_sheet1_cutout.png';
+import wave2Sheet2Url from './wave2_sheet2_cutout.png';
+import wave2Sheet3Url from './wave2_sheet3_cutout.png';
+import wave2Sheet4Url from './wave2_sheet4_cutout.png';
+import batch2Sheet1Url from './batch2_sheet1_cutout.png';
+import batch2Sheet2Url from './batch2_sheet2_cutout.png';
+import batch2Sheet3Url from './batch2_sheet3_cutout.png';
+import batch2Sheet4Url from './batch2_sheet4_cutout.png';
+import batch3Sheet1Url from './batch3_sheet1_cutout.png';
+import batch3Sheet2Url from './batch3_sheet2_cutout.png';
+import batch3Sheet3Url from './batch3_sheet3_cutout.png';
+import batch3Sheet4Url from './batch3_sheet4_cutout.png';
+import batch4Sheet1Url from './batch4_sheet1_cutout.png';
+import batch4Sheet2Url from './batch4_sheet2_cutout.png';
+import batch4Sheet3Url from './batch4_sheet3_cutout.png';
+import batch4Sheet4Url from './batch4_sheet4_cutout.png';
+import batch5Sheet1Url from './batch5_sheet1_cutout.png';
+import batch5Sheet2Url from './batch5_sheet2_cutout.png';
+import batch5Sheet3Url from './batch5_sheet3_cutout.png';
+import batch5Sheet4Url from './batch5_sheet4_cutout.png';
+import batch6Sheet1Url from './batch6_sheet1_cutout.png';
+import batch6Sheet2Url from './batch6_sheet2_cutout.png';
+import batch6Sheet3Url from './batch6_sheet3_cutout.png';
+import batch6Sheet4Url from './batch6_sheet4_cutout.png';
+import batch7Sheet1Url from './batch7_sheet1_cutout.png';
+import finalSheet1Url from './final_sheet1_cutout.png';
+import finalSheet2Url from './final_sheet2_cutout.png';
+import apexSheet1Url from './apex_sheet1_cutout.png';
+import apexSheet2Url from './apex_sheet2_cutout.png';
+import apexSheet3Url from './apex_sheet3_cutout.png';
+import apexSheet4Url from './apex_sheet4_cutout.png';
+import apexSheet5Url from './apex_sheet5_cutout.png';
+import apexSheet6Url from './apex_sheet6_cutout.png';
+import apexSheet7Url from './apex_sheet7_cutout.png';
+import apexSheet8Url from './apex_sheet8_cutout.png';
+import apexSheet9Url from './apex_sheet9_cutout.png';
+import apexSheet10Url from './apex_sheet10_cutout.png';
+import final2Sheet1Url from './final2_sheet1_cutout.png';
+import final2Sheet2Url from './final2_sheet2_cutout.png';
+import final2Sheet3Url from './final2_sheet3_cutout.png';
+import final2Sheet4Url from './final2_sheet4_cutout.png';
+import terrain1Url from './terrain1.png';
+import terrain2Url from './terrain2.png';
+import terrain3Url from './terrain3.png';
+import buildings1Url from './buildings1_cutout.png';
+import buildings2Url from './buildings2_cutout.png';
+import buildings3Url from './buildings3_cutout.png';
+import buildings4Url from './buildings4_cutout.png';
+import props1Url from './props1_cutout.png';
+import props2Url from './props2_cutout.png';
+import props3Url from './props3_cutout.png';
+import props4Url from './props4_cutout.png';
 /* Supplied transparent sprite sheets, each a 2x2 grid. A species stores its
    sheet + quadrant (col,row); DOM sprites slice via background-position and
    canvas sprites via drawImage source-rect = that quarter of the sheet.
@@ -69,22 +69,26 @@ import props4Url from './assets/world/props4_cutout.png';
    final and legendary forms — renders from painted art.
    (sheets 4-8), and the shrine legendaries (sheets 9-10) — renders its
    real sprite. The SVG creature is only a loading/error fallback. */
-import astraSheet1Url from './assets/sheets/astra_sheet1_cutout.png';
-import astraSheet2Url from './assets/sheets/astra_sheet2_cutout.png';
-import astraSheet3Url from './assets/sheets/astra_sheet3_cutout.png';
-import astraSheet4Url from './assets/sheets/astra_sheet4_cutout.png';
-import astraSheet5Url from './assets/sheets/astra_sheet5_cutout.png';
-import astraSheet6Url from './assets/sheets/astra_sheet6_cutout.png';
-import astraSheet7Url from './assets/sheets/astra_sheet7_cutout.png';
-import astraSheet8Url from './assets/sheets/astra_sheet8_cutout.png';
-import astraSheet9Url from './assets/sheets/astra_sheet9_cutout.png';
-import astraSheet10Url from './assets/sheets/astra_sheet10_cutout.png';
-import astraSheet11Url from './assets/sheets/astra_sheet11_cutout.png';
-import astraSheet12Url from './assets/sheets/astra_sheet12_cutout.png';
-import astraSheet13Url from './assets/sheets/astra_sheet13_cutout.png';
-import astraSheet14Url from './assets/sheets/astra_sheet14_cutout.png';
-import astraSheet15Url from './assets/sheets/astra_sheet15_cutout.png';
-import astraSheet16Url from './assets/sheets/astra_sheet16_cutout.png';
+/* Astra individual sprites already in the repo (one PNG per species).
+   Keys are species ids; a few files keep their older names. */
+import astraSheet1Url from './astra_sheet1_cutout.png';
+import astraSheet2Url from './astra_sheet2_cutout.png';
+import astraSheet3Url from './astra_sheet3_cutout.png';
+import astraSheet4Url from './astra_sheet4_cutout.png';
+import astraSheet5Url from './astra_sheet5_cutout.png';
+import astraSheet6Url from './astra_sheet6_cutout.png';
+import astraSheet7Url from './astra_sheet7_cutout.png';
+import astraSheet8Url from './astra_sheet8_cutout.png';
+import astraSheet9Url from './astra_sheet9_cutout.png';
+import astraSheet10Url from './astra_sheet10_cutout.png';
+import astraSheet11Url from './astra_sheet11_cutout.png';
+import astraSheet12Url from './astra_sheet12_cutout.png';
+import astraSheet13Url from './astra_sheet13_cutout.png';
+import astraSheet14Url from './astra_sheet14_cutout.png';
+import astraSheet15Url from './astra_sheet15_cutout.png';
+import astraSheet16Url from './astra_sheet16_cutout.png';
+export const ASTRA_SPRITES: Record<string, string> = {}; /* Astra is sheet-based: species use sheet/col/row into SHEETS[51..66] */
+export const ASTRA_IMGS: Record<string, HTMLImageElement | null> = {};
 export const SHEETS = [
   sheet1Url, sheet2Url, sheet3Url, sheet4Url,
   evoSheet1Url, evoSheet2Url, evoSheet3Url, evoSheet4Url, evoSheet5Url,
@@ -127,6 +131,13 @@ export function preloadSprites(onReady?: () => void) {
   PROP_URLS.forEach((url, i) => {
     if (PROP_IMGS[i]) return;
     const img = new Image(); img.src = url; PROP_IMGS[i] = img;
+  });
+  Object.entries(ASTRA_SPRITES).forEach(([id, url]) => {
+    if (ASTRA_IMGS[id]) { if (ASTRA_IMGS[id]!.complete && onReady) onReady(); return; }
+    const img = new Image();
+    img.onload = () => { if (onReady) onReady(); };
+    img.src = url;
+    ASTRA_IMGS[id] = img;
   });
   SHEETS.forEach((url, i) => {
     if (!url) return;

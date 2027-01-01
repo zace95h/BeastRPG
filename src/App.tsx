@@ -8,7 +8,7 @@ import {
 import { BUILDING_IMGS, PROP_IMGS, SPRITE_IMGS, TERRAIN_IMGS, TILE_TEXTURE, preloadSprites } from './game-assets';
 import { EVOLUTIONS, ITEMS, ITEM_CATEGORIES, ITEM_LIST, MOVES, SHRINE_LEGENDARIES, ASTRA_STARTERS, SPECIES, STARTERS, TYPE_COLORS, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, normalizeInventory, ppMax, resolveSpeciesId, rollShiny, sellPriceOf, setShinyCharmUntilMs, getBattleWeather, setBattleWeather, shinyFilter, speciesOf, stageLabel, stageOf, starterInventory, statsOf, xpNeed } from './game-monsters';
 import type { Inventory, ItemCategory, ItemDef, Monster, Species } from './game-monsters';
-import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt, setActiveRegion, REGION_ARRIVAL } from './game-world';
+import { BUILDINGS, ENCOUNTERS, EVO_LEVEL_OF, FINAL_LEVELS, FINAL_POOLS, FLOWERBEDS, FOUNTAIN, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM, GYM5_TEAM, GYM6_TEAM, GYM7_TEAM, GYM8_TEAM, GYM_TEAM, LAMPS, LEGENDARY_RATES, MAP, MAP_H, MAP_W, NIGHT_POOL, NPCS, SHRINES, SIGNS, SPAWN_WEIGHTS, STAGE2_LEVELS, STAGE2_POOLS, TRAINERS, WEATHER_ICON, WEATHER_POOLS, WILD_ROAMERS, ZONE_FLAG, collides, doorFront, eligibleSpawnWeights, isNightMinute, makeWanderers, pick, randLevel, rollRoamerPresence, shrineOf, spawnStagePercents, tileAt, weatherAtMinute, zoneAt, setActiveRegion, setAstraSpawnProgression, REGION_ARRIVAL } from './game-world';
 import type { RegionId } from './game-world';
 import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './game-world';
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from './game-systems';
@@ -266,7 +266,7 @@ export default function App() {
   const stateRef = useRef({ party, flags, badge, trainerName, cosmeticsEquipped, mapMarker });
   const regionRef = useRef<RegionId>('vale');
   const playerLevelRef = useRef(1);
-  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker, playerLevel: playerLevelRef.current, isAdmin: isAdminSaveId(savedRecordRef.current?.id) };
+  stateRef.current = { party, flags, badge, trainerName, cosmeticsEquipped, mapMarker, playerLevel: playerLevelRef.current, isAdmin: isAdminSaveId(savedRecordRef.current?.id) && !flags.admin_player_view };
   /* Autosave plumbing: refs always hold the latest session snapshot so a
      debounced/periodic save never writes stale state or another profile. */
   const startedRef = useRef(false);
@@ -289,6 +289,12 @@ export default function App() {
   regionRef.current = region; playerLevelRef.current = playerLevel; (stateRef.current as any).playerLevel = playerLevel;
   useEffect(() => { if (lastHeal && typeof lastHeal.x === 'number') { const r = (lastHeal.region || 'vale') as RegionId; setLastHealByRegion((m) => (m[r]?.x === lastHeal.x && m[r]?.y === lastHeal.y ? m : { ...m, [r]: { ...lastHeal, region: r } })); } }, [lastHeal]);
   const isAdmin = isAdminSaveId(savedRecordRef.current?.id);
+  /* Admin player view: bypass is on by default for the admin save;
+     turning player view on (Settings) makes gates and Astra spawn
+     stages behave exactly as they do for a normal player. The
+     choice is stored in flags, so it saves with the game. */
+  const adminBypass = isAdmin && !flags.admin_player_view;
+  useEffect(() => { setAstraSpawnProgression(flags, adminBypass); }, [flags, adminBypass]);
   const teleportRegion = (target: RegionId) => {
     if (target !== region) {
       /* Cover the 2D fallback while the 3D renderer rebuilds for the new
@@ -551,7 +557,7 @@ export default function App() {
 
   /* ---------- overworld interactions ---------- */
   const { findInteractable, interact, dialogueAction } = useOverworld({
-    badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, startWarden, startArchon, startAstraLegendary, started, storeOpen, trackDaily, playerLevel, money, setMoney, teleportRegion, isAdmin, region,
+    badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, startWarden, startArchon, startAstraLegendary, started, storeOpen, trackDaily, playerLevel, money, setMoney, teleportRegion, isAdmin: adminBypass, region,
   });
 
 
@@ -833,7 +839,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · feature65-v18`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · ASTRA v3 seal-tiers`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -956,6 +962,15 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+        {isAdmin && flags.admin_player_view && (
+          <div className="pointer-events-none absolute left-1/2 top-2 z-[120] -translate-x-1/2 rounded-full bg-[#1a0b2e]/85 px-3 py-1 text-[11px] font-black tracking-widest text-[#ffd54d]">PLAYER VIEW</div>
+        )}
+        {isAdmin && panel === 'settings' && (
+          <button type="button" className="absolute bottom-3 left-1/2 z-[230] -translate-x-1/2 rounded-full bg-[#1a0b2e]/90 px-4 py-2 text-sm font-black text-white shadow-lg"
+            onClick={() => setFlags((f) => ({ ...f, admin_player_view: !f.admin_player_view }))}>
+            Admin bypass: {flags.admin_player_view ? 'OFF (player view)' : 'ON'} · tap to switch
+          </button>
         )}
         <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts, saveId: savedRecordRef.current?.id || '', posRef, showNotice }} />
       </div>

@@ -3,165 +3,323 @@ import { EVOLUTIONS, rollShiny } from './game-monsters';
 /* ---------------- world ---------------- */
 
 /* One seamless open world: 216x128 tiles, ten towns, no zones or loading.
+
    Widened from 192 so neighbouring towns sit a proper road apart at full
+
    size instead of being shrunk toward each other. */
+
 export let MAP_W = 216; export let MAP_H = 128;
+
 /* Declared up top: buildMap()/zoneAt() run during module init, before
+
    the REGIONS section at the bottom of this file. */
+
 export type RegionId = 'vale' | 'astra';
+
 export let activeRegionId: RegionId = 'vale';
+
 export type Building = { x: number; y: number; w: number; h: number; label: string; roof: string; wall: string; kind: string };
+
 export let BUILDINGS: Building[] = [
+
   { x: 8, y: 84, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 24, y: 84, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 8, y: 102, w: 5, h: 5, label: 'LAB', roof: '#7a5fa8', wall: '#f6f0ff', kind: 'lab' },
+
   { x: 24, y: 102, w: 5, h: 5, label: 'HOUSE', roof: '#b5651d', wall: '#fff3e0', kind: 'house' },
+
   { x: 10, y: 26, w: 5, h: 5, label: 'COTTAGE', roof: '#2f7a3d', wall: '#f2f9e8', kind: 'house' },
+
   { x: 62, y: 26, w: 4, h: 4, label: 'LAKE HUT', roof: '#2e86c9', wall: '#eef6ff', kind: 'house' },
+
   { x: 124, y: 44, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 142, y: 44, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 124, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#c9577b', wall: '#fff0f4', kind: 'house' },
+
   { x: 142, y: 62, w: 5, h: 5, label: 'HOUSE', roof: '#2e8b7a', wall: '#eafaf5', kind: 'house' },
+
   { x: 168, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#c93a12', wall: '#fff1e6', kind: 'house' },
+
   { x: 191, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 191, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
+
   { x: 170, y: 26, w: 6, h: 6, label: 'GYM 4', roof: '#2e3f8f', wall: '#eef0ff', kind: 'gymRoute4' },
+
   { x: 179, y: 98, w: 6, h: 6, label: 'GYM 6', roof: '#c93a12', wall: '#fff1e6', kind: 'gymRoute6' },
+
   { x: 168, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 52, y: 90, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 75, y: 90, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 52, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff8ee', kind: 'house' },
+
   { x: 75, y: 105, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#f4fbf2', kind: 'house' },
+
   { x: 64, y: 106, w: 5, h: 5, label: 'HOUSE', roof: '#e8a13d', wall: '#fff2f6', kind: 'house' },
+
   { x: 44, y: 40, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 67, y: 40, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 44, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#fff8ee', kind: 'house' },
+
   { x: 67, y: 55, w: 5, h: 5, label: 'HOUSE', roof: '#2e86c9', wall: '#f4fbf2', kind: 'house' },
+
   { x: 56, y: 56, w: 5, h: 5, label: 'GYM 2', roof: '#0f5f9e', wall: '#e8f6ff', kind: 'gymRoute2' },
+
   { x: 16, y: 20, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 39, y: 20, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 16, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#fff8ee', kind: 'house' },
+
   { x: 39, y: 35, w: 5, h: 5, label: 'HOUSE', roof: '#2f7a3d', wall: '#f4fbf2', kind: 'house' },
+
   { x: 28, y: 36, w: 5, h: 5, label: 'GYM 1', roof: '#1f6b2e', wall: '#f2f9e8', kind: 'gymRoute1' },
+
   { x: 158, y: 10, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 181, y: 10, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 158, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff8ee', kind: 'house' },
+
   { x: 181, y: 25, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#f4fbf2', kind: 'house' },
+
   { x: 170, y: 10, w: 5, h: 5, label: 'HOUSE', roof: '#7ec8f7', wall: '#fff2f6', kind: 'house' },
+
   { x: 122, y: 82, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 145, y: 82, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 122, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#fff8ee', kind: 'house' },
+
   { x: 145, y: 97, w: 5, h: 5, label: 'HOUSE', roof: '#e8795a', wall: '#f4fbf2', kind: 'house' },
+
   { x: 134, y: 98, w: 5, h: 5, label: 'GYM 7', roof: '#d95f43', wall: '#fff4ee', kind: 'gymRoute7' },
+
   { x: 86, y: 102, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 109, y: 102, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 86, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#fff8ee', kind: 'house' },
+
   { x: 109, y: 117, w: 5, h: 5, label: 'HOUSE', roof: '#d89a3d', wall: '#f4fbf2', kind: 'house' },
+
   { x: 98, y: 118, w: 5, h: 5, label: 'GYM 8', roof: '#b97a24', wall: '#fff8ee', kind: 'gymRoute8' },
+
   { x: 152, y: 52, w: 5, h: 5, label: 'HEAL CENTER', roof: '#c93a2e', wall: '#fff6e8', kind: 'heal' },
+
   { x: 175, y: 52, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 152, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#fff8ee', kind: 'house' },
+
   { x: 175, y: 67, w: 5, h: 5, label: 'HOUSE', roof: '#7a5fa8', wall: '#f4fbf2', kind: 'house' },
+
   { x: 164, y: 68, w: 5, h: 5, label: 'GYM 5', roof: '#5b3f8f', wall: '#f6f0ff', kind: 'gymRoute5' },
+
   { x: 126, y: 14, w: 5, h: 5, label: 'HEAL CENTER', roof: '#d92c1a', wall: '#fff6e8', kind: 'heal' },
+
   { x: 149, y: 14, w: 5, h: 5, label: 'SHOP', roof: '#1668b8', wall: '#eef6ff', kind: 'shop' },
+
   { x: 126, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#fff8ee', kind: 'house' },
+
   { x: 149, y: 29, w: 5, h: 5, label: 'HOUSE', roof: '#3d6ac9', wall: '#f4fbf2', kind: 'house' },
+
   { x: 138, y: 30, w: 5, h: 5, label: 'GYM 3', roof: '#274b9e', wall: '#eef0ff', kind: 'gymRoute3' },
+
 ];
+
 /* Town shrine centres (starter Bramblevale excluded). Buildings in these
+
    towns face their shrine; Dunehaven faces the empty portal shrine. */
+
 export let TOWN_SHRINE_CENTERS = [
+
   { x: 30, y: 30 }, { x: 58, y: 50 }, { x: 140, y: 24 }, { x: 172, y: 20 },
+
   { x: 136, y: 56 }, { x: 166, y: 62 }, { x: 136, y: 92 }, { x: 66, y: 100 },
+
   { x: 100, y: 112 }, { x: 182, y: 92 },
+
 ];
+
 /* Door direction toward the town shrine: 0 south, 1 north, 2 east, 3 west.
+
    -1 = no shrine town nearby, keep the default south door. */
+
 export function buildingFacing(b: Building): number {
+
   const cx = b.x + b.w / 2; const cy = b.y + b.h / 2;
+
   let best: { x: number; y: number } | null = null; let bd = 20;
+
   for (const c of TOWN_SHRINE_CENTERS) {
+
     const d = Math.hypot(cx - c.x, cy - c.y);
+
     if (d < bd) { bd = d; best = c; }
+
   }
+
   if (!best) return -1;
+
   const dx = best.x - cx; const dy = best.y - cy;
+
   if (Math.abs(dy) >= Math.abs(dx)) return dy > 0 ? 0 : 1;
+
   return dx > 0 ? 2 : 3;
+
 }
+
 export const doorFront = (b: Building) => {
+
   const cx = b.x + b.w / 2; const cy = b.y + b.h / 2;
+
   switch (buildingFacing(b)) {
+
     case 1: return { x: cx, y: b.y - 0.45 };
+
     case 2: return { x: b.x + b.w + 0.45, y: cy };
+
     case 3: return { x: b.x - 0.45, y: cy };
+
     default: return { x: cx, y: b.y + b.h + 0.45 };
+
   }
+
 };
+
 export let SIGNS: Record<string, string> = {
+
   '36,92': 'Bramblevale Town — heal center and shop north of the road, lab and houses south. The gym road runs north through Whisperwood to Gym 1 in Verdant Hollow. Badge gates guard each region beyond!',
+
   '42,92': 'Sunpetal Fields — wild monsters rustle in the tall grass. The lake road branches north; Cinder Hills lie far east.',
+
   '24,36': 'Whisperwood Forest — Caphopper and Astrhoot hide in the clearings. East road leads to Mirror Lake.',
+
   '66,36': 'Mirror Lake — cross the long bridge east to Pebblebrook Crossing. Fishing: rod from the shop, cast from the shore. Legend says Pelagorath rarely takes the bait in the deep water.',
+
   '122,36': 'Pebblebrook Crossing ahead — no heal center or shop, just the Chronowl shrine. North road climbs to Stormreach.',
+
   '196,34': 'Frostpeak Village — Gym 4, Captain Marisol, team level 39-44, in the gym at the south of town. Win her Summit Badge to open Crystalford.',
+
   '162,92': 'Cinder Hills — rocky ground and tougher monsters, with evolved and final forms in the spawn mix. Legend says a golden phoenix, Solarix, circles the sun-baked rocks.',
+
   '180,90': 'Emberfall Basin — heal center west, shop east, shrine in the plaza. Gym Leader Pyra waits in Gym 6 south; her team is level 52-58. Win her Emberfall Badge to open Coral Bay!',
+
   '100,92': 'River bridge — Mirror Lake drains south past Sunpetal Fields. Mind the Caphopper in the reeds.',
+
   '58,42': 'Mirrorport — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '30,22': 'Verdant Hollow — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '172,16': 'Frostpeak Village — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '136,84': 'Coral Bay Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '100,104': 'Dunehaven — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '166,54': 'Crystalford — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
   '140,16': 'Stormreach Town — heal center and shop in the plaza. Follow the cobble roads to the next town.',
+
 };
+
 export let LAMPS = [[176, 86], [188, 98], [18, 92], [34, 92], [48, 92], [68, 92], [68, 42], [122, 42], [140, 54], [158, 28], [140, 92], [180, 34], [24, 60], [134, 66], [60, 94], [72, 104], [52, 44], [64, 54], [24, 24], [36, 34], [166, 14], [178, 24], [130, 86], [142, 96], [94, 106], [106, 116], [160, 56], [172, 66], [134, 18], [146, 28]] as const;
+
 export let FLOWERBEDS = [[170, 90], [6, 98], [36, 98], [52, 98], [154, 58], [168, 34], [116, 98], [68, 44], [128, 58]] as const;
+
 export let FOUNTAIN = { x: 21, y: 101 };
 
 /* ---- legendary shrines: one altar at the centre of each town
+
    between the starter town and the last town ---- */
+
 export type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
+
 export let SHRINES: Shrine[] = [
+
   { speciesId: 'sakuriel', x: 30, y: 30, level: 48, color: '#f29bb4', hint: 'Centre of Verdant Hollow', lore: 'Blossoms drift down around this altar all year round, and the moss is soft as a garden bed. The whole town was built facing it.' },
+
   { speciesId: 'aurorune', x: 58, y: 50, level: 50, color: '#7ec8f7', hint: 'Centre of Mirrorport', lore: 'Frost feathers the altar in every season, and the lake mist shimmers green and violet above it.' },
+
   { speciesId: 'voltris', x: 140, y: 24, level: 45, color: '#a8ecff', hint: 'Centre of Stormreach Town', lore: 'Scorch marks spiral around this altar. Thunder rumbles here even under a clear sky — Voltris also roams the route grass.' },
+
   { speciesId: 'solmira', x: 172, y: 20, level: 55, color: '#ffd54d', hint: 'Centre of Frostpeak Village', lore: 'Dawn light pools on this altar even at midnight. Carvings show a white-gold dragon ringed by halos, judging all who climb this high.' },
+
   { speciesId: 'chronowl', x: 136, y: 56, level: 51, color: '#e8c87a', hint: 'Pebblebrook Crossing', lore: 'A ticking echoes from inside this altar, exactly one minute ahead of every clock that ever stood at Pebblebrook.' },
+
   { speciesId: 'terrathos', x: 166, y: 62, level: 52, color: '#7ee2c0', hint: 'Centre of Crystalford', lore: 'Runes glow faintly in the cracked stone. Miners swear the whole hill beneath Crystalford breathes in its sleep.' },
+
   { speciesId: 'nyxalor', x: 136, y: 92, level: 54, color: '#b388eb', hint: 'Centre of Coral Bay Town', lore: 'The sea goes quiet around this altar and the stars look wrong overhead. Something vast coils in the dark between them.' },
+
   { speciesId: 'pyrovex', x: 182, y: 92, level: 53, color: '#ff8a5c', hint: 'Centre of Emberfall Basin', lore: 'The altar stone is warm to the touch and veined with cooling magma. The whole town was built facing it.' },
+
 ];
+
 /* Empty shrine in the last town: no legendary sleeps here. Reserved as
+
    the future teleport to a new region and map. */
+
 export let PORTAL_SHRINE = { x: 100, y: 112, color: '#c9b8ff' };
+
 /* ---- bigger map: whole town clusters moved out into the new space ----
+
    Towns keep their full 34x26 footprint; the roads between them got
+
    longer instead. Spawn zones/pools are unchanged, only relocated with
+
    their town. oldPosShift migrates pre-expansion save positions. */
+
 export const TOWN_MOVES = [
+
   { cx: 58, cy: 50, dx: 0, dy: 14 },    // Mirrorport south, away from Verdant Hollow
+
   { cx: 172, cy: 20, dx: 24, dy: 0 },   // Frostpeak east, away from Stormreach
+
   { cx: 166, cy: 62, dx: 16, dy: -6 },   // Crystalford east, away from Pebblebrook
+
   { cx: 136, cy: 92, dx: 10, dy: 18 },   // Coral Bay south-east, clear of Emberfall
+
   { cx: 100, cy: 112, dx: 2, dy: 2 },   // Dunehaven east, away from Sunpetal
+
   { cx: 30, cy: 30, dx: -6, dy: -6 },   // Verdant Hollow NW, away from Mirrorport
+
   { cx: 140, cy: 24, dx: -6, dy: -6 },  // Stormreach NW, away from Frostpeak/Pebblebrook
+
   { cx: 66, cy: 100, dx: -6, dy: 0 },   // Sunpetal west, away from Dunehaven
+
   { cx: 136, cy: 56, dx: -6, dy: 0 },   // Pebblebrook west, away from Crystalford
+
   { cx: 182, cy: 92, dx: 4, dy: 6 },    // Emberfall SE, away from Crystalford/Coral Bay
+
 ];
+
 export function oldPosShift(x: number, y: number): { x: number; y: number } {
+
   for (const m of TOWN_MOVES) if (Math.hypot(x - m.cx, y - m.cy) < 20) return { x: x + m.dx, y: y + m.dy };
+
   return { x, y };
+
 }
+
 const shiftPt = (p: { x: number; y: number }) => { const q = oldPosShift(p.x, p.y); p.x = q.x; p.y = q.y; };
+
 BUILDINGS.forEach((b) => { const q = oldPosShift(b.x + b.w / 2, b.y + b.h / 2); b.x += q.x - (b.x + b.w / 2); b.y += q.y - (b.y + b.h / 2); });
+
 TOWN_SHRINE_CENTERS.forEach(shiftPt);
+
 SHRINES.forEach(shiftPt);
+
 shiftPt(PORTAL_SHRINE);
+
 for (const k of Object.keys(SIGNS)) {
   const [sx, sy] = k.split(',').map(Number); const q = oldPosShift(sx, sy);
   if (q.x !== sx || q.y !== sy) { SIGNS[q.x + ',' + q.y] = SIGNS[k]; delete SIGNS[k]; }
@@ -249,7 +407,7 @@ export function isTownTile(x: number, y: number): boolean {
    Route: 1 Verdant(badge4) -> 2 Mirrorport(badge3) -> 3 Stormreach(badge8)
    -> 4 Summit(badge) -> 5 Crystalford(badge7) -> 6 Emberfall(badge2)
    -> 7 Coral Bay(badge5) -> 8 Dunehaven(badge6). */
-export let ZONE_LOCKS: Record<string, { flag: string; flags?: string[]; badgeName: string; gymLabel: string }> = {
+export let ZONE_LOCKS: Record<string, { flag: string; flags?: string[]; minSeals?: number; badgeName: string; gymLabel: string }> = {
   'Mirror Lake': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Mirrorport': { flag: 'badge4', badgeName: 'Verdant Badge', gymLabel: 'Gym 1 · Sylva in Verdant Hollow' },
   'Pebblebrook Crossing': { flag: 'badge3', badgeName: 'Mirror Badge', gymLabel: 'Gym 2 · Marina in Mirrorport' },
@@ -266,12 +424,15 @@ export function zoneUnlocked(zone: string, flags: Record<string, boolean>, badge
   if (isAdmin) return true;
   const lock = ZONE_LOCKS[zone];
   if (!lock) return true;
+  if (lock.minSeals != null) return astraSealCount(flags) >= lock.minSeals;
   if (lock.flags) return lock.flags.every((f) => !!flags[f]);
   return lock.flag === 'badge' ? !!badge : !!flags[lock.flag];
 }
-/* Astra Reach Warden seals: two branches from Lumenfall. Prismere and
-   Cindervault open; each next town (and its wilds) needs the previous
-   town's Warden beaten; the Citadel needs all six. Admin bypasses. */
+/* Astra Reach Warden seals: two branches from Lumenfall, gated by seal
+   COUNT, not branch order. Prismere and Cindervault open at 0 seals;
+   Verdigris Hollow and Galewatch (and their wilds) open at 1 seal, in
+   either order; Frostveil and Umbrafen open at 3 seals; the Citadel
+   needs all six. Admin bypasses unless player view is on (App). */
 export const WARDEN_FLAGS = ['warden_prismere', 'warden_cindervault', 'warden_verdigris', 'warden_galewatch', 'warden_frostveil', 'warden_umbrafen'];
 export const astraSealCount = (flags: Record<string, boolean>) => WARDEN_FLAGS.filter((f) => flags[f]).length;
 /* Seal-scaled wild level bands (fresh-adventure curve mirroring the Vale).
@@ -317,182 +478,362 @@ export function astraWildBand(zone: string, flags: Record<string, boolean>): [nu
   return SEAL_BANDS[Math.min(6, astraSealCount(flags))];
 }
 export const ASTRA_ZONE_LOCKS: typeof ZONE_LOCKS = {
-  'Verdigris Hollow': { flag: 'warden_prismere', badgeName: "Prismere Warden's Seal", gymLabel: 'the Warden of Prismere' },
-  'Verdigris Wilds': { flag: 'warden_prismere', badgeName: "Prismere Warden's Seal", gymLabel: 'the Warden of Prismere' },
-  'Galewatch': { flag: 'warden_cindervault', badgeName: "Cindervault Warden's Seal", gymLabel: 'the Warden of Cindervault' },
-  'Galewatch Cliffs': { flag: 'warden_cindervault', badgeName: "Cindervault Warden's Seal", gymLabel: 'the Warden of Cindervault' },
-  'Frostveil': { flag: 'warden_verdigris', badgeName: "Verdigris Warden's Seal", gymLabel: 'the Warden of Verdigris Hollow' },
-  'Frostveil Expanse': { flag: 'warden_verdigris', badgeName: "Verdigris Warden's Seal", gymLabel: 'the Warden of Verdigris Hollow' },
-  'Umbrafen': { flag: 'warden_galewatch', badgeName: "Galewatch Warden's Seal", gymLabel: 'the Warden of Galewatch' },
-  'Umbrafen Marsh': { flag: 'warden_galewatch', badgeName: "Galewatch Warden's Seal", gymLabel: 'the Warden of Galewatch' },
-  'Astral Citadel': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
-  'Citadel Approach': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
+  'Verdigris Hollow': { flag: 'warden_prismere', minSeals: 1, badgeName: '1 Warden Seal', gymLabel: 'any one Warden of the Astra Reach' },
+  'Verdigris Wilds': { flag: 'warden_prismere', minSeals: 1, badgeName: '1 Warden Seal', gymLabel: 'any one Warden of the Astra Reach' },
+  'Galewatch': { flag: 'warden_cindervault', minSeals: 1, badgeName: '1 Warden Seal', gymLabel: 'any one Warden of the Astra Reach' },
+  'Galewatch Cliffs': { flag: 'warden_cindervault', minSeals: 1, badgeName: '1 Warden Seal', gymLabel: 'any one Warden of the Astra Reach' },
+  'Frostveil': { flag: 'warden_verdigris', minSeals: 3, badgeName: '3 Warden Seals', gymLabel: 'any three Wardens of the Astra Reach' },
+  'Frostveil Expanse': { flag: 'warden_verdigris', minSeals: 3, badgeName: '3 Warden Seals', gymLabel: 'any three Wardens of the Astra Reach' },
+  'Umbrafen': { flag: 'warden_galewatch', minSeals: 3, badgeName: '3 Warden Seals', gymLabel: 'any three Wardens of the Astra Reach' },
+  'Umbrafen Marsh': { flag: 'warden_galewatch', minSeals: 3, badgeName: '3 Warden Seals', gymLabel: 'any three Wardens of the Astra Reach' },
+  'Astral Citadel': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, minSeals: 6, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
+  'Citadel Approach': { flag: 'warden_frostveil', flags: WARDEN_FLAGS, minSeals: 6, badgeName: 'all six Warden Seals', gymLabel: 'every Warden of the Astra Reach' },
 };
 export let ALL_ZONES = ['Mirrorport', 'Verdant Hollow', 'Frostpeak Village', 'Coral Bay Town', 'Dunehaven', 'Crystalford', 'Stormreach Town', 'Bramblevale Town', 'Emberfall Basin', 'Sunpetal Fields', 'Whisperwood Forest', 'Mirror Lake', 'Pebblebrook Crossing', 'Cinder Hills', 'Summit Gym Grounds'];
+
 /* Day/night + weather: weather rotates every 3 game hours on a fixed
+
    daily pattern (1 game minute = 1 real second, full day = 24 min).
+
    Night is 18:00-06:00. Both change wild spawn pools. */
+
 export type Weather = 'Sunny' | 'Rain' | 'Storm' | 'Fog' | 'Snow';
+
 export const WEATHER_PATTERN: Weather[] = ['Fog', 'Sunny', 'Sunny', 'Rain', 'Sunny', 'Storm', 'Snow', 'Rain'];
+
 export const weatherAtMinute = (min: number): Weather => WEATHER_PATTERN[Math.floor(((min % 1440) + 1440) % 1440 / 180)];
+
 export const isNightMinute = (min: number) => { const h = Math.floor(min / 60) % 24; return h >= 18 || h < 6; };
+
 export const WEATHER_ICON: Record<Weather, string> = { Sunny: '☀️', Rain: '🌧️', Storm: '⛈️', Fog: '🌫️', Snow: '❄️' };
+
 export let NIGHT_POOL = ['astrhoot', 'noctivane', 'caphopper'];
+
 export let WEATHER_POOLS: Partial<Record<Weather, string[]>> = {
+
   Rain: ['lagoonix', 'shellume', 'chillipen'],
+
   Storm: ['nimbwool', 'astrhoot', 'noctivane'],
+
   Fog: ['astrhoot', 'noctivane', 'petalume'],
+
   Snow: ['chillipen', 'crystafawn', 'shellume'],
+
 };
+
 export let ZONE_FLAG: Record<string, string> = {
+
   'Sunpetal Fields': 'visited_sunpetal',
+
   'Mirrorport': 'visited_mirrorport',
+
   'Verdant Hollow': 'visited_verdant',
+
   'Frostpeak Village': 'visited_frostpeak',
+
   'Coral Bay Town': 'visited_coral',
+
   'Dunehaven': 'visited_dunehaven',
+
   'Crystalford': 'visited_crystalford',
+
   'Stormreach Town': 'visited_stormreach',
+
   'Bramblevale Town': 'visited_town',
+
     'Whisperwood Forest': 'visited_forest',
+
   'Mirror Lake': 'visited_lake',
+
   'Pebblebrook Crossing': 'visited_village',
+
   'Cinder Hills': 'visited_hills',
+
   'Summit Gym Grounds': 'visited_gymgrounds',
+
   'Emberfall Basin': 'visited_basin',
+
 };
+
 /* Spawn design (feature5): every location has exactly 3 exclusive
+
    evolution lines found nowhere else, plus shared lines from a common
+
    pool of 17. Stage 2/final pools only contain lines present in that
+
    location, so exclusivity holds at every stage. */
+
 export let ENCOUNTERS: Record<string, { pool: string[]; min: number; max: number }> = {
+
   'Sunpetal Fields': { pool: ['thornowl', 'mossdeer', 'leafdragon', 'gustrel2', 'petalfaun', 'glowworm', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup', 'pebblepaw', 'cindervix', 'chillipen'], min: 4, max: 8 },
+
   'Mirrorport': { pool: ['coralcat', 'bubblefrog', 'kelpling', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'nimbwool'], min: 15, max: 19 },
+
   'Verdant Hollow': { pool: ['acornimp', 'thornmouse', 'shadefox', 'caphopper', 'astrhoot', 'noctivane', 'sproutodon', 'petalume'], min: 9, max: 13 },
+
   'Frostpeak Village': { pool: ['frostfox', 'frostmoth', 'iciclemole', 'snowcub', 'chillipen', 'crystafawn', 'astrhoot', 'noctivane'], min: 27, max: 31 },
+
   'Coral Bay Town': { pool: ['brinecrab', 'tidepup', 'coralpup', 'lagoonix', 'shellume', 'chillipen', 'petalume', 'voltpup'], min: 47, max: 51 },
+
   'Dunehaven': { pool: ['dunepup', 'boulderpup', 'cinderpup', 'pebblepaw', 'alloyhorn', 'magmaclaw', 'solcub', 'cindervix'], min: 54, max: 58 },
+
   'Crystalford': { pool: ['crystalbat', 'stonebird', 'shadepup', 'crystafawn', 'snowcub', 'astrhoot', 'noctivane', 'sproutodon'], min: 34, max: 38 },
+
   'Stormreach Town': { pool: ['voltmouse', 'sparkfin', 'gustpup', 'voltpup', 'nimbwool', 'petalume', 'astrhoot', 'cindervix'], min: 22, max: 26 },
+
   'Bramblevale Town': { pool: ['bramblekit', 'pollenbee', 'voltmole2', 'petalume', 'nimbwool', 'caphopper', 'sproutodon', 'voltpup'], min: 3, max: 5 },
+
   'Whisperwood Forest': { pool: ['duskmoth2', 'duskbat', 'voidkit', 'caphopper', 'astrhoot', 'noctivane', 'petalume', 'sproutodon'], min: 7, max: 11 },
+
   'Mirror Lake': { pool: ['puddleimp', 'dewdrop', 'mistkit', 'caphopper', 'lagoonix', 'shellume', 'chillipen', 'petalume'], min: 14, max: 18 },
+
   'Pebblebrook Crossing': { pool: ['pebbletoad', 'sparknewt', 'gustfinch', 'nimbwool', 'petalume', 'astrhoot', 'pebblepaw', 'lagoonix', 'shellume'], min: 20, max: 24 },
+
   'Cinder Hills': { pool: ['magmoth', 'embermole', 'embernewt', 'magmaclaw', 'alloyhorn', 'pebblepaw', 'solcub', 'nimbwool', 'cindervix'], min: 39, max: 43 },
+
   'Summit Gym Grounds': { pool: ['frosthare', 'aurorakit', 'umbralisk', 'crystafawn', 'chillipen', 'noctivane', 'solcub', 'alloyhorn', 'snowcub'], min: 28, max: 32 },
+
   'Emberfall Basin': { pool: ['emberbat', 'emberfin', 'cindercat', 'magmaclaw', 'solcub', 'alloyhorn', 'cindervix', 'pebblepaw', 'noctivane'], min: 41, max: 45 },
+
 };
+
 /* ---- wild spawn weighting: Base 60% : Stage 2 30% : Final form 9% : Legendary 1% ----
+
    One weighted roll per grass encounter, partitioned by stage so the
+
    probabilities always sum to 100%. Where all three stages are eligible
+
    with the 1% legendary slice that is exactly 60 / 30 / 9 / 1.
+
    Base forms spawn everywhere, stage 2 forms from Sunpetal Fields onward,
+
    and starter final forms from the mid areas (Whisperwood / Mirror Lake)
+
    onward, always habitat-matched. Where a stage is not eligible its
+
    weight is dropped and the remaining weights renormalize proportionally
+
    (e.g. base + stage 2 only = 60:30 = 66.7% / 33.3%; town is base only).
+
    Legendaries are unchanged: their existing 1% slice in Mirror Lake and
+
    the Cinder Hills is carved out of the same single roll, and the stage
+
    weights split the remaining 99%. */
+
 export type RarityTier = 'base' | 'stage2' | 'final' | 'legendary';
+
 export let STAGE2_POOLS: Record<string, string[]> = {
+
   'Sunpetal Fields': ['cycloferret', 'rosecentaur', 'lumenmoth', 'elderowl', 'elderstag', 'verdantwyrm', 'voltiram', 'granipaw', 'rosalume', 'myceliking', 'pyrovix', 'glacialier', 'verdanodon', 'stormhound'],
+
   'Whisperwood Forest': ['umbramoth', 'echovampire', 'voidpanther', 'myceliking', 'cosmihoot', 'umbrivane', 'rosalume', 'verdanodon'],
+
   'Verdant Hollow': ['oakwarden', 'briarhog', 'nightkitsune', 'myceliking', 'cosmihoot', 'umbrivane', 'verdanodon', 'rosalume'],
+
   'Mirror Lake': ['mirephantasm', 'dewserpent', 'mistlynx', 'myceliking', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume'],
+
   'Mirrorport': ['reeflynx', 'foamprince', 'kelpleviathan', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'voltiram'],
+
   'Pebblebrook Crossing': ['boulderback', 'galvanewt', 'stormpetrel', 'voltiram', 'rosalume', 'cosmihoot', 'granipaw', 'lagoonaga', 'tidellume'],
+
   'Stormreach Town': ['thunderrat', 'galvashark', 'cyclonewolf', 'stormhound', 'voltiram', 'rosalume', 'cosmihoot', 'pyrovix'],
+
   'Frostpeak Village': ['aurorafox', 'auroramoth', 'permafrost', 'glacierbear', 'glacialier', 'prismastag', 'cosmihoot', 'umbrivane'],
+
   'Summit Gym Grounds': ['blizzabbit', 'aurorawolf', 'voidbasilisk', 'prismastag', 'glacialier', 'umbrivane', 'solmane', 'aegihorn', 'glacierbear'],
+
   'Crystalford': ['prismabat', 'granitehawk', 'nightfang', 'prismastag', 'glacierbear', 'cosmihoot', 'umbrivane', 'verdanodon'],
+
   'Cinder Hills': ['volcanomoth', 'calderamole', 'magmasalamander', 'erupticlaw', 'aegihorn', 'granipaw', 'solmane', 'voltiram', 'pyrovix'],
+
   'Emberfall Basin': ['pyrebat', 'phoenixkoi', 'pyropanther', 'erupticlaw', 'solmane', 'aegihorn', 'pyrovix', 'granipaw', 'umbrivane'],
+
   'Coral Bay Town': ['tideclaws', 'tsunamihound', 'reefhound', 'lagoonaga', 'tidellume', 'glacialier', 'rosalume', 'stormhound'],
+
   'Dunehaven': ['dunewyrm', 'mountainmastiff', 'ashhound', 'granipaw', 'aegihorn', 'erupticlaw', 'solmane', 'pyrovix'],
+
   'Bramblevale Town': ['thornmane', 'queenbloom', 'ampercat', 'rosalume', 'voltiram', 'myceliking', 'verdanodon', 'stormhound'],
+
 };
+
 export let FINAL_POOLS: Record<string, string[]> = {
+
   'Whisperwood Forest': ['eclipsemoth', 'sonivampire', 'nebulapanther', 'sporelord', 'cosmovant', 'eclipsevane', 'rosaluna', 'sylvatitan'],
+
   'Verdant Hollow': ['oaksovereign', 'briarlord', 'tsukikitsune', 'sporelord', 'cosmovant', 'eclipsevane', 'sylvatitan', 'rosaluna'],
+
   'Mirror Lake': ['mirewraith', 'dewyrm', 'mistsovereign', 'sporelord', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna'],
+
   'Mirrorport': ['reeflord', 'foamking', 'kelptitan', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'voltitan'],
+
   'Pebblebrook Crossing': ['bouldertitan', 'galvadrake', 'galepetrel', 'voltitan', 'rosaluna', 'cosmovant', 'granititan', 'abyssaga', 'aegislume'],
+
   'Stormreach Town': ['tempestrat', 'megaloshark', 'tempestwolf', 'tempesthound', 'voltitan', 'rosaluna', 'cosmovant', 'infernovix'],
+
   'Frostpeak Village': ['polarisfox', 'auroraempress', 'permatitan', 'ursaglacia', 'frostpaladin', 'crystagion', 'cosmovant', 'eclipsevane'],
+
   'Summit Gym Grounds': ['avalahare', 'polariswolf', 'abyssbasilisk', 'crystagion', 'frostpaladin', 'eclipsevane', 'helimane', 'aegititan', 'ursaglacia'],
+
   'Crystalford': ['crystalord', 'granitelord', 'moonfang', 'crystagion', 'ursaglacia', 'cosmovant', 'eclipsevane', 'sylvatitan'],
+
   'Cinder Hills': ['emberempress', 'calderatitan', 'magmadrake', 'volcaniclaw', 'aegititan', 'granititan', 'helimane', 'voltitan', 'infernovix'],
+
   'Emberfall Basin': ['pyrelord', 'solarkoi', 'solpanther', 'volcaniclaw', 'helimane', 'aegititan', 'infernovix', 'granititan', 'eclipsevane'],
+
   'Coral Bay Town': ['tidelord', 'tsunamilord', 'reefsovereign', 'abyssaga', 'aegislume', 'frostpaladin', 'rosaluna', 'tempesthound'],
+
   'Dunehaven': ['saharawyrm', 'mountaintitan', 'ashenfang', 'granititan', 'aegititan', 'volcaniclaw', 'helimane', 'infernovix'],
+
   'Bramblevale Town': ['thornsovereign', 'empressbloom', 'amperlynx', 'rosaluna', 'voltitan', 'sporelord', 'sylvatitan', 'tempesthound'],
+
   'Sunpetal Fields': ['tempestferret', 'floracentaur', 'lumenqueen', 'sageowl', 'elderhart', 'worldrootwyrm', 'voltitan', 'granititan', 'rosaluna', 'sporelord', 'infernovix', 'frostpaladin', 'sylvatitan', 'tempesthound'],
+
 };
+
 export const SPAWN_WEIGHTS: Record<'base' | 'stage2' | 'final', number> = { base: 60, stage2: 30, final: 9 };
+
 /* Legendary encounters are unchanged from before this weighting. */
+
 export const LEGENDARY_RATES: Record<string, number> = {
+
   'Mirror Lake': 0.01,
+
   'Cinder Hills': 0.01,
+
   'Emberfall Basin': 0.01,
+
 };
+
+/* Astra spawn-stage gating: stage 2 wilds unlock at 1 Warden Seal and
+   final forms at 3 seals, everywhere in the Reach (early areas included),
+   except final forms never spawn in Lumenfall or Lumenfall Fields, so a
+   fresh Astra party only meets base forms. App keeps this in sync
+   with the save flags and the admin bypass (player view turns the bypass
+   off); until App sets it, and whenever the bypass is on, spawns are
+   ungated. The Vale is never gated by seals. */
+let astraSpawnFlags: Record<string, boolean> | null = null;
+let astraSpawnBypass = false;
+export function setAstraSpawnProgression(flags: Record<string, boolean>, bypass: boolean) {
+  astraSpawnFlags = flags; astraSpawnBypass = bypass;
+}
+
 /* Eligible stages for an area with their 60/30/9 weights; ineligible
+
    stages are omitted so the rest renormalize proportionally. */
+
 export function eligibleSpawnWeights(zone: string): { tier: 'base' | 'stage2' | 'final'; weight: number }[] {
+
   const entries: { tier: 'base' | 'stage2' | 'final'; weight: number }[] = [
+
     { tier: 'base', weight: SPAWN_WEIGHTS.base },
+
   ];
-  if (STAGE2_POOLS[zone]?.length) entries.push({ tier: 'stage2', weight: SPAWN_WEIGHTS.stage2 });
-  if (FINAL_POOLS[zone]?.length) entries.push({ tier: 'final', weight: SPAWN_WEIGHTS.final });
+
+  const seals = activeRegionId === 'astra' && astraSpawnFlags && !astraSpawnBypass ? astraSealCount(astraSpawnFlags) : null;
+
+  if (STAGE2_POOLS[zone]?.length && (seals === null || seals >= 1)) entries.push({ tier: 'stage2', weight: SPAWN_WEIGHTS.stage2 });
+
+  if (FINAL_POOLS[zone]?.length && zone !== 'Lumenfall' && zone !== 'Lumenfall Fields' && (seals === null || seals >= 3)) entries.push({ tier: 'final', weight: SPAWN_WEIGHTS.final });
+
   return entries;
+
 }
+
 /* Each eligible stage's share of all encounters in an area, as a percent
+
    (after the unchanged legendary slice, where one exists). */
+
 export function spawnStagePercents(zone: string) {
+
   const entries = eligibleSpawnWeights(zone);
+
   const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
+
   const legendaryRate = LEGENDARY_RATES[zone] ?? 0;
+
   return entries.map((e) => ({
+
     ...e,
+
     percent: (e.weight / totalWeight) * (1 - legendaryRate) * 100,
+
   }));
+
 }
+
 /* Stage 2 wild levels by area (approx Lv16-30); a species is never below
+
    the level it evolves at. Final forms roam at approx Lv34-42. */
+
 export let STAGE2_LEVELS: Record<string, [number, number]> = {
+
   'Bramblevale Town': [10, 13],
+
   'Sunpetal Fields': [16, 18],
+
   'Whisperwood Forest': [14, 17],
+
   'Mirror Lake': [17, 20],
+
   'Pebblebrook Crossing': [22, 25],
+
   'Cinder Hills': [41, 45],
+
   'Summit Gym Grounds': [30, 34],
+
   'Emberfall Basin': [43, 47],
+
   'Verdant Hollow': [13, 16],
+
   'Mirrorport': [18, 21],
+
   'Stormreach Town': [24, 28],
+
   'Frostpeak Village': [29, 33],
+
   'Crystalford': [36, 40],
+
   'Coral Bay Town': [49, 53],
+
   'Dunehaven': [56, 60],
+
 };
+
 export let FINAL_LEVELS: Record<string, [number, number]> = {
+
   /* Scaled to the area: mid-area final forms are lower level than far ones. */
+
   'Bramblevale Town': [8, 11],
+
   'Sunpetal Fields': [18, 21],
+
   'Whisperwood Forest': [20, 24],
+
   'Mirror Lake': [21, 25],
+
   'Pebblebrook Crossing': [26, 30],
+
   'Cinder Hills': [43, 47],
+
   'Summit Gym Grounds': [34, 38],
+
   'Emberfall Basin': [45, 49],
+
   'Verdant Hollow': [17, 20],
+
   'Mirrorport': [22, 25],
+
   'Stormreach Town': [28, 32],
+
   'Frostpeak Village': [33, 36],
+
   'Crystalford': [39, 43],
+
   'Coral Bay Town': [51, 55],
+
   'Dunehaven': [58, 62],
+
 };
 export const EVO_LEVEL_OF: Record<string, number> = {};
 for (const evo of Object.values(EVOLUTIONS)) EVO_LEVEL_OF[evo.to] = evo.level;

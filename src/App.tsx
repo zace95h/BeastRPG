@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Backpack, BookOpen, CheckCircle2,
   Circle, CircleDot, Coins, FlaskConical, Heart, HelpCircle, Loader2, LogOut, Map as MapIcon,
@@ -295,6 +296,34 @@ export default function App() {
      choice is stored in flags, so it saves with the game. */
   const adminBypass = isAdmin && !flags.admin_player_view;
   useEffect(() => { setAstraSpawnProgression(flags, adminBypass); }, [flags, adminBypass]);
+  /* Admin section inside Settings: the panel itself lives in game-ui, so
+     App portals an Admin section into the Settings section grid (last
+     section, scrolls with the rest). Admin accounts only; removed as
+     soon as Settings closes. Behaviour is unchanged: the toggle flips
+     flags.admin_player_view exactly as the old floating pill did. */
+  const [adminSectionHost, setAdminSectionHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!isAdmin || panel !== 'settings') { setAdminSectionHost(null); return; }
+    let host: HTMLElement | null = null;
+    let raf = 0;
+    let tries = 0;
+    const attach = () => {
+      const dialog = document.querySelector('section[role="dialog"]');
+      const title = dialog?.querySelector('h2')?.textContent || '';
+      const scroll = dialog?.children?.[1] as HTMLElement | undefined;
+      const grid = scroll?.firstElementChild as HTMLElement | undefined;
+      if (dialog && title.includes('Settings') && grid) {
+        host = document.createElement('div');
+        host.dataset.adminSection = 'true';
+        grid.appendChild(host);
+        setAdminSectionHost(host);
+        return;
+      }
+      if (tries++ < 30) raf = requestAnimationFrame(attach);
+    };
+    attach();
+    return () => { cancelAnimationFrame(raf); host?.remove(); };
+  }, [isAdmin, panel]);
   const teleportRegion = (target: RegionId) => {
     if (target !== region) {
       /* Cover the 2D fallback while the 3D renderer rebuilds for the new
@@ -839,7 +868,7 @@ export default function App() {
   const autosaveLabel = guestMode
     ? 'Guest · not saved'
     : autosaveStatus === 'saving' ? 'Saving…'
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · ASTRA v3 seal-tiers`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · ASTRA v3.1 admin-ui`
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
     : lastSavedTime ? `Autosave on · last ${lastSavedTime}` : 'Autosave on';
 
@@ -964,13 +993,26 @@ export default function App() {
           </div>
         )}
         {isAdmin && flags.admin_player_view && (
-          <div className="pointer-events-none absolute left-1/2 top-2 z-[120] -translate-x-1/2 rounded-full bg-[#1a0b2e]/85 px-3 py-1 text-[11px] font-black tracking-widest text-[#ffd54d]">PLAYER VIEW</div>
+          <div aria-label="Player view is on"
+            className={`pointer-events-none absolute z-[120] rounded-full bg-[#1a0b2e]/85 px-3 py-1 text-[11px] font-black tracking-widest text-[#ffd54d] shadow-lg ${battle ? 'left-3 top-3' : 'left-3 top-[11.5rem]'}`}>PLAYER VIEW</div>
         )}
-        {isAdmin && panel === 'settings' && (
-          <button type="button" className="absolute bottom-3 left-1/2 z-[230] -translate-x-1/2 rounded-full bg-[#1a0b2e]/90 px-4 py-2 text-sm font-black text-white shadow-lg"
-            onClick={() => setFlags((f) => ({ ...f, admin_player_view: !f.admin_player_view }))}>
-            Admin bypass: {flags.admin_player_view ? 'OFF (player view)' : 'ON'} · tap to switch
-          </button>
+        {isAdmin && panel === 'settings' && adminSectionHost && createPortal(
+          <section aria-label="Admin" className="rounded-2xl border border-[#ffd54d]/50 bg-black/25 px-4 py-3">
+            <h3 className="font-display text-base font-extrabold">Admin</h3>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-black text-white">Admin bypass</p>
+                <p className="mt-0.5 text-sm font-semibold text-white/65">OFF applies normal player rules: seal locks and spawn gating work as they do for everyone else.</p>
+              </div>
+              <button type="button" role="switch" aria-checked={!flags.admin_player_view} aria-label="Admin bypass"
+                onClick={() => setFlags((f) => ({ ...f, admin_player_view: !f.admin_player_view }))}
+                className={`relative h-9 w-[76px] shrink-0 rounded-full border-2 transition-colors ${flags.admin_player_view ? 'border-white/30 bg-white/15' : 'border-[#ffd54d] bg-[#ffd54d]/25'}`}>
+                <span className={`absolute top-1/2 h-7 w-7 -translate-y-1/2 rounded-full bg-white shadow transition-all ${flags.admin_player_view ? 'left-1' : 'left-[42px]'}`} />
+                <span className={`absolute top-1/2 -translate-y-1/2 text-[11px] font-black tracking-widest ${flags.admin_player_view ? 'right-2.5 text-white/70' : 'left-2.5 text-[#ffd54d]'}`}>{flags.admin_player_view ? 'OFF' : 'ON'}</span>
+              </button>
+            </div>
+          </section>,
+          adminSectionHost,
         )}
         <Panels {...{ autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, gemBoosts, saveId: savedRecordRef.current?.id || '', posRef, showNotice }} />
       </div>

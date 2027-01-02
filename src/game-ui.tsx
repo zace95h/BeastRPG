@@ -3989,7 +3989,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                   <h2 className="font-display text-xl font-extrabold leading-none">Checkout</h2>
 
-                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">SECURE STRIPE CHECKOUT</span>
+                  <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white">TEST STRIPE CHECKOUT</span>
 
                 </div>
 
@@ -4083,7 +4083,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                     <p className="text-sm font-semibold text-white/70">
 
-                      Redirecting you to Stripe’s secure checkout…
+                      Redirecting you to Stripe test checkout…
 
                     </p>
 

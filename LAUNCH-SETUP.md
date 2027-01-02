@@ -1,6 +1,6 @@
 # BeastRPG launch: Stripe setup (one-time, ~10 minutes)
 
-STATUS: Stripe is currently SANDBOX (testing only, not public). Do NOT switch to live until public launch prep. At launch: live secret key, live webhook secret, live Price IDs if used, clear sandbox pending purchases, decide whether to reset test wallets/claims/entitlements, redeploy, then one real £0.99 test + refund test.
+STATUS: Stripe is currently SANDBOX (testing only, not public). Do NOT switch to live until public launch prep. At launch: live secret key, live webhook secret, live Price IDs if used, clear sandbox pending purchases, decide whether to reset test wallets/claims/entitlements, remove the GEM STORE TEST / TEST CHECKOUT labels and test-checkout banner, redeploy, then one real £0.99 test + refund test.
 
 The game code is launch-ready. Stripe needs your account keys, which only
 
@@ -66,3 +66,5 @@ The game files (App.tsx, game-*.ts/tsx, apex sheets) go where they always go.
 
   pages before public launch; Stripe may ask for them during activation.
 
+
+- Checkout is intentionally card-only in `api/create-checkout.js` (`payment_method_types[0]=card`), so Klarna/Link-style options are not offered for Beast Gems. Apple Pay / Google Pay can still appear through card checkout where supported.

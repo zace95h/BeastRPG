@@ -3298,7 +3298,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                   <p className="mt-2 rounded-xl border border-[#ffb199]/70 bg-[#e63b2e]/25 px-3 py-2 text-center text-[13px] font-black leading-snug text-[#ffe3dc]">
 
-                    Payments are processed securely by Stripe. Prices include VAT.
+                    Stripe test checkout: no real money is taken. Prices include VAT.
 
                   </p>
 
@@ -3687,7 +3687,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                         const passActive = offer.id === 'monthlyPass' && monthlyPass.until > storeNow;
 
-                        const claimedToday = monthlyPass.lastClaimDay === new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(storeNow));
+                        const claimedToday = monthlyPass.lastClaimDay === new Date(storeNow).toISOString().slice(0, 10);
 
                         const midnight = new Date(storeNow); midnight.setHours(24, 0, 0, 0);
 
@@ -3757,11 +3757,11 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                               <button type="button" className="btn btn-gold !min-h-[42px]"
 
-                                aria-label={`Checkout for ${offer.label}, ${offer.price}`}
+                                aria-label={`${passActive ? 'Extend' : 'Checkout for'} ${offer.label}, ${offer.price}`}
 
                                 onClick={() => void startStripeCheckout(offer)}>
 
-                                {offer.price}
+                                {passActive ? `Extend ${offer.price}` : offer.price}
 
                               </button>
 

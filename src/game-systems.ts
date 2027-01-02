@@ -1340,9 +1340,9 @@ export function useGemStore(ctx: Record<string, any>) {
 
         if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
 
-        if (data.alreadyClaimed) { showNotice('That purchase was already added to your account.'); return; }
+        if (data.alreadyClaimed) { showNotice('✓ Purchase confirmed and added to your account.'); return; }
 
-        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid) || stripeClaimedPersisted().includes(sid)) { showNotice('That purchase was already added to your account.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid) || stripeClaimedPersisted().includes(sid)) { showNotice('✓ Purchase confirmed and added to your account.'); return; }
 
         claimedStripeRef.current.add(sid); markStripeClaimed(sid);
 

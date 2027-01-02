@@ -296,7 +296,7 @@ export default function App() {
 
         const snapEnemy = sanitizeMonsterList(snap.battle?.enemyTeam);
 
-        if (snap.trainer === trainerName && foe && fresh && (foe.hp > 0 || snap.battle.phase === 'done')
+        if (snap.trainer === trainerName && (!snap.saveId || snap.saveId === (savedRecordRef.current?.id || '')) && foe && fresh && (foe.hp > 0 || snap.battle.phase === 'done')
 
           && snapParty.length && snapParty[snap.battle.playerIndex] && snapEnemy[snap.battle.enemyIndex]
 
@@ -340,7 +340,7 @@ export default function App() {
 
         localStorage.setItem('bv_battle_snapshot_v1', JSON.stringify(
 
-          { trainer: trainerName, battle, party, inventory, money, weather: getBattleWeather(), at: Date.now() }));
+          { trainer: trainerName, saveId: savedRecordRef.current?.id || '', battle, party, inventory, money, weather: getBattleWeather(), at: Date.now() }));
 
       } else if (battleRestoreDoneRef.current) {
 
@@ -874,7 +874,7 @@ return next; });
 
     const next = { ...countersRef.current };
 
-    (Object.keys(patch) as (keyof LifetimeCounters)[]).forEach((k) => { next[k] += patch[k] || 0; });
+    (Object.keys(patch) as (keyof LifetimeCounters)[]).forEach((k) => { next[k] = k === 'arenaBest' ? Math.max(next[k] || 0, patch[k] || 0) : (next[k] || 0) + (patch[k] || 0); });
 
     updateCounters(next);
 
@@ -1127,6 +1127,8 @@ return next; });
       arenaWins: num((stored as Partial<LifetimeCounters>).arenaWins),
 
       arenaBest: num((stored as Partial<LifetimeCounters>).arenaBest),
+
+      trades: num((stored as Partial<LifetimeCounters>).trades),
 
     };
 
@@ -1578,7 +1580,7 @@ started, stateRef, storeOpen, trackDailyZone, trainerName, wanderersRef, zoneRef
   const { openStore, startStripeCheckout, payDemo, requestSpend, confirmSpend, toggleEquip, claimMonthlyPass, restorePurchases } = useGemStore({
 
     storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, 
-showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, 
+showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, performSave, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, 
 setCosmeticsEquipped, setGemBoosts, partyCap, party, box, setBox, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned,
 
   });
@@ -1800,7 +1802,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.11`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.12`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 
@@ -2104,7 +2106,7 @@ className="text-[#ffd54d]">RPG</span></p>
 logout, logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, 
 setShopMsg, setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, 
 startArena, arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, 
-setCounters, gemBoosts, saveId: savedRecordRef.current?.id || '', posRef, showNotice }} />
+setCounters, bumpCounters, scheduleSaveSoon, gemBoosts, saveId: savedRecordRef.current?.id || '', posRef, showNotice }} />
 
       </div>
 

@@ -95,6 +95,16 @@ function applyHealMove(user: Monster, move: (typeof MOVES)[string], logs: string
 
 }
 
+/* End-of-turn burn/poison chip + Leftovers, applied symmetrically to
+   whichever beast just acted / survived the turn. Chip never faints. */
+function endTurnChip(mon: Monster, logs: string[]) {
+  const chip = statusChip(mon); Object.assign(mon, chip.mon); logs.push(...chip.logs);
+  if (mon.heldItem === 'leftovers' && mon.hp > 0 && mon.hp < maxHp(mon)) {
+    mon.hp = Math.min(maxHp(mon), mon.hp + Math.max(1, Math.floor(maxHp(mon) / 16)));
+    logs.push(`🍱 ${speciesOf(mon).name} restored HP with its Leftovers!`);
+  }
+}
+
 export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS, forcedMoveId?: string) {
 
   const party = partyIn.map((m) => ({ ...m }));
@@ -129,7 +139,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
     logs.push(...enemyCheck.logs);
 
-    const chip0 = statusChip(target); Object.assign(target, chip0.mon); logs.push(...chip0.logs);
+    endTurnChip(enemy, logs); endTurnChip(target, logs);
 
     return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
 
@@ -147,6 +157,8 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
     logs.push(boosts.spd > 0 ? `But ${speciesOf(target).name} dodged it!` : 'But it missed!');
 
+    endTurnChip(enemy, logs); endTurnChip(target, logs);
+
     return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
 
   }
@@ -155,15 +167,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
     applyHealMove(enemy, move, logs);
 
-    const chipH = statusChip(target); Object.assign(target, chipH.mon); logs.push(...chipH.logs);
-
-    if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
-
-      target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
-
-      logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
-
-    }
+    endTurnChip(enemy, logs); endTurnChip(target, logs);
 
     return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
 
@@ -177,11 +181,13 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
   applyDrainRecoil(enemy, Math.max(0, targetHpBefore - target.hp), move, logs);
 
-  if (move.power > 0 && crit) logs.push('A critical hit!');
+  const dealt = Math.max(0, targetHpBefore - target.hp);
 
-  if (move.power > 0 && eff > 1) logs.push("It's super effective!");
+  if (dealt > 0 && crit) logs.push('A critical hit!');
 
-  if (move.power > 0 && eff < 1) logs.push("It's not very effective...");
+  if (dealt > 0 && eff > 1) logs.push("It's super effective!");
+
+  if (dealt > 0 && eff < 1) logs.push("It's not very effective...");
 
   if (target.hp <= 0) {
 
@@ -189,25 +195,17 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
     const next = party.findIndex((m) => m.hp > 0);
 
-    if (next === -1) return { party, activeIndex, logs, lost: true, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
+    if (next === -1) return { party, activeIndex, logs, lost: true, hit: dealt > 0 ? { dmg: dealt, crit, eff, type: move.type } : undefined };
 
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
 
-    return { party, activeIndex: next, logs, lost: false, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
+    return { party, activeIndex: next, logs, lost: false, hit: dealt > 0 ? { dmg: dealt, crit, eff, type: move.type } : undefined };
 
   }
 
-  const chip = statusChip(target); Object.assign(target, chip.mon); logs.push(...chip.logs);
+  endTurnChip(enemy, logs); endTurnChip(target, logs);
 
-  if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
-
-    target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
-
-    logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
-
-  }
-
-  return { party, activeIndex, logs, lost: false, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
+  return { party, activeIndex, logs, lost: false, hit: dealt > 0 ? { dmg: dealt, crit, eff, type: move.type } : undefined };
 
 }
 
@@ -734,19 +732,23 @@ export function useBattleActions(ctx: Record<string, any>) {
   };
 
 
-  function applyWinRewards(b: Battle, logs: string[]) {
+  function applyWinRewards(b: Battle, logs: string[]): number {
+
+    let totalCoins = 0;
+
+    const pay = (n: number) => { totalCoins += n; pay(n); };
 
     const badgeFlag: Record<string, string> = { gym2: 'badge2', gym3: 'badge3', gym4: 'badge4', gym5: 'badge5', gym6: 'badge6', gym7: 'badge7', gym8: 'badge8' };
 
     if (b.kind === 'gym' && b.trainerId && badgeFlag[b.trainerId] && flags[badgeFlag[b.trainerId]]) {
 
-      setMoney((m) => m + 500); logs.push('Rematch won! You earned 500 Beast Coins!'); return;
+      pay(500); logs.push('Rematch won! You earned 500 Beast Coins!'); return totalCoins;
 
     }
 
     if (b.kind === 'gym' && !b.trainerId && ctx.badge) {
 
-      setMoney((m) => m + 500); logs.push('Rematch won! You earned 500 Beast Coins!'); return;
+      pay(500); logs.push('Rematch won! You earned 500 Beast Coins!'); return totalCoins;
 
     }
 
@@ -754,7 +756,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       const reward = flags[`trainer_${b.trainerId}`] ? Math.floor(TRAINERS[b.trainerId].reward / 2) : TRAINERS[b.trainerId].reward;
 
-      setMoney((m) => m + reward);
+      pay(reward);
 
       setFlags((f) => ({ ...f, [`trainer_${b.trainerId}`]: true }));
 
@@ -788,7 +790,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
         const reward = 1000 + sealsBefore * 600;
 
-        setMoney((m) => m + reward);
+        pay(reward);
 
         if (first) setFlags((f) => ({ ...f, [w.flag]: true, [`sealband_${w.flag}`]: sealsBefore }));
 
@@ -804,11 +806,11 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       const reward = 800 + arenaStreak * 400;
 
-      setMoney((m) => m + reward);
+      pay(reward);
 
       setArenaStreak(arenaStreak + 1);
 
-      bumpCounters({ arenaWins: 1 });
+      bumpCounters({ arenaWins: 1, arenaBest: arenaStreak + 1 });
 
       logs.push(`🏟️ Arena streak ${arenaStreak + 1}! You won ${reward} Beast Coins!`);
 
@@ -818,7 +820,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       const reward = 900 * n;
 
-      setMoney((m) => m + reward);
+      pay(reward);
 
       bumpCounters({ rematchWins: 1 });
 
@@ -826,7 +828,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym4') {
 
-      setMoney((m) => m + 600);
+      pay(600);
 
       setFlags((f) => ({ ...f, badge4: true }));
 
@@ -834,7 +836,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym5') {
 
-      setMoney((m) => m + 3900);
+      pay(3900);
 
       setFlags((f) => ({ ...f, badge5: true }));
 
@@ -842,7 +844,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym6') {
 
-      setMoney((m) => m + 4800);
+      pay(4800);
 
       setFlags((f) => ({ ...f, badge6: true }));
 
@@ -850,7 +852,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym7') {
 
-      setMoney((m) => m + 2400);
+      pay(2400);
 
       setFlags((f) => ({ ...f, badge7: true }));
 
@@ -858,7 +860,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym8') {
 
-      setMoney((m) => m + 1300);
+      pay(1300);
 
       setFlags((f) => ({ ...f, badge8: true }));
 
@@ -866,7 +868,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym3') {
 
-      setMoney((m) => m + 900);
+      pay(900);
 
       setFlags((f) => ({ ...f, badge3: true }));
 
@@ -874,7 +876,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym' && b.trainerId === 'gym2') {
 
-      setMoney((m) => m + 3100);
+      pay(3100);
 
       setFlags((f) => ({ ...f, badge2: true }));
 
@@ -882,7 +884,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else if (b.kind === 'gym') {
 
-      setMoney((m) => m + 1800);
+      pay(1800);
 
       setBadge(true);
 
@@ -890,6 +892,8 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     }
 
+
+    return totalCoins;
   }
 
   function enemyLungeSoon() {
@@ -914,9 +918,9 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     const ppKey = `${activeMon.uid}:${moveId}`;
 
-    if ((battle.pp[ppKey] ?? ppMax(moveId)) <= 0) return;
+    if (moveId !== 'struggle' && (battle.pp[ppKey] ?? ppMax(moveId)) <= 0) return;
 
-    const pp = { ...battle.pp, [ppKey]: (battle.pp[ppKey] ?? ppMax(moveId)) - 1 };
+    const pp = moveId === 'struggle' ? { ...battle.pp } : { ...battle.pp, [ppKey]: (battle.pp[ppKey] ?? ppMax(moveId)) - 1 };
 
     const move = MOVES[moveId];
 
@@ -996,6 +1000,8 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       if (stCheck.canMove) logs.push('But it missed!');
 
+      if (foe.hp > 0) endTurnChip(foe, logs);
+
       playFx('enemy', move.type, false, 1, 200, true);
 
       const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts, enemyMoveId);
@@ -1028,15 +1034,17 @@ export function useBattleActions(ctx: Record<string, any>) {
 
         applyDrainRecoil(newParty[newActive], Math.max(0, foeHpBefore - foe.hp), move, logs);
 
-        if (move.power > 0) showDmgPop('enemy', { dmg, crit, eff });
+        const dealt = Math.max(0, foeHpBefore - foe.hp);
+
+        if (dealt > 0) showDmgPop('enemy', { dmg: dealt, crit, eff });
 
         playFx('enemy', move.type, crit, eff);
 
-        if (move.power > 0 && crit) logs.push('A critical hit!');
+        if (dealt > 0 && crit) logs.push('A critical hit!');
 
-        if (move.power > 0 && eff > 1) logs.push("It's super effective!");
+        if (dealt > 0 && eff > 1) logs.push("It's super effective!");
 
-        if (move.power > 0 && eff < 1) logs.push("It's not very effective...");
+        if (dealt > 0 && eff < 1) logs.push("It's not very effective...");
 
       }
 
@@ -1100,7 +1108,11 @@ export function useBattleActions(ctx: Record<string, any>) {
 
             : battle.kind === 'gym' ? 600 : 15 + foe.level * 5;
 
+          let wildCoins = 0;
+
           if (battle.kind === 'wild' || battle.kind === 'legendary') {
+
+            wildCoins = coinsEarned;
 
             setMoney((m) => m + coinsEarned);
 
@@ -1108,7 +1120,17 @@ export function useBattleActions(ctx: Record<string, any>) {
 
           }
 
-          applyWinRewards(battle, logs);
+          const rewardCoins = applyWinRewards(battle, logs);
+
+          const totalCoins = wildCoins + rewardCoins;
+
+          if (battle.kind === 'wild' || battle.kind === 'legendary') { trackDaily('wildWin'); bumpCounters({ wildWins: 1 }); }
+
+          else { trackDaily('trainerWin', 3); bumpCounters({ trainerWins: 1 }); }
+
+          trackDaily('battleWin');
+
+          if (totalCoins > 0) { trackDaily('coins', totalCoins); bumpCounters({ coinsEarned: totalCoins }); }
 
           phase = 'done'; result = 'won';
 
@@ -1116,7 +1138,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       } else {
 
-        const chip = statusChip(foe); Object.assign(foe, chip.mon); logs.push(...chip.logs);
+        endTurnChip(foe, logs);
 
         const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts, enemyMoveId);
 

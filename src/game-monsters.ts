@@ -34,6 +34,8 @@ export const MOVES: Record<string, MoveDef> = {
 
   tackle: { name: 'Tackle', type: 'Plain', power: 38, acc: 100 },
 
+  struggle: { name: 'Struggle', type: 'Plain', power: 50, acc: 100, pp: 999, recoil: 0.25, fx: 'Out of PP, it throws itself at the foe!' },
+
   hmcut: { name: 'Verdant Cut', type: 'Leaf', power: 70, acc: 95 },
 
   hmstrength: { name: 'Boulder Heave', type: 'Stone', power: 80, acc: 100 },
@@ -1883,7 +1885,7 @@ export function teachMove(mon: Monster, moveId: string): { mon: Monster; forgot?
 
 }
 
-export const ppMax = (moveId: string) => MOVES[moveId]?.pp ?? (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId].power >= 44 ? 15 : 25);
+export const ppMax = (moveId: string) => MOVES[moveId]?.pp ?? ((MOVES[moveId]?.power ?? 0) >= 56 ? 10 : (MOVES[moveId]?.power ?? 0) >= 44 ? 15 : 25);
 
 
 /* ---------------- items / shop catalog ---------------- */

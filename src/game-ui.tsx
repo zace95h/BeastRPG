@@ -1734,6 +1734,14 @@ export function BattleScene(ctx: Record<string, any>) {
 
                   })}
 
+                  {movesOf(activeMon).every((id) => (battle.pp[`${activeMon.uid}:${id}`] ?? ppMax(id)) <= 0) && (
+                    <button type="button" className="move-btn col-span-2" style={{ background: 'linear-gradient(180deg,#8a8a8a,#5c5c5c)' }} onClick={() => playerAttack('struggle')}>
+                      <span className="min-w-0"><span className="wrap-anywhere block leading-tight">Struggle</span>
+                      <span className="block text-[11px] font-black text-white/85">Plain · Pow 50 · recoil · no PP left!</span></span>
+                      <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-black">PP ∞</span>
+                    </button>
+                  )}
+
                   <button type="button" className="cmd-btn cmd-run col-span-2 !min-h-[44px]" onClick={() => setBattle({ ...battle, phase: 'menu' })}>Back</button>
 
                 </div>
@@ -3043,7 +3051,7 @@ export function Hud(ctx: Record<string, any>) {
 
               <button type="button" className="menu-btn" aria-label="Reload game" title="Reload game"
 
-                onClick={() => { void Promise.resolve(saveGame()).finally(() => window.location.reload()); }}>
+                onClick={() => { void Promise.resolve(saveGame()).then((ok: any) => { if (ok !== false) window.location.reload(); }); }}>
 
                 <RefreshCw size={20} />
 
@@ -4148,7 +4156,7 @@ export function Panels(ctx: Record<string, any>) {
   const { autosaveLabel, autosaveStatus, avatarRef, balls, bigmapRef, buyItem, dex, dexShinyIds, flags, gems, guestMode, inventory, location, logout, 
 logoutArmed, money, panel, party, box, setBox, partyCap, pickerItem, potions, saveGame, sellItem, setDexShinyIds, setFlags, setPanel, setPickerItem, setShopMsg,
  setShopQty, setShopTab, shopMsg, shopQty, shopTab, status, trainerName, ultraBalls, useItemOutside, usePotionOutside, xpBoostLeft, setParty, startArena, 
-arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, 
+arenaStreak, counters, badge, mapMarker, setMapMarker, cosmeticsOwned, cosmeticsEquipped, toggleEquip, openStore, setStoreTab, markDex, setChat, setCounters, bumpCounters, scheduleSaveSoon, 
 gemBoosts, saveId, posRef, showNotice } = ctx;
 
   const [gfxMode, setGfxMode] = useState<string>(() => { try { return localStorage.getItem('bv-gfx-mode') || 'auto'; } catch { return 'auto'; } });
@@ -4452,8 +4460,21 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
   const [acceptMine, setAcceptMine] = useState<string | null>(null);
 
-  const cleanMon = (m: any) => ({ speciesId: resolveSpeciesId(String(m?.speciesId || '')), level: Math.max(1, Math.min(100, Math.round(Number(m?.level) || 1))),
- shiny: !!m?.shiny });
+  /* Trades preserve the beast: IVs, EVs, nature, TM/HM moves, held item
+     and XP travel with it (all clamped, so a fake listing cannot inject
+     impossible stats). */
+  const cleanMon = (m: any) => {
+    const spread = (v: any, max: number) => v && typeof v === 'object'
+      ? { hp: Math.max(0, Math.min(max, Math.floor(Number(v.hp) || 0))), atk: Math.max(0, Math.min(max, Math.floor(Number(v.atk) || 0))),
+          def: Math.max(0, Math.min(max, Math.floor(Number(v.def) || 0))), spd: Math.max(0, Math.min(max, Math.floor(Number(v.spd) || 0))) }
+      : undefined;
+    return { speciesId: resolveSpeciesId(String(m?.speciesId || '')), level: Math.max(1, Math.min(100, Math.round(Number(m?.level) || 1))),
+      shiny: !!m?.shiny, xp: Math.max(0, Math.floor(Number(m?.xp) || 0)),
+      ivs: spread(m?.ivs, 31), evs: spread(m?.evs, 252),
+      nature: typeof m?.nature === 'string' ? m.nature.slice(0, 24) : undefined,
+      tmMoves: Array.isArray(m?.tmMoves) ? m.tmMoves.filter((id: any) => typeof id === 'string' && MOVES[id]).slice(0, 2) : undefined,
+      heldItem: m?.heldItem && ITEMS[m.heldItem]?.held ? m.heldItem : undefined };
+  };
 
   const loadPlayerTrades = async (force = false) => {
 
@@ -4498,9 +4519,9 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
         body: JSON.stringify({ from_user: session.user.id, from_name: trainerName || 'Trainer', offer: cleanMon(mine), status: 'open' }) }, 
 session.access_token);
 
-      setParty((p: any[]) => p.filter((m) => m.uid !== mine.uid));
+      setParty((p: any[]) => p.filter((m) => m.uid !== mine.uid)); scheduleSaveSoon?.();
 
-      setListPick(null); setPlayerMsg(`✅ Listed your ${speciesOf(mine).name}. It is held safely in the listing until traded or cancelled.`);
+      setListPick(null); setPlayerMsg(`✅ Listed your ${speciesOf(mine).name}. It is held safely in the listing until traded or cancelled, with its IVs, EVs, nature, TM/HM moves and held item.`);
 
       await loadPlayerTrades(true);
 
@@ -4528,11 +4549,12 @@ session.access_token);
 
       else {
 
-        const back = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; back.hp = maxHp(back as any);
+        const back = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), hp: 0 }; back.hp = maxHp(back as any);
 
-        setParty((p: any[]) => [...p, back]);
-
-        setPlayerMsg(`Listing cancelled, ${SPECIES[back.speciesId]?.name} returned to your party.`);
+        const toBox = party.length >= partyCap;
+        if (toBox) setBox((bx: any[]) => [...bx, back]); else setParty((p: any[]) => [...p, back]);
+        scheduleSaveSoon?.();
+        setPlayerMsg(`Listing cancelled, ${SPECIES[back.speciesId]?.name} returned to your ${toBox ? 'Beast Box (party full)' : 'party'}.`);
 
       }
 
@@ -4565,13 +4587,13 @@ session.access_token);
 
       else {
 
-        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), hp: 0 }; got.hp = maxHp(got as any);
 
         setParty((p: any[]) => p.map((m) => m.uid === mine.uid ? got : m));
 
         markDex?.('caught', [got.speciesId], !!got.shiny);
 
-        setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+        bumpCounters?.({ trades: 1 }); scheduleSaveSoon?.();
 
         setPlayerMsg(`✅ Trade done with ${row.from_name}! Their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level} is yours. Your 
 ${speciesOf(mine).name} is waiting for them to claim.`);
@@ -4605,7 +4627,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
       else {
 
-        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.counter), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.counter), hp: 0 }; got.hp = maxHp(got as any);
 
         const toBox = party.length >= partyCap;
 
@@ -4613,7 +4635,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
         markDex?.('caught', [got.speciesId], !!got.shiny);
 
-        setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+        bumpCounters?.({ trades: 1 }); scheduleSaveSoon?.();
 
         setPlayerMsg(`✅ Claimed! ${row.to_name || 'A trainer'} traded you their ${got.shiny ? '✨ SHINY ' : ''}${SPECIES[got.speciesId]?.name} Lv${got.level}${toBox ? ' — sent to your Beast Box' : ''}.`);
 
@@ -5550,7 +5572,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                       markDex?.('caught', [offer.speciesId], !!offer.shiny);
 
-                      setCounters?.((c: any) => ({ ...c, trades: (c.trades || 0) + 1 }));
+                      bumpCounters?.({ trades: 1 }); scheduleSaveSoon?.();
 
                       setChat?.((c: any[]) => [...c.slice(-28),
 
@@ -6025,9 +6047,9 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                     <li><strong className="text-white">Evolution:</strong> starters evolve at Lv16 and Lv36; other monsters once at Lv18–28 (see the party screen). Press B or Cancel during the animation to stop it until the next level-up. Evolved forms are bigger, stronger, may gain a second type, and learn a new move.</li>
 
-                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, up to Lv36–42 at the summit); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 60% / 40%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
+                    <li><strong className="text-white">Spawn rates:</strong> each wild encounter rolls its stage first by weight — Base 60%, Stage 2 / evolved 30%, Final form 9%, Legendary 1% — then picks a habitat-matched species from that stage's pool. Base forms spawn everywhere, Stage 2 from Sunpetal Fields onward, and final forms from Whisperwood Forest / Mirror Lake onward (levels scaled to the area, from about Lv20 in the mid areas to Lv58–62 in Dunehaven); where a stage can't spawn, the remaining weights renormalize (e.g. Base + Stage 2 only = 66.7% / 33.3%, and Bramblevale Town is Base only). Evolved and final forms are harder to catch, so weaken them first. Sparkling roamers in the grass show their name and level — walk into one to battle it.</li>
 
-                    <li><strong className="text-white">Legends:</strong> 10 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. The other 8 sleep at shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
+                    <li><strong className="text-white">Legends:</strong> 14 legendaries in all. A golden phoenix rarely appears in the Cinder Hills and a deep-sea leviathan at Mirror Lake. Eight more sleep at Vale shrines marked with gold stars on the map (Lv45-55 boss battles) — examine a shrine to challenge one. Each shrine legendary can be caught only once; faint it or lose and it returns after you heal. They also have a 0.5% chance to roam their habitat grass. The Astra Reach adds 4 more: Aurorath, Eclipsara, Astralsteed, and Citadarch at the Citadel after the Archon. Bring Ultra Balls (800 Beast Coins) and weaken them first — running rarely works.</li>
 
                     <li><strong className="text-white">✨ Shiny beasts:</strong> every wild encounter — base, evolved, final form, even a shrine legendary when you challenge it — has a 1 in 2,500 (0.04%) chance to be shiny, or 1 in 250 with a Shiny Charm active, rolled independently after the species/stage roll. Shinies wear alternate colors with animated sparkles (a shiny roamer sparkles in the grass, so keep your eyes open). They have the same stats and the same catch rate — no penalty — and stay shiny in your party, as your follower, and through evolution. The Beast Dex tracks shiny seen/caught per species and unlocks a shiny sprite view.</li>
 
@@ -6441,7 +6463,7 @@ export function TitleScreens(ctx: Record<string, any>) {
 
                                 {v.badge ? ' · Summit Badge' : ''}
 
-                                {legends > 0 ? ` · ★ ${legends}/10 legendaries` : ''}
+                                {legends > 0 ? ` · ★ ${legends}/14 legendaries` : ''}
 
                               </p>
 

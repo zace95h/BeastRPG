@@ -329,6 +329,19 @@ export async function api(action: string, args: Record<string, any>) {
 
     if (!args.value || !Array.isArray(args.value.party) || !args.value.party.length) throw new Error('Refusing to save an empty party.');
 
+    /* Two-tab guard: if the cloud row moved since this tab loaded/last
+       saved, refuse to overwrite the newer progress silently. */
+    if (action === 'records.replace' && args.expectedUpdatedAt) {
+      try {
+        const cur = await sbFetch(`/rest/v1/game_saves?user_id=eq.${session.user.id}&select=save,updated_at`, {}, session.access_token);
+        const row = Array.isArray(cur) ? cur[0] : null;
+        if (row?.updated_at && Math.abs(new Date(row.updated_at).getTime() - new Date(args.expectedUpdatedAt).getTime()) > 2000
+          && row.save && coreJson(row.save) !== coreJson(args.value)) {
+          throw new Error('SAVE_CONFLICT');
+        }
+      } catch (e: any) { if (e?.message === 'SAVE_CONFLICT') throw e; /* offline check: fall through to save */ }
+    }
+
     const now = new Date().toISOString();
 
     const rows = await sbFetch('/rest/v1/game_saves?on_conflict=user_id', {
@@ -826,7 +839,7 @@ export const emptyCounters = (): LifetimeCounters => ({
 
   shiniesCaught: 0, legendariesCaught: 0, coinsEarned: 0, zonesVisited: 0, fish: 0,
 
-  rematchWins: 0, arenaWins: 0, arenaBest: 0,
+  rematchWins: 0, arenaWins: 0, arenaBest: 0, trades: 0,
 
 });
 
@@ -1191,7 +1204,20 @@ export function useGemStore(ctx: Record<string, any>) {
 
   const markStripeClaimed = (sid: string) => { try { localStorage.setItem('beast-rpg-stripe-claimed-v1', JSON.stringify([...new Set([...stripeClaimedPersisted(), sid])].slice(-50))); } catch { /* ignore */ } };
 
-  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, party, box, setBox, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
+  /* Grant first, save, only then tell the server the purchase is claimed.
+     If the save fails the purchase stays pending and is re-offered. */
+  const confirmStripeClaimed = async (items: { sessionId: string; offerId?: string }[]) => {
+    if (!items.length) return;
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const saved = performSave ? await performSave(true) : true;
+      if (!saved) return;
+      const session = await sbEnsureSession(); if (!session) return;
+      await fetch('/api/pending-purchases', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'confirm', items }) });
+    } catch { /* stays pending, retried next login */ }
+  };
+
+  const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, performSave, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, party, box, setBox, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
 
   function openStore(tab: typeof storeTab = 'gems') {
 
@@ -1307,13 +1333,15 @@ export function useGemStore(ctx: Record<string, any>) {
 
         if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
 
+        if (data.alreadyClaimed) { showNotice('That purchase was already added to your account.'); return; }
+
         if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid) || stripeClaimedPersisted().includes(sid)) { showNotice('That purchase was already added to your account.'); return; }
 
         claimedStripeRef.current.add(sid); markStripeClaimed(sid);
 
         const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
 
-        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); }
+        if (offer) { grantOffer(offer, sid); setStoreMsg(`✓ ${offer.label} added to your account!`); setStoreOpen(true); scheduleSaveSoon(); void confirmStripeClaimed([{ sessionId: sid, offerId: data.offerId }]); }
 
       } catch { showNotice('Could not verify payment — reopen the game to retry.'); }
 
@@ -1345,13 +1373,13 @@ export function useGemStore(ctx: Record<string, any>) {
 
         const list: { sessionId: string; offerId: string }[] = Array.isArray(data.purchases) ? data.purchases : [];
 
-        let granted = 0;
+        let granted = 0; const toConfirm: { sessionId: string; offerId: string }[] = [];
 
         for (const item of list) {
 
           if (claimedStripeRef.current.has(item.sessionId)) continue;
 
-          if (purchaseHistory.some((x) => x.id === item.sessionId) || stripeClaimedPersisted().includes(item.sessionId)) continue;
+          if (purchaseHistory.some((x) => x.id === item.sessionId) || stripeClaimedPersisted().includes(item.sessionId)) { toConfirm.push(item); continue; }
 
           const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
 
@@ -1359,11 +1387,13 @@ export function useGemStore(ctx: Record<string, any>) {
 
           claimedStripeRef.current.add(item.sessionId); markStripeClaimed(item.sessionId);
 
-          grantOffer(offer, item.sessionId); granted++;
+          grantOffer(offer, item.sessionId); granted++; toConfirm.push(item);
 
         }
 
         if (granted) { showNotice('✓ Paid purchase added to your account!'); scheduleSaveSoon(); }
+
+        if (toConfirm.length) void confirmStripeClaimed(toConfirm);
 
       } catch { /* webhook table not set up yet */ }
 
@@ -2503,19 +2533,9 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
   function enterWorld(pos: { x: number; y: number }) {
 
-    /* big-map migration: old saves use 96x64 coordinates, double them once */
-
-    try {
-
-      if (!localStorage.getItem('bv_bigmap_v1')) {
-
-        if (pos.x < 96 && pos.y < 64) pos = { x: pos.x * 2, y: pos.y * 2 };
-
-        localStorage.setItem('bv_bigmap_v1', '1');
-
-      }
-
-    } catch { /* ignore */ }
+    /* Position migration is per-save (worldVersion in loginProfile),
+       never device-global: a second account on this device must not
+       inherit the first account's migration flag. */
 
     const valid = pos.x > 2 && pos.x < MAP_W - 2 && pos.y > 2 && pos.y < MAP_H - 2 && !collides(pos.x, pos.y);
 
@@ -2709,9 +2729,9 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
         pendingSaveRef.current = null;
 
-        setSavedRecord({ id: rec.id, value: rec.value });
+        setSavedRecord({ id: rec.id, value: rec.value, updated_at: rec.updated_at } as any);
 
-        savedRecordRef.current = { id: rec.id, value: rec.value };
+        savedRecordRef.current = { id: rec.id, value: rec.value, updated_at: rec.updated_at } as any;
 
         lastSavedJsonRef.current = coreJson(value);
 
@@ -2889,9 +2909,9 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     setProfileCreatedAt(v.createdAt || profile.created_at || new Date().toISOString());
 
-    setSavedRecord({ id: profile.id, value: v });
+    setSavedRecord({ id: profile.id, value: v, updated_at: profile.updated_at } as any);
 
-    savedRecordRef.current = { id: profile.id, value: v };
+    savedRecordRef.current = { id: profile.id, value: v, updated_at: profile.updated_at } as any;
 
     pendingSaveRef.current = null;
 
@@ -3161,11 +3181,11 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     if (!startedRef.current || guestRef.current) return true;
 
-    if (!saveStateRef.current.party.length) return true;
+    if (!saveStateRef.current.party.length) return false;
 
     const value = buildSaveValue();
 
-    if (!value.party.length || !value.trainerName) return true;
+    if (!value.party.length || !value.trainerName) return false;
 
     const saveTrainer = value.trainerName;
 
@@ -3177,7 +3197,12 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     if (!force && savedRecordRef.current && json === lastSavedJsonRef.current) return true;
 
-    if (saveInFlightRef.current) { saveQueuedRef.current = true; return false; }
+    if (saveInFlightRef.current) {
+      saveQueuedRef.current = true;
+      for (let i = 0; i < 100 && saveInFlightRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+      if (saveInFlightRef.current) return false;
+      return performSave(force);
+    }
 
     saveInFlightRef.current = true;
 
@@ -3189,7 +3214,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       if (savedRecordRef.current) {
 
-        rec = await api('records.replace', { collection: 'game_saves', id: savedRecordRef.current.id, value });
+        rec = await api('records.replace', { collection: 'game_saves', id: savedRecordRef.current.id, value, expectedUpdatedAt: (savedRecordRef.current as any).updated_at });
 
       } else {
 
@@ -3237,9 +3262,11 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       return true;
 
-    } catch {
+    } catch (e: any) {
 
       setAutosaveStatus('error');
+
+      if (e?.message === 'SAVE_CONFLICT') showNotice('⚠️ This save was updated in another tab/device. Reload to load the newest progress before saving again.');
 
       return false;
 
@@ -3277,6 +3304,17 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
   }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, lastHeal, ctx.region, ctx.regionStash, ctx.trainerXp, ctx.lastHealByRegion]);
 
+  /* Flush on tab hide/close so the last seconds of progress are not lost. */
+  useEffect(() => {
+    if (!started || guestMode) return;
+    const flush = () => { void performSave(true); };
+    const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVis);
+    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', onVis); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, guestMode]);
+
   /* Periodic autosave so player position is kept while exploring. */
 
   useEffect(() => {
@@ -3307,7 +3345,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       showNotice('Guest mode — progress is not saved.');
 
-      return;
+      return true;
 
     }
 
@@ -3322,6 +3360,8 @@ export function useSaveProfile(ctx: Record<string, any>) {
       : "Couldn't save just now — autosave will keep retrying.");
 
     showNotice(ok ? 'Progress saved.' : "Couldn't save — autosave will retry.");
+
+    return ok;
 
   }
 

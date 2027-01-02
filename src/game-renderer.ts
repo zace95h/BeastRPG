@@ -34,7 +34,7 @@ function guidePath(pos: { x: number; y: number }, marker: { x: number; y: number
 
   if (!guideCache || guideCache.mx !== marker.x || guideCache.my !== marker.y || guideCache.lockKey !== lockKey || moved) {
 
-    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, lockKey: lockKey + activeRegionId, pts: findPath(pos.x, pos.y, marker.x, marker.y, locked) };
+    guideCache = { mx: marker.x, my: marker.y, sx: pos.x, sy: pos.y, lockKey, pts: findPath(pos.x, pos.y, marker.x, marker.y, locked) };
 
   }
 

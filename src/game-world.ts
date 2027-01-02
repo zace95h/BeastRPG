@@ -1191,10 +1191,12 @@ export function eligibleSpawnWeights(zone: string): { tier: 'base' | 'stage2' | 
   const seals = activeRegionId === 'astra' && astraSpawnFlags && !astraSpawnBypass ? astraSealCount(astraSpawnFlags) : null;
 
 
-  if (STAGE2_POOLS[zone]?.length && (seals === null || seals >= 1)) entries.push({ tier: 'stage2', weight: SPAWN_WEIGHTS.stage2 });
+  /* Vale: Bramblevale Town is base-only; Stage 2 starts at Sunpetal Fields. Astra keeps seal gating. */
+  if (STAGE2_POOLS[zone]?.length && zone !== 'Bramblevale Town' && (seals === null || seals >= 1)) entries.push({ tier: 'stage2', weight: SPAWN_WEIGHTS.stage2 });
 
 
-  if (FINAL_POOLS[zone]?.length && zone !== 'Lumenfall' && zone !== 'Lumenfall Fields' && (seals === null || seals >= 3)) entries.push({ tier: 'final', weight: SPAWN_WEIGHTS.final });
+  /* Vale: final forms start at Whisperwood Forest / Mirror Lake, not Bramblevale or Sunpetal. */
+  if (FINAL_POOLS[zone]?.length && zone !== 'Bramblevale Town' && zone !== 'Sunpetal Fields' && zone !== 'Lumenfall' && zone !== 'Lumenfall Fields' && (seals === null || seals >= 3)) entries.push({ tier: 'final', weight: SPAWN_WEIGHTS.final });
 
 
   return entries;
@@ -2515,21 +2517,21 @@ export const REGION_ARRIVAL: Record<RegionId, { x: number; y: number }> = {
 
 export const ASTRA_TOWNS = [
 
-  { name: 'Lumenfall', cx: 96, cy: 108, roof: '#7a5fa8', wall: '#f6f0ff', min: 60, max: 64, blurb: 'Arrival hub of the Astra Reach. The return shrine stands in the crater plaza.' },
+  { name: 'Lumenfall', cx: 96, cy: 108, roof: '#7a5fa8', wall: '#f6f0ff', min: 5, max: 8, blurb: 'Arrival hub of the Astra Reach. The return shrine stands in the crater plaza.' },
 
-  { name: 'Prismere', cx: 48, cy: 88, roof: '#2e86c9', wall: '#eef6ff', min: 63, max: 67, blurb: 'Crystal lake town. Glass reeds chime when the wind crosses the water.' },
+  { name: 'Prismere', cx: 48, cy: 88, roof: '#2e86c9', wall: '#eef6ff', min: 8, max: 12, blurb: 'Crystal lake town. Glass reeds chime when the wind crosses the water.' },
 
-  { name: 'Verdigris Hollow', cx: 32, cy: 56, roof: '#2e8b7a', wall: '#eafaf5', min: 67, max: 71, blurb: 'Copper-green crystal forest. The trees here grew around fallen stars.' },
+  { name: 'Verdigris Hollow', cx: 32, cy: 56, roof: '#2e8b7a', wall: '#eafaf5', min: 15, max: 19, blurb: 'Copper-green crystal forest. The trees here grew around fallen stars.' },
 
-  { name: 'Frostveil', cx: 56, cy: 24, roof: '#7ec8f7', wall: '#fff8ee', min: 71, max: 75, blurb: 'Aurora snowfields. On clear nights the sky itself seems to breathe.' },
+  { name: 'Frostveil', cx: 56, cy: 24, roof: '#7ec8f7', wall: '#fff8ee', min: 29, max: 33, blurb: 'Aurora snowfields. On clear nights the sky itself seems to breathe.' },
 
-  { name: 'Cindervault', cx: 144, cy: 88, roof: '#c93a12', wall: '#fff1e6', min: 63, max: 67, blurb: 'Ember caverns and obsidian streets, warm underfoot all year.' },
+  { name: 'Cindervault', cx: 144, cy: 88, roof: '#c93a12', wall: '#fff1e6', min: 8, max: 12, blurb: 'Ember caverns and obsidian streets, warm underfoot all year.' },
 
-  { name: 'Galewatch', cx: 160, cy: 56, roof: '#3d6ac9', wall: '#e8f6ff', min: 67, max: 71, blurb: 'Wind cliffs and sky bridges. Hold onto your hat, and your beast.' },
+  { name: 'Galewatch', cx: 160, cy: 56, roof: '#3d6ac9', wall: '#e8f6ff', min: 15, max: 19, blurb: 'Wind cliffs and sky bridges. Hold onto your hat, and your beast.' },
 
-  { name: 'Umbrafen', cx: 136, cy: 24, roof: '#5b4a7a', wall: '#f0eaf8', min: 71, max: 75, blurb: 'Shadow marsh lit by glowing fungi. Beautiful, if you watch your step.' },
+  { name: 'Umbrafen', cx: 136, cy: 24, roof: '#5b4a7a', wall: '#f0eaf8', min: 29, max: 33, blurb: 'Shadow marsh lit by glowing fungi. Beautiful, if you watch your step.' },
 
-  { name: 'Astral Citadel', cx: 96, cy: 16, roof: '#b8860b', wall: '#fff8e6', min: 76, max: 82, blurb: 'Crystal spires above the clouds. The Archon waits within.' },
+  { name: 'Astral Citadel', cx: 96, cy: 16, roof: '#b8860b', wall: '#fff8e6', min: 45, max: 49, blurb: 'Crystal spires above the clouds. The Archon waits within.' },
 
 ];
 
@@ -2631,7 +2633,7 @@ ASTRA_TOWNS.forEach((t, i) => {
 
     const teamIds = astraTeams[t.name] || ['crystagion', 'rosaluna', 'helimane'];
 
-    astraTrainers[tid] = { team: [[teamIds[0], t.min + 2], [teamIds[1], t.min + 3], [teamIds[2], t.max]], reward: 4000 + i * 1200, winLine: '"Strong. The Wardens will want to see that team."' };
+    astraTrainers[tid] = { team: [[teamIds[0], t.min + 2], [teamIds[1], t.min + 3], [teamIds[2], t.max]], reward: 250 + t.max * 35, winLine: '"Strong. The Wardens will want to see that team."' };
 
   }
 

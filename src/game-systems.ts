@@ -1194,6 +1194,26 @@ export function buildQuestDerived(args: {
 
 /* ---------- gem store logic hook (Stripe) ---------- */
 
+export async function walletRpc(name: string, args: Record<string, any> = {}) {
+  const session = await sbEnsureSession(); if (!session) return null;
+  return sbFetch('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(args) }, session.access_token);
+}
+export function applyWalletState(state: any, ctx: Record<string, any>) {
+  if (!state || typeof state !== 'object') return;
+  if (typeof state.gems === 'number') ctx.setGems(Math.max(0, Math.floor(state.gems)));
+  const ents: any[] = Array.isArray(state.entitlements) ? state.entitlements : [];
+  const owned = ents.filter((e) => e.kind === 'cosmetic' || e.kind === 'pet').map((e) => e.id);
+  ctx.setCosmeticsOwned(owned);
+  const boost = (id: string) => ents.find((e) => e.kind === 'boost' && e.id === id);
+  ctx.setGemBoosts({
+    xp2xUntil: boost('xp2x')?.expires_at ? Date.parse(boost('xp2x').expires_at) : 0,
+    shinyCharmUntil: boost('shinyCharm')?.expires_at ? Date.parse(boost('shinyCharm').expires_at) : 0,
+    extraSlots: Math.min(2, Math.max(0, Math.floor(boost('extraSlot')?.quantity || 0))),
+    tradeRefreshTier: boost('tradeRefresh7') ? 2 : boost('tradeRefresh5') ? 1 : 0,
+  });
+  const pass = ents.find((e) => e.kind === 'pass' && e.id === 'monthlyPass');
+  ctx.setMonthlyPass((prev: any) => ({ until: pass?.expires_at ? Date.parse(pass.expires_at) : 0, lastClaimDay: prev?.lastClaimDay || '' }));
+}
 export function useGemStore(ctx: Record<string, any>) {
 
   const spendGuardRef = useRef('');
@@ -1239,31 +1259,18 @@ export function useGemStore(ctx: Record<string, any>) {
 
   function grantOffer(offer: CheckoutOffer, stripeSessionId?: string) {
 
-    if (offer.gems) setGems((g) => g + (offer.gems || 0));
-
+    /* Gems/pass are credited server-side (webhook / verify-checkout);
+       the client only grants the save-based items. */
     if (offer.id === 'starterPack') {
-
-      setGems((g) => g + 300);
 
       changeInventory('grandBall', 5); changeInventory('superTonic', 5); changeInventory('xpCandy', 2);
 
     } else if (offer.id === 'limitedBundle') {
 
-      setGems((g) => g + 900);
-
       changeInventory('ultraBall', 3); changeInventory('levelBonbon', 1); changeInventory('xpIncense', 1);
 
-    } else if (offer.id === 'monthlyPass') {
-
-      setMonthlyPass((p) => ({
-
-        until: Math.max(Date.now(), p.until) + 30 * 24 * 3600 * 1000,
-
-        lastClaimDay: p.lastClaimDay,
-
-      }));
-
     }
+    void walletRpc('get_wallet_state').then((st) => applyWalletState(st, ctx)).catch(() => {});
 
     recordPurchase(offer.label, stripeSessionId ? offer.price : `${offer.price} `, stripeSessionId);
 
@@ -1429,7 +1436,7 @@ export function useGemStore(ctx: Record<string, any>) {
 
   }
 
-  function confirmSpend() {
+  async function confirmSpend() {
 
     if (!pendingSpend) return;
 
@@ -1451,7 +1458,20 @@ export function useGemStore(ctx: Record<string, any>) {
 
     if (gems < price) { setPendingSpend(null); setInsufficient({ name, price }); return; }
 
-    setGems((g) => Math.max(0, g - price));
+    if (guestMode) { setPendingSpend(null); setStoreMsg('Log in first — Beast Gems are tied to your account wallet.'); return; }
+    let spend: any = null;
+    try { spend = await walletRpc('spend_gems', { p_kind: kind, p_item_id: id }); }
+    catch { setPendingSpend(null); setStoreMsg('Could not reach the gem wallet — nothing was charged. Try again.'); return; }
+    if (!spend?.success) {
+      setPendingSpend(null);
+      if (typeof spend?.gems === 'number') setGems(spend.gems);
+      if (spend?.already_owned) setStoreMsg('You already own that.');
+      else if (spend?.error === 'insufficient_gems') setInsufficient({ name, price });
+      else setStoreMsg('That purchase could not be completed — nothing was charged.');
+      void walletRpc('get_wallet_state').then((st) => applyWalletState(st, ctx)).catch(() => {});
+      return;
+    }
+    setGems(spend.gems);
 
     if (kind === 'cosmetic') {
 
@@ -1523,6 +1543,7 @@ export function useGemStore(ctx: Record<string, any>) {
 
     }
 
+    void walletRpc('get_wallet_state').then((st) => applyWalletState(st, ctx)).catch(() => {});
     recordPurchase(name, `💎 ${price} `);
 
     setPendingSpend(null);
@@ -1551,29 +1572,28 @@ export function useGemStore(ctx: Record<string, any>) {
 
   }
 
-  function claimMonthlyPass() {
-
+  async function claimMonthlyPass() {
     const today = localDateKey();
-
     if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Beast Pass — grab one above .'); return; }
-
-    if (monthlyPass.lastClaimDay === today || monthlyClaimRef.current === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
-
+    if (monthlyClaimRef.current === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
     monthlyClaimRef.current = today;
-
-    setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
-
-    setGems((g) => g + 50);
-
-    recordPurchase('Monthly Pass daily gems', '+💎 50 ');
-
-    setStoreMsg('✓ Claimed 50 Beast Gems from your Monthly Beast Pass! ');
-
+    try {
+      const r: any = await walletRpc('claim_monthly_pass');
+      if (typeof r?.gems === 'number') setGems(r.gems);
+      if (r?.claimed) {
+        setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
+        recordPurchase('Monthly Pass daily gems', '+💎 50 ');
+        setStoreMsg('✓ Claimed 50 Beast Gems from your Monthly Beast Pass! ');
+      } else if (r?.already_claimed) {
+        setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
+        setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. ');
+      } else { monthlyClaimRef.current=''; setStoreMsg('Monthly Pass is not active on the server wallet.'); }
+    } catch { monthlyClaimRef.current=''; setStoreMsg('Could not reach the gem wallet — try again.'); }
     scheduleSaveSoon();
-
   }
 
   function restorePurchases() {
+    void walletRpc('get_wallet_state').then((st) => applyWalletState(st, ctx)).catch(() => {});
 
     const msg = purchaseHistory.length
 
@@ -3127,6 +3147,17 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     /* Existing saves already past an evolution level evolve on load. */
 
+    /* Phase C: one-time legacy import, then server wallet is truth.
+       Save gems/cosmetics/boosts/pass are ignored after this. */
+    void walletRpc('import_legacy_wallet', { p_payload: {
+      gems: Math.max(0, Math.floor(v.gems ?? 0)),
+      cosmetics_owned: Array.isArray(v.cosmeticsOwned) ? v.cosmeticsOwned : [],
+      extra_slots: Math.min(2, Math.max(0, Math.floor(v.gemBoosts?.extraSlots || 0))),
+      trade_refresh_tier: Math.min(2, Math.max(0, Math.floor(v.gemBoosts?.tradeRefreshTier || 0))),
+      xp2x_until_ms: v.gemBoosts?.xp2xUntil || 0,
+      shiny_charm_until_ms: v.gemBoosts?.shinyCharmUntil || 0,
+      monthly_pass_until_ms: v.monthlyPass?.until || 0,
+    } }).then((st) => applyWalletState(st, ctx)).catch(() => {});
     queueEvolutions(loadedParty);
 
   }

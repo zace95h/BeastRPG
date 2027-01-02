@@ -35,7 +35,7 @@ import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './gam
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, 
 useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, 
 formatLastPlayed, freshDaily, sanitizeMonsterList, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, 
-zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from 
+zonesVisitedCount, walletRpc, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from 
 './game-systems';
 
 import type { Battle, ChatMsg, CheckoutOffer, CosmeticDef, DailyQuestState, DexState, Dialogue, EvolutionJob, GemBoostState, LifetimeCounters, ProfileRecord, 
@@ -978,7 +978,12 @@ return next; });
 
       setMoney((m) => m + coins);
 
-      if (gemsAmt) setGems((g) => g + gemsAmt);
+      if (gemsAmt) {
+        if (guestMode) setGems((g) => g + gemsAmt);
+        else for (let l = before + 1; l <= after; l++) if (l % 5 === 0)
+          void walletRpc('claim_gem_reward', { p_reward_kind: 'trainer_level', p_reward_id: String(l), p_claim_key: `trainer_level:${l}` })
+            .then((r: any) => { if (typeof r?.gems === 'number') setGems(r.gems); }).catch(() => {});
+      }
 
       changeInventory('valeBall', 2 * (after - before));
 
@@ -995,16 +1000,22 @@ return next; });
   }
 
   function grantReward(coins: number, gemsAmt: number) {
-
     if (coins) setMoney((m) => m + coins);
-
-    if (gemsAmt) setGems((g) => g + gemsAmt);
-
+    if (gemsAmt && guestMode) setGems((g) => g + gemsAmt);
+    /* Logged-in gems are paid by claimGemReward below, never locally. */
+  }
+  async function claimGemReward(kind: string, rewardId: string, claimKey: string): Promise<boolean> {
+    if (guestMode) return true;
+    try {
+      const r: any = await walletRpc('claim_gem_reward', { p_reward_kind: kind, p_reward_id: rewardId, p_claim_key: claimKey });
+      if (typeof r?.gems === 'number') setGems(r.gems);
+      return !!r?.claimed || !!r?.already_claimed;
+    } catch { return false; }
   }
 
   const claimGuardRef = useRef<Set<string>>(new Set());
 
-  function claimDaily(id: string) {
+  async function claimDaily(id: string) {
 
     const today = localDateKey();
 
@@ -1019,7 +1030,11 @@ return next; });
     if (claimGuardRef.current.has(gk)) return;
 
     claimGuardRef.current.add(gk);
-
+    if (def.gems && !(await claimGemReward('daily', id.split(':')[0], gk))) {
+      claimGuardRef.current.delete(gk);
+      showQuestNotice('Could not reach the gem wallet — reward not claimed, try again.');
+      return;
+    }
     const claimed = [...base.claimed, id];
 
     updateDaily({ ...base, claimed });
@@ -1040,7 +1055,7 @@ return next; });
 
   }
 
-  function claimDailyBonus() {
+  async function claimDailyBonus() {
 
     const today = localDateKey();
 
@@ -1055,7 +1070,11 @@ return next; });
     if (claimGuardRef.current.has(gk)) return;
 
     claimGuardRef.current.add(gk);
-
+    if (!(await claimGemReward('daily_bonus', 'bonusChest', gk.replace('bonus:', 'daily_bonus:')))) {
+      claimGuardRef.current.delete(gk);
+      showQuestNotice('Could not reach the gem wallet — bonus chest not claimed, try again.');
+      return;
+    }
     updateDaily({ ...base, claimed: [...base.claimed, 'bonusChest'] });
 
     grantReward(0, 25);
@@ -1068,12 +1087,16 @@ return next; });
 
   }
 
-  function claimAchievement(id: string, name: string, coins: number, gemsAmt: number, complete: boolean) {
+  async function claimAchievement(id: string, name: string, coins: number, gemsAmt: number, complete: boolean) {
 
     if (!complete || claimedAchievements.includes(id) || claimGuardRef.current.has(`ach:${id}`)) return;
 
     claimGuardRef.current.add(`ach:${id}`);
-
+    if (gemsAmt && !(await claimGemReward('achievement', id, `achievement:${id}`))) {
+      claimGuardRef.current.delete(`ach:${id}`);
+      showQuestNotice('Could not reach the gem wallet — achievement not claimed, try again.');
+      return;
+    }
     setClaimedAchievements((c) => (c.includes(id) ? c : [...c, id]));
 
     grantReward(coins, gemsAmt);
@@ -1802,7 +1825,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.13`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.14`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 

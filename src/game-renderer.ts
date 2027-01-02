@@ -152,6 +152,10 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
         } catch { /* noop */ }
 
+        if (setLoadStage) setLoadStage('3D unavailable — opening in 2D…');
+
+        if (setWorldLoading) setTimeout(() => setWorldLoading(false), 800);
+
         return;
 
       }

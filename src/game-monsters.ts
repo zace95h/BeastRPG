@@ -6,7 +6,7 @@ if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
 
   (window as any).__beastErrTrap = true;
 
-  const show = (msg: string) => {
+  const show = (msg: string) => { if (msg.includes('Error creating WebGL context')) return;
 
     const d = document.createElement('div');
 

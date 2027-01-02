@@ -869,23 +869,23 @@ export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail 
 
       /* beast platforms under the sprite positions */
 
-      for (const [px, pz] of [[-6.0, 2.8], [8.4, -1.7]] as const) {
+      for (const [px, pz] of [[-5.8, 2.8], [7.9, -1.7]] as const) {
 
         const side = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
 
         const top = new THREE.MeshStandardMaterial({ map: padTopTex, roughness: 0.8 });
 
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.68, 1.95, 0.34, 44), [side, top, side]);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.80, 2.05, 0.34, 44), [side, top, side]);
 
         pad.position.set(px, 0.17, pz); pad.castShadow = true; pad.receiveShadow = true; scene.add(pad);
 
-        const trim = new THREE.Mesh(new THREE.TorusGeometry(1.70, 0.055, 12, 48),
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(1.82, 0.055, 12, 48),
 
           new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, emissive: theme.prop, emissiveIntensity: 0.22 }));
 
         trim.rotation.x = Math.PI / 2; trim.position.set(px, 0.34, pz); scene.add(trim);
 
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.14, 44), side);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.45, 0.14, 44), side);
 
         base.position.set(px, 0.07, pz); base.receiveShadow = true; scene.add(base);
 
@@ -1171,7 +1171,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail 
 
       (canvas as any)._arenaCleanup = () => { window.removeEventListener('resize', resize); };
 
-    })();
+    })().catch(() => { if (!disposed) { if (onFail) onFail(); else if (onReady) onReady(); } });
 
     return () => {
 
@@ -1268,7 +1268,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             `}</style>
 
-            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} onReady={() => setBattleWarmed(true)} />
+            <BattleArena3D title={battle.title} weather={getBattleWeather()} lunge={lunge} hitSide={hitSide} onReady={() => setBattleWarmed(true)} onFail={() => setBattleWarmed(true)} />
 
             {!battleWarmed && (
 
@@ -1355,47 +1355,51 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* enemy */}
 
-            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(56vw,205px)] px-2.5 py-1.5 sm:left-auto sm:right-[4%] sm:top-3 sm:w-[min(26vw,205px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(48vw,190px)] px-2 py-1.5 sm:left-auto sm:right-[6%] sm:top-2.5 sm:w-[min(23vw,190px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
 
-              <div className="flex flex-nowrap items-center gap-x-1.5">
+              <div className="flex items-center gap-x-1.5">
 
-                <span className="whitespace-nowrap font-display text-base font-bold leading-none">{speciesOf(enemy).name}</span>
+                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-bold leading-none">{speciesOf(enemy).name}</span>
 
-                <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
-
-                <span className="text-xs font-black text-white/75">Lv {enemy.level}</span>
-
-                        {enemy.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[enemy.status]} {enemy.status}</span>}
+                <span className="shrink-0 text-[11px] font-black text-white/75">Lv {enemy.level}</span>
 
               </div>
 
-              <div className="mt-1.5"><HpBar mon={enemy} showNumbers dark boss={!!speciesOf(enemy).legendary} /></div>
+              <div className="mt-1 flex flex-wrap items-center gap-1">
 
-              {enemy.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+                <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
 
-              {(battle.rarity === 'stage2' || battle.rarity === 'final' || battle.rarity === 'legendary') && (
+                {enemy.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[enemy.status]} {enemy.status}</span>}
 
-                <p className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-black"
+                {(battle.rarity === 'stage2' || battle.rarity === 'final' || battle.rarity === 'legendary') && (
 
-                  style={{
+                  <span className="inline-block rounded-full px-1.5 py-0.5 text-[10px] font-black"
 
-                    background: battle.rarity === 'stage2' ? 'rgba(63,167,232,.35)' : 'rgba(245,185,33,.35)',
+                    style={{
 
-                    color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d',
+                      background: battle.rarity === 'stage2' ? 'rgba(63,167,232,.35)' : 'rgba(245,185,33,.35)',
 
-                  }}>
+                      color: battle.rarity === 'stage2' ? '#a8ecff' : '#ffd54d',
 
-                  {battle.rarity === 'final' ? '★ FINAL FORM'
+                    }}>
 
-                    : battle.rarity === 'legendary' ? '★ LEGENDARY' : '★ EVOLVED FORM'}
+                    {battle.rarity === 'final' ? '★ FINAL FORM'
 
-                </p>
+                      : battle.rarity === 'legendary' ? '★ LEGENDARY' : '★ EVOLVED FORM'}
 
-              )}
+                  </span>
+
+                )}
+
+              </div>
+
+              <div className="mt-1"><HpBar mon={enemy} showNumbers dark boss={!!speciesOf(enemy).legendary} /></div>
+
+              {enemy.shiny && <p className="mt-1"><ShinyBadge /></p>}
 
               {battle.enemyTeam.length > 1 && (
 
-                <div className="mt-1.5 flex gap-1" aria-label="Enemy team">
+                <div className="mt-1 flex gap-1" aria-label="Enemy team">
 
                   {battle.enemyTeam.map((m, i) => (
 
@@ -1411,7 +1415,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             </div>
 
-            <div key={enemy.uid} className={`enemy-mon absolute right-[3%] top-[20%] z-10 sm:right-[9%] sm:top-[18%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+            <div key={enemy.uid} className={`enemy-mon absolute right-[4%] top-[21%] z-10 sm:right-[11%] sm:top-[20%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
 
               style={{ animation: battle.capture?.stage === 'suck' ? 'bv-suck .6s ease forwards'
 
@@ -1435,7 +1439,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
                 scale={(speciesOf(enemy).scale ?? 1) * (speciesOf(enemy).legendary ? 1.18 : 1)}
 
-                className="anim-bob relative h-[38dvh] max-h-60 w-[38dvh] max-w-60" />
+                className="anim-bob relative h-[34dvh] max-h-56 w-[34dvh] max-w-56" />
 
               {enemy.shiny && enemy.hp > 0 && (
 
@@ -1492,9 +1496,9 @@ export function BattleScene(ctx: Record<string, any>) {
 
                 style={battle.capture.stage === 'throw'
 
-                  ? { left: '18%', top: '58%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
+                  ? { left: '19%', top: '57%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
 
-                  : { left: '83%', top: '43%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                  : { left: '80%', top: '41%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
 
                       : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
 
@@ -1508,7 +1512,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             )}
 
-<div key={activeMon.uid} className={`player-mon absolute bottom-[30%] left-[3%] z-10 sm:bottom-[22%] sm:left-[6%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+<div key={activeMon.uid} className={`player-mon absolute bottom-[28%] left-[4%] z-10 sm:bottom-[19%] sm:left-[8%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
 
               style={{ animation: 'bv-enter-l .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
 
@@ -1526,7 +1530,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
               <MonsterSprite species={speciesOf(activeMon)} fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
 
-                className="anim-bob relative h-[48dvh] max-h-80 w-[48dvh] max-w-80" />
+                className="anim-bob relative h-[42dvh] max-h-72 w-[42dvh] max-w-72" />
 
               {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
 
@@ -1568,23 +1572,27 @@ export function BattleScene(ctx: Record<string, any>) {
 
             </div>
 
-            <div className="player-card mmo-panel absolute bottom-36 left-2 z-20 w-[min(56vw,215px)] px-2.5 py-1.5 sm:bottom-4 sm:left-[4%] sm:w-[min(27vw,215px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+            <div className="player-card mmo-panel absolute bottom-32 left-2 z-20 w-[min(48vw,190px)] px-2 py-1.5 sm:bottom-3 sm:left-[2.5%] sm:w-[min(23vw,190px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
 
-              <div className="flex flex-nowrap items-center gap-x-1.5">
+              <div className="flex items-center gap-x-1.5">
 
-                <span className="whitespace-nowrap font-display text-base font-bold leading-none">{speciesOf(activeMon).name}</span>
+                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-bold leading-none">{speciesOf(activeMon).name}</span>
 
-                <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
-
-                <span className="text-xs font-black text-white/75">Lv {activeMon.level}</span>
-
-                        {activeMon.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[activeMon.status]} {activeMon.status}</span>}
+                <span className="shrink-0 text-[11px] font-black text-white/75">Lv {activeMon.level}</span>
 
               </div>
 
-              <div className="mt-1.5"><HpBar mon={activeMon} showNumbers dark /></div>
+              <div className="mt-1 flex flex-wrap items-center gap-1">
 
-              {activeMon.shiny && <p className="mt-1.5"><ShinyBadge /></p>}
+                <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
+
+                {activeMon.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[activeMon.status]} {activeMon.status}</span>}
+
+              </div>
+
+              <div className="mt-1"><HpBar mon={activeMon} showNumbers dark /></div>
+
+              {activeMon.shiny && <p className="mt-1"><ShinyBadge /></p>}
 
               {(battle.boosts.atk > 0 || battle.boosts.def > 0 || battle.boosts.spd > 0 || battle.boosts.acc > 0) && (
 
@@ -1619,7 +1627,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* battle log */}
 
-            <div className="battle-log mmo-panel absolute left-2 top-2 z-20 max-h-[16dvh] w-[72vw] overflow-y-auto px-3 py-1.5 text-left sm:left-3 sm:top-3 sm:max-h-[30dvh] sm:w-[min(400px,34vw)] sm:px-3.5 sm:py-2" aria-live="polite">
+            <div className="battle-log mmo-panel absolute left-2 top-2 z-20 max-h-[16dvh] w-[72vw] overflow-y-auto px-3 py-1.5 text-left sm:left-3 sm:top-3 sm:max-h-[24dvh] sm:w-[min(340px,31vw)] sm:px-3.5 sm:py-2" aria-live="polite">
 
               <p className="text-[9px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()} · {WEATHER_ICON[getBattleWeather() as keyof typeof WEATHER_ICON]} {getBattleWeather()}</p>
 
@@ -1654,7 +1662,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* commands */}
 
-            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-4 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)] sm:w-[min(520px,56vw)]' : 'w-[min(400px,96vw)] sm:w-[min(350px,46vw)]'}`}>
+            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-4 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)] sm:w-[min(520px,56vw)]' : battle.phase === 'menu' ? 'w-[min(560px,96vw)] sm:w-[min(500px,52vw)]' : 'w-[min(440px,96vw)] sm:w-[min(400px,48vw)]'}`}>
 
               {battle.phase === 'busy' && (
 
@@ -1670,31 +1678,27 @@ export function BattleScene(ctx: Record<string, any>) {
 
               {battle.phase === 'menu' && (
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
 
-                  <span />
+                  <button type="button" className="cmd-btn cmd-fight !min-h-[58px] text-base sm:text-lg" onClick={() => setBattle({ ...battle, phase: 'fight' })}>
 
-                  <button type="button" className="cmd-btn cmd-fight !min-h-[64px] text-xl" onClick={() => setBattle({ ...battle, phase: 'fight' })}>
-
-                    <Swords size={22} /> FIGHT
+                    <Swords size={20} /> FIGHT
 
                   </button>
 
-                  <span />
+                  <button type="button" className="cmd-btn cmd-party text-sm sm:text-base" onClick={() => setBattle({ ...battle, phase: 'party' })}>
 
-                  <button type="button" className="cmd-btn cmd-party" onClick={() => setBattle({ ...battle, phase: 'party' })}>
-
-                    <PawPrint size={20} /> PARTY
+                    <PawPrint size={18} /> PARTY
 
                   </button>
 
-                  <button type="button" className="cmd-btn cmd-items" onClick={() => setBattle({ ...battle, phase: 'items' })}>
+                  <button type="button" className="cmd-btn cmd-items text-sm sm:text-base" onClick={() => setBattle({ ...battle, phase: 'items' })}>
 
-                    <Backpack size={20} /> ITEMS
+                    <Backpack size={18} /> ITEMS
 
                   </button>
 
-                  <button type="button" className="cmd-btn cmd-run" onClick={runAway}>RUN</button>
+                  <button type="button" className="cmd-btn cmd-run text-sm sm:text-base" onClick={runAway}>RUN</button>
 
                 </div>
 

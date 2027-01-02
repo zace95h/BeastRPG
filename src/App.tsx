@@ -59,7 +59,7 @@ if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
 
   (window as any).__beastErrTrap = true;
 
-  const show = (msg: string) => {
+  const show = (msg: string) => { if (msg.includes('Error creating WebGL context')) return;
 
     const d = document.createElement('div');
 
@@ -154,11 +154,13 @@ export default function App() {
 
     if (!started) { setWorldLoading(false); setArenaPrewarm(false); return; }
 
-    setWorldLoading(true); setLoadStage('Loading 3D engine…'); setBattleWarmed(false); setArenaPrewarm(true);
+    setWorldLoading(true); setLoadStage('Loading 3D engine…'); setBattleWarmed(false); setArenaPrewarm(false);
 
     const t = setTimeout(() => setWorldLoading(false), 14000);
 
-    return () => clearTimeout(t);
+    const prewarmT = setTimeout(() => setArenaPrewarm(true), 8000);
+
+    return () => { clearTimeout(t); clearTimeout(prewarmT); };
 
   }, [started]);
 
@@ -1825,7 +1827,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.14.3`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.15`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 
@@ -1937,14 +1939,14 @@ battleSpeed, setBattleSpeed }} />
 
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
 
-            .enemy-card { transform: scale(.85); transform-origin: top right; }
+            .enemy-card { transform: none; }
 
             /* Battle positions come from BattleScene classes (own beast
                bottom-left, enemy upper-right); only shrink cards/commands
                here so short landscape screens keep everything on-screen. */
-            .player-card { transform: scale(.9); transform-origin: bottom left; }
+            .player-card { transform: none; }
 
-            .battle-cmds { bottom: 8px !important; transform: translateX(-50%) scale(.85) !important; transform-origin: bottom center; }
+            .battle-cmds { bottom: 8px !important; transform: translateX(-50%) scale(.94) !important; transform-origin: bottom center; }
 
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
 

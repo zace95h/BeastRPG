@@ -2141,7 +2141,7 @@ export function Hud(ctx: Record<string, any>) {
 
                   className="gem-store-btn mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black tracking-wide text-[#2b1a00] transition active:scale-95">
 
-                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[10px] font-black text-white">LIVE</span>
+                  💎 GEM STORE <span className="rounded-full bg-[#7c2d12] px-1.5 py-px text-[10px] font-black text-white">TEST</span>
 
                 </button>
 
@@ -3278,7 +3278,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                     <h2 className="font-display text-2xl font-extrabold leading-none">💎 Beast Gem Store</h2>
 
-                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">SECURE CHECKOUT</span>
+                    <span className="rounded-full bg-[#e63b2e] px-2.5 py-1 text-[11px] font-black tracking-wider text-white shadow">TEST CHECKOUT</span>
 
                     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#3fd9c9]/80 bg-black/45 px-3 py-1.5 font-black text-[#8ff5e8]" aria-label={`Beast Gems balance ${gems}`}>
 
@@ -3687,7 +3687,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                         const passActive = offer.id === 'monthlyPass' && monthlyPass.until > storeNow;
 
-                        const claimedToday = monthlyPass.lastClaimDay === new Date(storeNow).toISOString().slice(0, 10);
+                        const claimedToday = monthlyPass.lastClaimDay === new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(storeNow));
 
                         const midnight = new Date(storeNow); midnight.setHours(24, 0, 0, 0);
 
@@ -3765,15 +3765,15 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                               </button>
 
-                              {offer.id === 'monthlyPass' && (
+                              {passActive && (
 
                                 <button type="button" className="btn btn-teal !min-h-[40px] text-sm"
 
                                   aria-label="Claim daily 50 Beast Gems from Monthly Beast Pass "
 
-                                  onClick={claimMonthlyPass}>
+                                  disabled={claimedToday} onClick={claimMonthlyPass}>
 
-                                  Claim 💎 50 today
+                                  {claimedToday ? 'Claimed 💎 50 today ✓' : 'Claim 💎 50 today'}
 
                                 </button>
 
@@ -4041,7 +4041,7 @@ setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow,
 
                           {method}
 
-                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">LIVE</span>
+                          <span className="ml-auto rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black text-[#ffb199]">TEST</span>
 
                         </button>
 
@@ -6073,7 +6073,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                     <li><strong className="text-white">Save ID:</strong> <span className="select-all break-all">{saveId || 'guest (no save ID)'}</span></li>
 
-                    <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Beast Gems, cosmetics, boosts, and special bundles with secure Stripe checkout. No real money is involved and it never asks for card details; demo gems/items save to your profile so you can see how it would feel.</li>
+                    <li><strong className="text-white">💎 Gem Store:</strong> the gold GEM STORE button under your portrait (or G key) opens a shop — Beast Gems, cosmetics, boosts, and special bundles with Stripe checkout. Payments are currently in test mode, so no real money is taken; use Stripe test card details only until public launch.</li>
 
                   </ul>
 

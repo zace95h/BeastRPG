@@ -1,4 +1,4 @@
-const OFFERS={gems80:['80 Vale Gems',99],gems450:['450 Vale Gems',499],gems1200:['1,200 Vale Gems',999],gems2800:['2,800 Vale Gems',1999],gems7500:['7,500 Vale Gems',4999],starterPack:['Starter Pack',299],monthlyPass:['Monthly Vale Pass',499],limitedBundle:['Starfall Bundle',799]};
+const OFFERS={gems80:['80 Beast Gems',99],gems450:['450 Beast Gems',499],gems1200:['1,200 Beast Gems',999],gems2800:['2,800 Beast Gems',1999],gems7500:['7,500 Beast Gems',4999],starterPack:['Starter Pack',299],monthlyPass:['Monthly Beast Pass',499],limitedBundle:['Starfall Bundle',799]};
 
 const SB_URL='https://wzlhqlwqmoopzeaiheaf.supabase.co';
 
@@ -43,7 +43,7 @@ export default async function handler(req,res){
 
  const origin='https://'+req.headers.host;
 
- const body=new URLSearchParams({mode:'payment',success_url:origin+'/?stripe=success&session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/?stripe=cancelled','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'gbp','line_items[0][price_data][unit_amount]':String(offer[1]),'line_items[0][price_data][product_data][name]':offer[0],'metadata[user_id]':user.id,'metadata[offer_id]':req.body.offerId,'payment_intent_data[metadata][user_id]':user.id,'payment_intent_data[metadata][offer_id]':req.body.offerId});
+ const body=new URLSearchParams({mode:'payment','payment_method_types[0]':'card',success_url:origin+'/?stripe=success&session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/?stripe=cancelled','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'gbp','line_items[0][price_data][unit_amount]':String(offer[1]),'line_items[0][price_data][product_data][name]':offer[0],'metadata[user_id]':user.id,'metadata[offer_id]':req.body.offerId,'payment_intent_data[metadata][user_id]':user.id,'payment_intent_data[metadata][offer_id]':req.body.offerId});
 
  if(user.email)body.set('customer_email',user.email);
 

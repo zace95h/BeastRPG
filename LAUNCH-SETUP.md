@@ -1,5 +1,7 @@
 # BeastRPG launch: Stripe setup (one-time, ~10 minutes)
 
+STATUS: Stripe is currently SANDBOX (testing only, not public). Do NOT switch to live until public launch prep. At launch: live secret key, live webhook secret, live Price IDs if used, clear sandbox pending purchases, decide whether to reset test wallets/claims/entitlements, redeploy, then one real £0.99 test + refund test.
+
 The game code is launch-ready. Stripe needs your account keys, which only
 
 you can create. Do these steps, then deploy the batch as normal.

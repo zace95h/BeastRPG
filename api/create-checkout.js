@@ -43,7 +43,7 @@ export default async function handler(req,res){
 
  const origin='https://'+req.headers.host;
 
- const body=new URLSearchParams({mode:'payment','payment_method_types[0]':'card',success_url:origin+'/?stripe=success&session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/?stripe=cancelled','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'gbp','line_items[0][price_data][unit_amount]':String(offer[1]),'line_items[0][price_data][product_data][name]':offer[0],'metadata[user_id]':user.id,'metadata[offer_id]':req.body.offerId,'payment_intent_data[metadata][user_id]':user.id,'payment_intent_data[metadata][offer_id]':req.body.offerId});
+ const body=new URLSearchParams({mode:'payment','allowed_payment_method_types[0]':'card',success_url:origin+'/?stripe=success&session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/?stripe=cancelled','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'gbp','line_items[0][price_data][unit_amount]':String(offer[1]),'line_items[0][price_data][product_data][name]':offer[0],'metadata[user_id]':user.id,'metadata[offer_id]':req.body.offerId,'payment_intent_data[metadata][user_id]':user.id,'payment_intent_data[metadata][offer_id]':req.body.offerId});
 
  if(user.email)body.set('customer_email',user.email);
 

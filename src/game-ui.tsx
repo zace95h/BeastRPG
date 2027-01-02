@@ -4424,6 +4424,10 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
   const [playerBusy, setPlayerBusy] = useState(false);
 
+  const playerBusyRef = useRef(false);
+
+  const setBusy = (v: boolean) => { playerBusyRef.current = v; setPlayerBusy(v); };
+
   const [listPick, setListPick] = useState<string | null>(null);
 
   const [acceptPick, setAcceptPick] = useState<string | null>(null);
@@ -4433,13 +4437,13 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
   const cleanMon = (m: any) => ({ speciesId: resolveSpeciesId(String(m?.speciesId || '')), level: Math.max(1, Math.min(100, Math.round(Number(m?.level) || 1))),
  shiny: !!m?.shiny });
 
-  const loadPlayerTrades = async () => {
+  const loadPlayerTrades = async (force = false) => {
 
     const session = await sbEnsureSession();
 
     if (!session) { setPlayerMsg('Log in with your account to trade with real players. Guest mode cannot use player trades.'); return; }
 
-    setPlayerBusy(true);
+    if (playerBusyRef.current && !force) return; setBusy(true);
 
     try {
 
@@ -4453,7 +4457,7 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
     } catch (e: any) { setPlayerMsg(`Could not load player trades: ${e.message}. Has the trades table been created in Supabase?`); }
 
-    setPlayerBusy(false);
+    setBusy(false);
 
   };
 
@@ -4467,7 +4471,7 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
     const session = await sbEnsureSession(); if (!session) { setPlayerMsg('Log in first.'); return; }
 
-    setPlayerBusy(true);
+    if (playerBusyRef.current) return; setBusy(true);
 
     try {
 
@@ -4480,19 +4484,21 @@ session.access_token);
 
       setListPick(null); setPlayerMsg(`✅ Listed your ${speciesOf(mine).name}. It is held safely in the listing until traded or cancelled.`);
 
-      await loadPlayerTrades();
+      await loadPlayerTrades(true);
 
     } catch (e: any) { setPlayerMsg(`Listing failed, your beast stays with you: ${e.message}`); }
 
-    setPlayerBusy(false);
+    setBusy(false);
 
   };
 
   const cancelListing = async (row: any) => {
 
+    if (row.status !== 'open') return;
+
     const session = await sbEnsureSession(); if (!session) return;
 
-    setPlayerBusy(true);
+    if (playerBusyRef.current) return; setBusy(true);
 
     try {
 
@@ -4504,7 +4510,7 @@ session.access_token);
 
       else {
 
-        const back = { uid: `trade-${Date.now()}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; back.hp = maxHp(back as any);
+        const back = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; back.hp = maxHp(back as any);
 
         setParty((p: any[]) => [...p, back]);
 
@@ -4512,11 +4518,11 @@ session.access_token);
 
       }
 
-      await loadPlayerTrades();
+      await loadPlayerTrades(true);
 
     } catch (e: any) { setPlayerMsg(`Cancel failed: ${e.message}`); }
 
-    setPlayerBusy(false);
+    setBusy(false);
 
   };
 
@@ -4524,11 +4530,11 @@ session.access_token);
 
     const mine = party.find((m: any) => m.uid === acceptMine);
 
-    if (!mine || party.length < 2) return;
+    if (!mine || party.length < 2 || row.status !== 'open') return;
 
     const session = await sbEnsureSession(); if (!session) return;
 
-    setPlayerBusy(true);
+    if (playerBusyRef.current) return; setBusy(true);
 
     try {
 
@@ -4541,7 +4547,7 @@ session.access_token);
 
       else {
 
-        const got = { uid: `trade-${Date.now()}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.offer), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
 
         setParty((p: any[]) => p.map((m) => m.uid === mine.uid ? got : m));
 
@@ -4556,18 +4562,20 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
       }
 
-      await loadPlayerTrades();
+      await loadPlayerTrades(true);
     } catch (e: any) { setPlayerMsg(`Trade failed, nothing changed: ${e.message}`); }
 
-    setPlayerBusy(false);
+    setBusy(false);
 
   };
 
   const claimListing = async (row: any) => {
 
+    if (row.status !== 'accepted') return;
+
     const session = await sbEnsureSession(); if (!session) return;
 
-    setPlayerBusy(true);
+    if (playerBusyRef.current) return; setBusy(true);
 
     try {
 
@@ -4579,7 +4587,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
       else {
 
-        const got = { uid: `trade-${Date.now()}`, ...cleanMon(row.counter), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
+        const got = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, ...cleanMon(row.counter), xp: 0, hp: 0 }; got.hp = maxHp(got as any);
 
         const toBox = party.length >= partyCap;
 
@@ -4593,11 +4601,11 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
       }
 
-      await loadPlayerTrades();
+      await loadPlayerTrades(true);
 
     } catch (e: any) { setPlayerMsg(`Claim failed: ${e.message}`); }
 
-    setPlayerBusy(false);
+    setBusy(false);
 
   };
 
@@ -5516,7 +5524,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                     if (Math.random() < acceptChance) {
 
-                      const received = { uid: `trade-${Date.now()}`, speciesId: offer.speciesId, level: offer.level, xp: 0, hp: 0, shiny: offer.shiny || undefined };
+                      const received = { uid: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, speciesId: offer.speciesId, level: offer.level, xp: 0, hp: 0, shiny: offer.shiny || undefined };
 
                       received.hp = maxHp(received as any);
 

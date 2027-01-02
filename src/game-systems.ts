@@ -36,7 +36,15 @@ export function sbLoadSession(): SbSession | null {
 
 }
 
+let sbSessionGen = 0;
+
+export const sbSessionGeneration = () => sbSessionGen;
+
 export function sbStoreSession(v: SbSession | null) {
+
+  const prev = sbLoadSession();
+
+  if ((prev?.user?.id || null) !== (v?.user?.id || null)) sbSessionGen++;
 
   if (v) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SB_SESSION_KEY);
 
@@ -44,13 +52,31 @@ export function sbStoreSession(v: SbSession | null) {
 
 export async function sbFetch(path: string, init: RequestInit = {}, token?: string) {
 
-  const res = await fetch(SB_URL + path, {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
-    ...init,
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
 
-    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
+  let res: Response;
 
-  });
+  try {
+
+    res = await fetch(SB_URL + path, {
+
+      ...init,
+
+      signal: init.signal || ctrl?.signal,
+
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) },
+
+    });
+
+  } catch (e: any) {
+
+    if (e && e.name === 'AbortError') throw new Error('Request timed out. Check your connection and retry.');
+
+    throw e;
+
+  } finally { if (timer) clearTimeout(timer); }
 
   const text = await res.text();
 
@@ -66,13 +92,19 @@ export async function sbFetch(path: string, init: RequestInit = {}, token?: stri
 
     }
 
-    throw new Error(raw || `Request failed (${res.status})`);
+    const err: any = new Error(raw || `Request failed (${res.status})`);
+
+    err.status = res.status; err.code = data && data.code;
+
+    throw err;
 
   }
 
   return data;
 
 }
+
+let sbRefreshInFlight: Promise<SbSession | null> | null = null;
 
 export async function sbEnsureSession(): Promise<SbSession | null> {
 
@@ -82,15 +114,39 @@ export async function sbEnsureSession(): Promise<SbSession | null> {
 
   if (exp > Date.now() / 1000 + 60) return cur;
 
-  try {
+  if (!cur.refresh_token) { sbStoreSession(null); return null; }
 
-    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: cur.refresh_token }) });
+  if (sbRefreshInFlight) return sbRefreshInFlight;
 
-    const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+  const gen = sbSessionGen;
 
-    sbStoreSession(next); return next;
+  const refreshToken = cur.refresh_token;
 
-  } catch { sbStoreSession(null); return null; }
+  sbRefreshInFlight = (async () => {
+
+    try {
+
+      const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }) });
+
+      if (gen !== sbSessionGen) return sbLoadSession();
+
+      const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+
+      sbStoreSession(next); return next;
+
+    } catch (e: any) {
+
+      if (gen !== sbSessionGen) return sbLoadSession();
+
+      if (e && (e.status === 400 || e.status === 401 || e.status === 403)) { sbStoreSession(null); return null; }
+
+      throw e;
+
+    } finally { sbRefreshInFlight = null; }
+
+  })();
+
+  return sbRefreshInFlight;
 
 }
 
@@ -227,6 +283,8 @@ export async function api(action: string, args: Record<string, any>) {
   }
 
   if (action === 'records.create' || action === 'records.replace') {
+
+    if (!args.value || !Array.isArray(args.value.party) || !args.value.party.length) throw new Error('Refusing to save an empty party.');
 
     const now = new Date().toISOString();
 
@@ -1082,6 +1140,14 @@ export function buildQuestDerived(args: {
 
 export function useGemStore(ctx: Record<string, any>) {
 
+  const spendGuardRef = useRef('');
+
+  const monthlyClaimRef = useRef('');
+
+  const stripeClaimedPersisted = (): string[] => { try { const v = JSON.parse(localStorage.getItem('beast-rpg-stripe-claimed-v1') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+
+  const markStripeClaimed = (sid: string) => { try { localStorage.setItem('beast-rpg-stripe-claimed-v1', JSON.stringify([...new Set([...stripeClaimedPersisted(), sid])].slice(-50))); } catch { /* ignore */ } };
+
   const { storeTab, setStoreTab, setStoreMsg, setStoreOpen, setStoreNow, setPurchaseHistory, setGems, changeInventory, setMonthlyPass, guestMode, setCheckout, showNotice, checkout, started, purchaseHistory, scheduleSaveSoon, gems, gemBoosts, setInsufficient, setPendingSpend, pendingSpend, setCosmeticsOwned, setCosmeticsEquipped, setGemBoosts, partyCap, party, box, setBox, cosmeticsEquipped, monthlyPass, setParty, setDex, cosmeticsOwned } = ctx;
 
   function openStore(tab: typeof storeTab = 'gems') {
@@ -1198,9 +1264,9 @@ export function useGemStore(ctx: Record<string, any>) {
 
         if (!res.ok || !data.paid) { showNotice('Payment not confirmed yet — reopen the store in a minute.'); return; }
 
-        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid)) { showNotice('That purchase was already added to your account.'); return; }
+        if (purchaseHistory.some((p) => p.id === sid) || claimedStripeRef.current.has(sid) || stripeClaimedPersisted().includes(sid)) { showNotice('That purchase was already added to your account.'); return; }
 
-        claimedStripeRef.current.add(sid);
+        claimedStripeRef.current.add(sid); markStripeClaimed(sid);
 
         const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === data.offerId);
 
@@ -1242,13 +1308,13 @@ export function useGemStore(ctx: Record<string, any>) {
 
           if (claimedStripeRef.current.has(item.sessionId)) continue;
 
-          if (purchaseHistory.some((x) => x.id === item.sessionId)) continue;
+          if (purchaseHistory.some((x) => x.id === item.sessionId) || stripeClaimedPersisted().includes(item.sessionId)) continue;
 
           const offer = [...GEM_BUNDLES, ...SPECIAL_OFFERS].find((o) => o.id === item.offerId);
 
           if (!offer) continue;
 
-          claimedStripeRef.current.add(item.sessionId);
+          claimedStripeRef.current.add(item.sessionId); markStripeClaimed(item.sessionId);
 
           grantOffer(offer, item.sessionId); granted++;
 
@@ -1282,6 +1348,8 @@ export function useGemStore(ctx: Record<string, any>) {
 
     if (kind === 'pet' && (cosmeticsOwned || []).includes(id)) { setStoreMsg('You already own this legendary pet.'); return; }
 
+    if (kind === 'cosmetic' && (cosmeticsOwned || []).includes(id)) { setStoreMsg('You already own that — equip it from the list.'); return; }
+
     if (gems < price) { setInsufficient({ name, price }); return; }
 
     setPendingSpend({ kind, id, name, price });
@@ -1291,6 +1359,20 @@ export function useGemStore(ctx: Record<string, any>) {
   function confirmSpend() {
 
     if (!pendingSpend) return;
+
+    const guardKey = `${pendingSpend.kind}:${pendingSpend.id}:${pendingSpend.price}`;
+
+    if (spendGuardRef.current === guardKey) return;
+
+    spendGuardRef.current = guardKey;
+
+    setTimeout(() => { if (spendGuardRef.current === guardKey) spendGuardRef.current = ''; }, 1500);
+
+    if (pendingSpend.kind === 'cosmetic' && (cosmeticsOwned || []).includes(pendingSpend.id)) { setPendingSpend(null); setStoreMsg('You already own that.'); return; }
+
+    if (pendingSpend.kind === 'pet' && (cosmeticsOwned || []).includes(pendingSpend.id)) { setPendingSpend(null); setStoreMsg('You already own this legendary pet.'); return; }
+
+    if (pendingSpend.id === 'extraSlot' && gemBoosts.extraSlots >= 2) { setPendingSpend(null); setStoreMsg('Party is already at the maximum of 8 slots.'); return; }
 
     const { kind, id, name, price } = pendingSpend;
 
@@ -1398,11 +1480,13 @@ export function useGemStore(ctx: Record<string, any>) {
 
   function claimMonthlyPass() {
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateKey();
 
     if (monthlyPass.until <= Date.now()) { setStoreMsg('No active Monthly Beast Pass — grab one above .'); return; }
 
-    if (monthlyPass.lastClaimDay === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
+    if (monthlyPass.lastClaimDay === today || monthlyClaimRef.current === today) { setStoreMsg('Already claimed today — come back tomorrow for 50 more gems. '); return; }
+
+    monthlyClaimRef.current = today;
 
     setMonthlyPass((p) => ({ ...p, lastClaimDay: today }));
 
@@ -1439,6 +1523,20 @@ export function useGemStore(ctx: Record<string, any>) {
 
 export function useItemsShop(ctx: Record<string, any>) {
 
+  const actionGuardRef = useRef('');
+
+  const guardAction = (key: string) => {
+
+    if (actionGuardRef.current === key) return false;
+
+    actionGuardRef.current = key;
+
+    setTimeout(() => { if (actionGuardRef.current === key) actionGuardRef.current = ''; }, 700);
+
+    return true;
+
+  };
+
   const { battle, setShopMsg, money, setStatus, setMoney, changeInventory, inventory, scheduleSaveSoon, showNotice, trackDaily, setXpBoostLeft, xpBoostLeft, party, setParty, box, setBox, eligibleEvolutions, setPanel, setPickerItem, queueEvolutions, evoQueue, setEvoQueue, potions, chatInput, setChat, trainerName, setChatInput } = ctx;
 
   function buyItem(itemId: string, qty: number) {
@@ -1448,6 +1546,8 @@ export function useItemsShop(ctx: Record<string, any>) {
     if (!item || qty < 1) return;
 
     if (battle) { setShopMsg('Finish the battle first — no shopping mid-fight!'); return; }
+
+    if (!guardAction(`buy:${itemId}:${qty}`)) return;
 
     const total = item.price * qty;
 
@@ -1507,6 +1607,8 @@ export function useItemsShop(ctx: Record<string, any>) {
 
     }
 
+    if (!guardAction(`sell:${itemId}:${qty}`)) return;
+
     const total = sellPriceOf(item) * qty;
 
     changeInventory(itemId, -qty);
@@ -1534,6 +1636,8 @@ export function useItemsShop(ctx: Record<string, any>) {
     const setList = loc === 'box' ? setBox : setParty;
 
     if (itemId === '__unequip') {
+
+      if (!guardAction(`unequip:${loc}:${index}`)) return false;
 
       const mon0 = list[index];
 
@@ -1567,6 +1671,8 @@ export function useItemsShop(ctx: Record<string, any>) {
 
     }
 
+    if (!guardAction(`use:${itemId}:${loc}:${index}`)) return false;
+
     if (item.xpIncense) {
 
       changeInventory(itemId, -1);
@@ -1599,7 +1705,9 @@ export function useItemsShop(ctx: Record<string, any>) {
 
       if (!item.revive && mon.hp <= 0) return fail(`${name} has fainted — use a Revival Herb instead.`);
 
-      if (!item.revive && mon.hp >= maxHp(mon)) return fail(`${name} is already at full HP.`);
+      if (item.cure && !item.heal && !item.fullHeal && !mon.status) return fail(`${name} has no status condition to cure.`);
+
+      if (!item.revive && mon.hp >= maxHp(mon) && !(item.cure && mon.status)) return fail(`${name} is already at full HP.`);
 
       const newHp = item.revive ? Math.max(1, Math.floor(maxHp(mon) / 2))
 
@@ -1630,6 +1738,8 @@ export function useItemsShop(ctx: Record<string, any>) {
       const amount = item.levelUp ? xpNeed(mon.level) - mon.xp : (item.xp || 0);
 
       const awarded = awardXp(mon, amount);
+
+      trackDaily('itemUse');
 
       trackDaily('levelUp', awarded.mon.level - mon.level);
 
@@ -1729,6 +1839,8 @@ export function useItemsShop(ctx: Record<string, any>) {
 
       if (!evo) return fail(`${name} has no further form to evolve into.`);
 
+      if (mon.hp <= 0) return fail(`${name} has fainted — revive it before evolving.`);
+
       if (evoQueue.some((j) => j.uid === mon.uid)) return fail(`${name} is already about to evolve!`);
 
       changeInventory(itemId, -1);
@@ -1822,6 +1934,8 @@ export function useItemsShop(ctx: Record<string, any>) {
 
 export function useDexEvolution(ctx: Record<string, any>) {
 
+  const evoActionGuardRef = useRef<Set<string>>(new Set());
+
   const { setDex, evoCancelledRef, setEvoQueue, evoAppliedRef, setParty, party, bumpCounters, evoQueue, evoTimersRef, evoPhase, changeInventory, setEvoShowNew, setEvoFlashWhite, setEvoPhase } = ctx;
 
   function markDex(kind: 'seen' | 'caught' | 'evolved', ids: string[], shiny = false) {
@@ -1910,6 +2024,10 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
     if (evoAppliedRef.current.has(key)) return;
 
+    const target = party.find((m) => m.uid === job.uid);
+
+    if (!target || resolveSpeciesId(target.speciesId) !== job.fromId) return;
+
     evoAppliedRef.current.add(key);
 
     setParty((p) => p.map((m) => {
@@ -1962,6 +2080,12 @@ export function useDexEvolution(ctx: Record<string, any>) {
 
     if (!currentEvo || (evoPhase !== 'intro' && evoPhase !== 'flash')) return;
 
+    const cancelKey = `cancel:${currentEvoKey}`;
+
+    if (evoActionGuardRef.current.has(cancelKey)) return;
+
+    evoActionGuardRef.current.add(cancelKey);
+
     clearEvoTimers();
 
     /* A stone-triggered evolution that is cancelled refunds the stone. */
@@ -1979,6 +2103,12 @@ export function useDexEvolution(ctx: Record<string, any>) {
   }
 
   function finishEvolutionStep() {
+
+    const finishKey = `finish:${currentEvoKey}:${evoPhase}`;
+
+    if (currentEvo && evoActionGuardRef.current.has(finishKey)) return;
+
+    if (currentEvo) evoActionGuardRef.current.add(finishKey);
 
     /* After a reveal, a starter already past Lv36 queues its final stage;
 
@@ -2086,9 +2216,13 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
     setProfilesError('');
 
+    const gen = sbSessionGeneration();
+
     try {
 
       const session = await sbEnsureSession();
+
+      if (gen !== sbSessionGeneration()) return;
 
       setSbUser(session ? session.user : null);
 
@@ -2101,6 +2235,8 @@ export function useAuthSetup(ctx: Record<string, any>) {
         api('records.list', { collection: 'game_saves', limit: 100 }), timeout,
 
       ]);
+
+      if (gen !== sbSessionGeneration()) return;
 
       const records = ((data && data.records) || [])
 
@@ -2168,7 +2304,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
         : await sbUsernameAuth('login', identifier, password);
 
-      if (!session) { setStatus('Account created. Check your email to confirm, then log in.'); return; }
+      if (!session) { setStatus(mode === 'signup' ? 'Account created. Check your email to confirm, then log in.' : 'Could not log in. Check your username or email and password.'); return; }
 
       setSbUser(session.user); setAuthPassword('');
 
@@ -2432,6 +2568,24 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
     setFlags({}); setBadge(false); setTrainerXp(0); setShrinePopup(null);
 
+    setActiveRegion('vale');
+
+    if (ctx.setRegion) ctx.setRegion('vale');
+
+    if (ctx.setRegionStash) ctx.setRegionStash({});
+
+    if (ctx.setLastHeal) ctx.setLastHeal(null);
+
+    if (ctx.setLastHealByRegion) ctx.setLastHealByRegion({});
+
+    if (ctx.setArenaStreak) ctx.setArenaStreak(0);
+
+    if (ctx.setAstraStarterChoice) ctx.setAstraStarterChoice(false);
+
+    if (ctx.evoAppliedRef) ctx.evoAppliedRef.current.clear();
+
+    if (ctx.trainerXpRef) ctx.trainerXpRef.current = 0;
+
     setDex(initialDex);
 
     setDexShinyIds([]);
@@ -2578,6 +2732,36 @@ export function coreJson(value: SavedGame): string {
 }
 
 
+export function sanitizeMonster(m: any, seenUids: Set<string>): Monster | null {
+
+  if (!m || typeof m !== 'object') return null;
+
+  const level = Math.max(1, Math.min(100, Math.floor(Number(m.level) || 1)));
+
+  let uid = typeof m.uid === 'string' && m.uid ? m.uid : `m${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+  while (seenUids.has(uid)) uid = `${uid}-${Math.random().toString(36).slice(2, 7)}`;
+
+  seenUids.add(uid);
+
+  const mon: Monster = { ...m, uid, level, speciesId: resolveSpeciesId(String(m.speciesId || '')),
+
+    xp: Math.max(0, Math.floor(Number(m.xp) || 0)), hp: 1, shiny: m.shiny || undefined,
+
+    heldItem: m.heldItem && ITEMS[m.heldItem] ? m.heldItem : undefined };
+
+  mon.hp = Math.max(0, Math.min(maxHp(mon), Math.floor(Number(m.hp ?? maxHp(mon)) || 0)));
+
+  if (m.hp === undefined) mon.hp = maxHp(mon);
+
+  return mon;
+
+}
+
+export const sanitizeMonsterList = (list: any, seenUids = new Set<string>()): Monster[] =>
+
+  (Array.isArray(list) ? list : []).map((m) => sanitizeMonster(m, seenUids)).filter(Boolean) as Monster[];
+
 /* ---------- save / login-profile / logout hook ---------- */
 
 export function useSaveProfile(ctx: Record<string, any>) {
@@ -2632,7 +2816,11 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     /* Old saves have no shiny flag / Dex arrays: default to non-shiny. */
 
-    const loadedParty = v.party.map((m) => ({ ...m, level: Math.max(1, Math.min(100, m.level || 1)), speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined }));
+    const seenUids = new Set<string>();
+
+    const loadedParty = sanitizeMonsterList(v.party, seenUids);
+
+    if (!loadedParty.length) { showNotice('That save has no usable beasts and cannot be loaded.'); return; }
 
     setGuestMode(false); guestRef.current = false;
 
@@ -2668,9 +2856,9 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       : v.lastHeal || null);
 
-    setBox(Array.isArray(v.box) ? v.box.map((m) => ({ ...m, level: Math.max(1, Math.min(100, m.level || 1)), speciesId: resolveSpeciesId(m.speciesId), shiny: m.shiny || undefined })) : []);
+    setBox(sanitizeMonsterList(v.box, seenUids));
 
-    setMoney(Math.max(0, v.money ?? 300));
+    setMoney(Number.isFinite(v.money) ? Math.max(0, Math.floor(v.money as number)) : 300);
 
     /* Old saves without an inventory map load with defaults derived from
 
@@ -2680,7 +2868,25 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     setInventory(normalizeInventory(v));
 
-    if (ctx.setRegionStash) ctx.setRegionStash(v.regionStash && typeof v.regionStash === 'object' ? v.regionStash : {});
+    if (ctx.setRegionStash) {
+
+      const rawStash: any = v.regionStash && typeof v.regionStash === 'object' ? v.regionStash : {};
+
+      const cleanStash: any = {};
+
+      for (const r of ['vale', 'astra'] as RegionId[]) {
+
+        const st = rawStash[r]; if (!st) continue;
+
+        cleanStash[r] = { party: sanitizeMonsterList(st.party, seenUids), box: sanitizeMonsterList(st.box, seenUids),
+
+          money: Math.max(0, Math.floor(Number(st.money) || 0)), inventory: normalizeInventory(st) };
+
+      }
+
+      ctx.setRegionStash(cleanStash);
+
+    }
 
     if (ctx.setLastHealByRegion) { const seeded: any = v.lastHealByRegion && typeof v.lastHealByRegion === 'object' ? { ...v.lastHealByRegion } : {}; if (v.lastHeal && typeof v.lastHeal.x === 'number' && !seeded[(v.lastHeal.region || 'vale') as RegionId]) seeded[(v.lastHeal.region || 'vale') as RegionId] = { ...v.lastHeal, region: (v.lastHeal.region || 'vale') as RegionId }; ctx.setLastHealByRegion(seeded); }
 
@@ -2692,7 +2898,13 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     setCosmeticsOwned(Array.isArray(v.cosmeticsOwned) ? v.cosmeticsOwned.filter((id) => cosmeticById(id)) : []);
 
-    setCosmeticsEquipped(v.cosmeticsEquipped && typeof v.cosmeticsEquipped === 'object' ? v.cosmeticsEquipped : {});
+    setCosmeticsEquipped(v.cosmeticsEquipped && typeof v.cosmeticsEquipped === 'object'
+
+      ? Object.fromEntries(Object.entries(v.cosmeticsEquipped).filter(([slot, id]) => cosmeticById(id as string)?.slot === slot
+
+        && (Array.isArray(v.cosmeticsOwned) ? v.cosmeticsOwned : []).includes(id as string)))
+
+      : {});
 
     setGemBoosts({
 
@@ -2736,7 +2948,11 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       const saved = typeof v.trainerXp === 'number' && Number.isFinite(v.trainerXp) ? Math.max(0, Math.floor(v.trainerXp)) : 0;
 
-      setTrainerXp(Math.max(saved, trainerXpForLevel(floorLevel)));
+      const seededXp = Math.max(saved, trainerXpForLevel(floorLevel));
+
+      if (ctx.trainerXpRef) ctx.trainerXpRef.current = seededXp;
+
+      setTrainerXp(seededXp);
 
     }
 
@@ -2862,7 +3078,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     if (error) { setRenameError(error); return; }
 
-    const available = await sbUsernameAvailable(renameText);
+    const available = renameText.trim().toLowerCase() === profileDisplayName(renameTarget).toLowerCase() ? true : await sbUsernameAvailable(renameText);
 
     if (available === false) {
 
@@ -2887,6 +3103,14 @@ export function useSaveProfile(ctx: Record<string, any>) {
     if (!saveStateRef.current.party.length) return true;
 
     const value = buildSaveValue();
+
+    if (!value.party.length || !value.trainerName) return true;
+
+    const saveTrainer = value.trainerName;
+
+    const saveRecordId = savedRecordRef.current?.id || null;
+
+    const saveGen = sbSessionGeneration();
 
     const json = coreJson(value);
 
@@ -2920,7 +3144,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       }
 
-      setProfiles((ps) => {
+      if (saveGen === sbSessionGeneration()) setProfiles((ps) => {
 
         const entry: ProfileRecord = { id: rec.id, value: rec.value, created_at: rec.created_at, updated_at: rec.updated_at };
 
@@ -2932,7 +3156,9 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
          (a save finishing after logout must not hijack the next login). */
 
-      if (startedRef.current && saveStateRef.current.trainerName === value.trainerName) {
+      if (startedRef.current && saveStateRef.current.trainerName === saveTrainer
+
+        && (savedRecordRef.current?.id || null) === saveRecordId) {
 
         setSavedRecord({ id: rec.id, value: rec.value });
 
@@ -2988,7 +3214,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
 
-  }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, lastHeal]);
+  }, [started, guestMode, party, box, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, lastHeal, ctx.region, ctx.regionStash, ctx.trainerXp, ctx.lastHealByRegion]);
 
   /* Periodic autosave so player position is kept while exploring. */
 
@@ -3098,6 +3324,26 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
     setFlags({}); setBadge(false); setTrainerXp(0);
 
+    if (ctx.trainerXpRef) ctx.trainerXpRef.current = 0;
+
+    setActiveRegion('vale');
+
+    if (setRegion) setRegion('vale');
+
+    if (ctx.setRegionStash) ctx.setRegionStash({});
+
+    if (setLastHeal) setLastHeal(null);
+
+    if (ctx.setLastHealByRegion) ctx.setLastHealByRegion({});
+
+    if (ctx.setArenaStreak) ctx.setArenaStreak(0);
+
+    if (ctx.setAstraStarterChoice) ctx.setAstraStarterChoice(false);
+
+    if (ctx.evoAppliedRef) ctx.evoAppliedRef.current.clear();
+
+    setBox([]);
+
     setDex({ seen: [], caught: [], evolved: [], shinySeen: [], shinyCaught: [] }); setDexShinyIds([]);
 
     setAutosaveStatus('idle'); setLastSavedTime('');
@@ -3110,9 +3356,13 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
   }
 
+  const deletingRef = useRef('');
+
   async function deleteProfile() {
 
-    if (!deleteTarget) return;
+    if (!deleteTarget || deletingRef.current === deleteTarget.id) return;
+
+    deletingRef.current = deleteTarget.id;
 
     if (deleteConfirmText !== profileDisplayName(deleteTarget)) return;
 
@@ -3130,7 +3380,7 @@ export function useSaveProfile(ctx: Record<string, any>) {
 
       setDeleteError('Could not delete that profile just now. Please retry.');
 
-    }
+    } finally { deletingRef.current = ''; }
 
   }
 

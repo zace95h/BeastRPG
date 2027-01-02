@@ -1983,7 +1983,7 @@ export function makeMonster(speciesId: string, levelIn: number, shiny = false): 
 
   if (sp?.legendary) { const keys: StatKey[] = ['hp', 'atk', 'def', 'spd']; for (let i = 0; i < 3; i++) ivs[keys.splice(Math.floor(Math.random() * keys.length), 1)[0]] = 31; }
 
-  const m: Monster = { uid: `m${Date.now()}-${uidCounter++}`, speciesId, level, xp: 0, hp: 1, shiny: shiny || undefined, ivs, evs: { hp: 0, atk: 0, def: 0, spd: 0 }, nature: NATURES[Math.floor(Math.random() * NATURES.length)].name };
+  const m: Monster = { uid: `m${Date.now()}-${uidCounter++}-${Math.random().toString(36).slice(2, 8)}`, speciesId, level, xp: 0, hp: 1, shiny: shiny || undefined, ivs, evs: { hp: 0, atk: 0, def: 0, spd: 0 }, nature: NATURES[Math.floor(Math.random() * NATURES.length)].name };
 
   m.hp = maxHp(m);
 

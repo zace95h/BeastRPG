@@ -6,6 +6,8 @@ import { ENCOUNTERS, FINAL_LEVELS, FINAL_POOLS, GYM2_TEAM, GYM3_TEAM, GYM4_TEAM,
 
 import type { Npc, RarityTier, Shrine } from './game-world';
 
+import { useRef } from 'react';
+
 import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 
 import type { Battle, BattleBoosts } from './game-systems';
@@ -16,6 +18,20 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
   const party = partyIn.map((m) => ({ ...m }));
 
   const logs: string[] = [];
+
+  if (enemy.hp <= 0) return { party, activeIndex, logs, lost: false, hit: undefined };
+
+  if (!party[activeIndex] || party[activeIndex].hp <= 0) {
+
+    const next = party.findIndex((m) => m.hp > 0);
+
+    if (next === -1) return { party, activeIndex: Math.max(0, activeIndex), logs, lost: true, hit: undefined };
+
+    logs.push(`Go, ${speciesOf(party[next]).name}!`);
+
+    return { party, activeIndex: next, logs, lost: false, hit: undefined };
+
+  }
 
   const enemyMoves = movesOf(enemy);
 
@@ -119,6 +135,8 @@ export function useBattleStarters(ctx: Record<string, any>) {
   function startBattle(kind: Battle['kind'], team: Monster[], title: string, intro: string, trainerId?: string, rarity?: RarityTier) {
 
     if (!party.length || !team.length) { showNotice('Choose your Astra partner first!'); return; }
+
+    if (!party.some((m) => m.hp > 0)) { showNotice('Your whole party has fainted — heal at a red-roofed center first!'); return; }
 
     setDialogue(null); setPanel(null);
 
@@ -575,9 +593,23 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
 export function useBattleActions(ctx: Record<string, any>) {
 
-  const { flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region } = ctx;
+  const { flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, box, setBox, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region, scheduleSaveSoon } = ctx;
 
   const spd = (ms: number) => ms / (battleSpeedRef?.current || 1);
+
+  const actionGuardRef = useRef('');
+
+  const guardAction = (key: string) => {
+
+    if (actionGuardRef.current === key) return false;
+
+    actionGuardRef.current = key;
+
+    setTimeout(() => { if (actionGuardRef.current === key) actionGuardRef.current = ''; }, 900);
+
+    return true;
+
+  };
 
   const enemy = battle ? battle.enemyTeam[battle.enemyIndex] : null;
 
@@ -610,9 +642,23 @@ export function useBattleActions(ctx: Record<string, any>) {
 
   function applyWinRewards(b: Battle, logs: string[]) {
 
+    const badgeFlag: Record<string, string> = { gym2: 'badge2', gym3: 'badge3', gym4: 'badge4', gym5: 'badge5', gym6: 'badge6', gym7: 'badge7', gym8: 'badge8' };
+
+    if (b.kind === 'gym' && b.trainerId && badgeFlag[b.trainerId] && flags[badgeFlag[b.trainerId]]) {
+
+      setMoney((m) => m + 500); logs.push('Rematch won! You earned 500 Beast Coins!'); return;
+
+    }
+
+    if (b.kind === 'gym' && !b.trainerId && ctx.badge) {
+
+      setMoney((m) => m + 500); logs.push('Rematch won! You earned 500 Beast Coins!'); return;
+
+    }
+
     if (b.kind === 'trainer' && b.trainerId) {
 
-      const reward = TRAINERS[b.trainerId].reward;
+      const reward = flags[`trainer_${b.trainerId}`] ? Math.floor(TRAINERS[b.trainerId].reward / 2) : TRAINERS[b.trainerId].reward;
 
       setMoney((m) => m + reward);
 
@@ -769,6 +815,8 @@ export function useBattleActions(ctx: Record<string, any>) {
   function playerAttack(moveId: string) {
 
     if (!battle || !enemy || !activeMon || battle.phase !== 'fight') return;
+
+    if (!guardAction(`atk:${activeMon.uid}:${moveId}:${enemy.uid}:${enemy.hp}:${battle.pp[`${activeMon.uid}:${moveId}`] ?? ppMax(moveId)}`)) return;
 
     const ppKey = `${activeMon.uid}:${moveId}`;
 
@@ -998,6 +1046,8 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     if ((inventory[itemId] || 0) <= 0) { setBattle({ ...battle, log: [`No ${item.name}s left! They cost ${item.price} Beast Coins at the shop.`] }); return; }
 
+    if (!guardAction(`ball:${itemId}:${enemy.uid}:${inventory[itemId] || 0}`)) return;
+
     changeInventory(itemId, -1);
 
     trackDaily('itemUse');
@@ -1025,6 +1075,8 @@ export function useBattleActions(ctx: Record<string, any>) {
         /* Catch rate is identical for shinies; the flag carries over. */
 
         const caught = { ...capturedEnemy };
+
+        if ([...capturedParty, ...capturedBox].some((m) => m.uid === caught.uid)) caught.uid = `m${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
         markDex('caught', [caught.speciesId], !!caught.shiny);
 
@@ -1178,13 +1230,15 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     }
 
-    if (!item.revive && target.hp >= maxHp(target)) {
+    if (!item.revive && target.hp >= maxHp(target) && !(item.cure && target.status)) {
 
       setBattle({ ...battle, log: [`${name} is already at full HP.`] });
 
       return;
 
     }
+
+    if (!guardAction(`bitem:${item.id}:${target.uid}:${inventory[item.id] || 0}`)) return;
 
     changeInventory(item.id, -1);
 
@@ -1196,7 +1250,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       : Math.min(maxHp(target), target.hp + (item.heal || 0));
 
-    const healed = party.map((m, i) => i === index ? { ...m, hp: newHp } : { ...m });
+    const healed = party.map((m, i) => i === index ? { ...m, hp: newHp, status: item.cure || item.fullHeal || item.revive ? undefined : m.status, statusTurns: item.cure || item.fullHeal || item.revive ? undefined : m.statusTurns } : { ...m });
 
     const logs = [item.revive
 
@@ -1245,6 +1299,8 @@ export function useBattleActions(ctx: Record<string, any>) {
       return;
 
     }
+
+    if (!guardAction(`boost:${itemId}:${activeMon.uid}:${inventory[itemId] || 0}`)) return;
 
     if (item.escape) {
 
@@ -1350,6 +1406,8 @@ export function useBattleActions(ctx: Record<string, any>) {
 
        flees and its shrine simply resets for another try. */
 
+    if (!guardAction(`run:${enemy.uid}:${activeMon.hp}:${enemy.hp}`)) return;
+
     const rawChance = battle.kind === 'legendary' || battle.rarity === 'legendary'
 
       ? 0.3 + battle.boosts.spd * 0.12
@@ -1408,6 +1466,8 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     if (target.hp <= 0) { setBattle({ ...battle, phase: 'menu', log: [`${speciesOf(target).name} has fainted and can't battle.`] }); return; }
 
+    if (!guardAction(`switch:${battle.playerIndex}:${index}:${enemy.hp}`)) return;
+
     const logs = [`Come back, ${speciesOf(party[battle.playerIndex]).name}! Go, ${speciesOf(target).name}!`];
 
     /* Charm stat stages reset when you switch monsters. */
@@ -1434,9 +1494,13 @@ export function useBattleActions(ctx: Record<string, any>) {
 
   }
 
+  const finishedBattleRef = useRef<any>(null);
+
   function finishBattle() {
 
-    if (!battle) return;
+    if (!battle || finishedBattleRef.current === battle) return;
+
+    finishedBattleRef.current = battle;
 
     const b = battle;
 

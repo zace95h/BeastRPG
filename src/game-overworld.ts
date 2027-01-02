@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { MOVES, SPECIES, TYPE_POWER, ivOf, ivPercent, ivRating, maxHp, movesOf, natureOf, speciesOf, teachMove } from './game-monsters';
 
 import { BUILDINGS, NPCS, SHRINES, PORTAL_SHRINE, SIGNS, TRAINERS, WARDENS, WARDEN_FLAGS, ASTRA_LEGENDARIES, doorFront, pick, randLevel, tileAt, weatherAtMinute, zoneAt } from './game-world';
@@ -10,6 +12,8 @@ import { GYM_GATES } from './game-systems';
 /* ---------- overworld interactions hook ---------- */
 
 export function useOverworld(ctx: Record<string, any>) {
+
+  const actionGuardRef = useRef('');
 
   const { badge, battle, setLastHeal, bumpCounters, changeInventory, clockMinRef, currentEvo, dialogue, flags, inventory, panel, party, setBox, posRef, setDialogue, setFlags, setPanel, setParty, setShopMsg, setShrinePopup, showNotice, shrinePopup, startEncounter, startGym, startGym2, startGym3, startGym4, startGym5, startGym6, startGym7, startGym8, startTrainer, startGymRematch, startWarden, startArchon, startAstraLegendary, started, storeOpen, playerLevel, trackDaily, money, setMoney, region, teleportRegion, isAdmin } = ctx;
 
@@ -321,6 +325,12 @@ export function useOverworld(ctx: Record<string, any>) {
 
   function goFishing() {
 
+    if (actionGuardRef.current === 'fish') return;
+
+    actionGuardRef.current = 'fish';
+
+    setTimeout(() => { if (actionGuardRef.current === 'fish') actionGuardRef.current = ''; }, 1600);
+
     if (!(inventory.valeRod > 0)) {
 
       setDialogue({ name: 'Mirror Lake', text: 'The water ripples with Splash monsters... but you have no rod. The shop sells a Beast Fishing Rod for 500 Beast Coins — Fisher Aldo swears by it!' });
@@ -512,6 +522,14 @@ export function useOverworld(ctx: Record<string, any>) {
   function dialogueAction() {
 
     if (!dialogue?.actionId) return;
+
+    const gk = `dlg:${dialogue.actionId}:${dialogue.name}`;
+
+    if (actionGuardRef.current === gk) return;
+
+    actionGuardRef.current = gk;
+
+    setTimeout(() => { if (actionGuardRef.current === gk) actionGuardRef.current = ''; }, 900);
 
     if (dialogue.actionId.startsWith('warden:')) startWarden(dialogue.actionId.slice(7));
 

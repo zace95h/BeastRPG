@@ -34,7 +34,7 @@ import type { Building, Npc, RarityTier, Shrine, Wanderer, Weather } from './gam
 
 import { COSMETICS, COSMETIC_SLOTS, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS, ZERO_BOOSTS, cosmeticById, buildObjectives, buildQuestDerived, useGemStore, 
 useItemsShop, useDexEvolution, useAuthSetup, useSaveProfile, coreJson, dailyQuestsForDate, isAdminSaveId, emptyCounters, emptyGemBoosts, formatCountdown, 
-formatLastPlayed, freshDaily, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, 
+formatLastPlayed, freshDaily, sanitizeMonsterList, legendaryCaughtCount, localDateKey, profileDisplayName, rewardLabel, sanitizeDaily, validateTrainerName, sbUsernameAvailable, 
 zonesVisitedCount, trainerLevelFromXp, trainerXpProgress, api, sbAuth, sbEnsureSession, sbSignOut, getLiveBroadcast, setLiveBroadcast, SB_URL, SB_KEY } from 
 './game-systems';
 
@@ -292,19 +292,25 @@ export default function App() {
 
         const fresh = !snap.at || Date.now() - snap.at < 30 * 24 * 3600 * 1000;
 
+        const snapParty = sanitizeMonsterList(snap.party);
+
+        const snapEnemy = sanitizeMonsterList(snap.battle?.enemyTeam);
+
         if (snap.trainer === trainerName && foe && fresh && (foe.hp > 0 || snap.battle.phase === 'done')
 
-          && Array.isArray(snap.party) && snap.party[snap.battle.playerIndex]) {
+          && snapParty.length && snapParty[snap.battle.playerIndex] && snapEnemy[snap.battle.enemyIndex]
 
-          setParty(snap.party);
+          && snapParty.some((m: Monster) => m.hp > 0)) {
 
-          if (snap.inventory) setInventory(snap.inventory);
+          setParty(snapParty);
 
-          if (typeof snap.money === 'number') setMoney(snap.money);
+          if (snap.inventory) setInventory(normalizeInventory({ inventory: snap.inventory }));
+
+          if (typeof snap.money === 'number' && Number.isFinite(snap.money)) setMoney(Math.max(0, Math.floor(snap.money)));
 
           setBattleWeather(snap.weather || weatherAtMinute(clockMinRef.current));
 
-          setBattle({ ...snap.battle, capture: undefined, pendingItem: undefined,
+          setBattle({ ...snap.battle, enemyTeam: snapEnemy, capture: undefined, pendingItem: undefined,
 
             phase: snap.battle.phase === 'done' ? 'done' : 'menu',
 
@@ -661,6 +667,8 @@ cosmeticsOwned, cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dail
 
   const teleportRegion = (target: RegionId) => {
 
+    if (battle || currentEvo) { showNotice('Finish what you are doing first, then travel.'); return; }
+
     if (target !== region) {
 
       /* Cover the 2D fallback while the 3D renderer rebuilds for the new
@@ -760,7 +768,7 @@ flags[f]).length;
 
     if (!other) return;
 
-    setBox((bx) => [...bx, ...other.party, ...other.box]);
+    setBox((bx) => { const seen = new Set([...party, ...bx].map((m) => m.uid)); return [...bx, ...[...other.party, ...other.box].filter((m) => !seen.has(m.uid))]; });
 
     setMoney((m) => m + other.money);
 
@@ -992,6 +1000,8 @@ return next; });
 
   }
 
+  const claimGuardRef = useRef<Set<string>>(new Set());
+
   function claimDaily(id: string) {
 
     const today = localDateKey();
@@ -1001,6 +1011,12 @@ return next; });
     const def = dailyQuestsForDate(today).find((d) => d.id === id);
 
     if (!def || base.claimed.includes(id) || (base.progress[id] || 0) < def.target) return;
+
+    const gk = `daily:${today}:${id}`;
+
+    if (claimGuardRef.current.has(gk)) return;
+
+    claimGuardRef.current.add(gk);
 
     const claimed = [...base.claimed, id];
 
@@ -1032,6 +1048,12 @@ return next; });
 
     if (!dailyQuestsForDate(today).every((d) => base.claimed.includes(d.id))) return;
 
+    const gk = `bonus:${today}`;
+
+    if (claimGuardRef.current.has(gk)) return;
+
+    claimGuardRef.current.add(gk);
+
     updateDaily({ ...base, claimed: [...base.claimed, 'bonusChest'] });
 
     grantReward(0, 25);
@@ -1046,7 +1068,9 @@ return next; });
 
   function claimAchievement(id: string, name: string, coins: number, gemsAmt: number, complete: boolean) {
 
-    if (!complete || claimedAchievements.includes(id)) return;
+    if (!complete || claimedAchievements.includes(id) || claimGuardRef.current.has(`ach:${id}`)) return;
+
+    claimGuardRef.current.add(`ach:${id}`);
 
     setClaimedAchievements((c) => (c.includes(id) ? c : [...c, id]));
 
@@ -1163,7 +1187,7 @@ creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory
 setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, 
 prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, 
 setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, 
-setCreatingProfile, coreJson, setDialogue, SPAWN,
+setCreatingProfile, coreJson, setDialogue, SPAWN, setRegion, setRegionStash, setLastHeal, setLastHealByRegion, setArenaStreak, setAstraStarterChoice, evoAppliedRef, trainerXpRef,
 
   });
 
@@ -1178,7 +1202,7 @@ enterWorld, showNotice, lastSavedPosRef, queueEvolutions, SPAWN, setRenameText, 
 setProfiles, started, guestMode, party, box, setBox, money, inventory, xpBoostLeft, flags, badge, dex, location, trainerName, gems, cosmeticsOwned, 
 cosmeticsEquipped, gemBoosts, purchaseHistory, monthlyPass, dailyQuests, counters, claimedAchievements, setStatus, battle, currentEvo, logoutArmed, 
 setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, setPendingTrainerName, setShopQty, setAuthFlow, setSbUser, deleteTarget, 
-deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText,
+deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText, region, regionStash, trainerXp, lastHealByRegion, setArenaStreak, setAstraStarterChoice, evoAppliedRef, trainerXpRef,
 
   });
 
@@ -1197,7 +1221,7 @@ finishBattle } = useBattleActions({
 
     flags, announceLegend, announceShiny, battle, lastHeal, lastHealByRegion, bumpCounters, changeInventory, gemBoosts, inventory, lastTileRef, markDex, party, 
 box, setBox, partyCap, playFx, posRef, queueEvolutions, setBadge, setBattle, setDialogue, setFlags, setHitSide, setLocation, setLunge, setMoney, setParty, 
-setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region,
+setXpBoostLeft, showDmgPop, showNotice, trackDaily, xpBoostLeft, zoneRef, battleSpeedRef, arenaStreak, setArenaStreak, awardTrainerXp, teleportRegion, region, badge, scheduleSaveSoon,
 
   });
 
@@ -1772,7 +1796,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.5`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.6`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 
@@ -1941,7 +1965,7 @@ setPinnedQuest, mapMarker, setMapMarker }} />
 
         <GemStore {...{ badge, battle, chat, checkout, claimMonthlyPass, confirmSpend, cosmeticsEquipped, cosmeticsOwned, gemBoosts, gems, guestMode, 
 insufficient, money, monthlyPass, panel, partyCap, payDemo, pendingSpend, prompt, purchaseHistory, requestSpend, restorePurchases, setCheckout, setInsufficient,
- setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
+ setPendingSpend, setStoreOpen, setStoreTab, startStripeCheckout, storeMsg, setStoreMsg, storeNow, storeOpen, storeTab, toggleEquip, trainerName }} />
 
 
         {/* ---------- panels ---------- */}
@@ -1999,6 +2023,8 @@ className="text-[#ffd54d]">RPG</span></p>
                   <button key={id} type="button" className="rounded-2xl bg-white/10 p-3 font-black text-white"
 
                     onClick={() => {
+
+                      if (party.length || flags.astra_starter_chosen) { setAstraStarterChoice(false); return; }
 
                       setParty([makeMonster(id, 5)]);
 

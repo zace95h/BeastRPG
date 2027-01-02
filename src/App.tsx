@@ -1802,7 +1802,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.12`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.13`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 

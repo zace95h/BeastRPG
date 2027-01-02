@@ -4514,10 +4514,9 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
     try {
 
-      await sbFetch('/rest/v1/trades', { method: 'POST', headers: { Prefer: 'return=representation' },
+      await sbFetch('/rest/v1/rpc/list_trade', { method: 'POST',
 
-        body: JSON.stringify({ from_user: session.user.id, from_name: trainerName || 'Trainer', offer: cleanMon(mine), status: 'open' }) }, 
-session.access_token);
+        body: JSON.stringify({ p_from_name: trainerName || 'Trainer', p_offer: cleanMon(mine) }) }, session.access_token);
 
       setParty((p: any[]) => p.filter((m) => m.uid !== mine.uid)); scheduleSaveSoon?.();
 
@@ -4541,9 +4540,11 @@ session.access_token);
 
     try {
 
-      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.open`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+      const rpcRow = await sbFetch('/rest/v1/rpc/cancel_trade', { method: 'POST',
 
-        body: JSON.stringify({ status: 'cancelled' }) }, session.access_token);
+        body: JSON.stringify({ p_trade_id: row.id }) }, session.access_token);
+
+      const rows = rpcRow ? [rpcRow] : [];
 
       if (!rows?.length) { setPlayerMsg('That listing was just accepted by someone. Refresh to claim your trade.'); }
 
@@ -4578,10 +4579,11 @@ session.access_token);
 
     try {
 
-      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.open`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+      const rpcRow = await sbFetch('/rest/v1/rpc/accept_trade', { method: 'POST',
 
-        body: JSON.stringify({ status: 'accepted', to_user: session.user.id, to_name: trainerName || 'Trainer', counter: cleanMon(mine) }) }, 
-session.access_token);
+        body: JSON.stringify({ p_trade_id: row.id, p_to_name: trainerName || 'Trainer', p_counter: cleanMon(mine) }) }, session.access_token);
+
+      const rows = rpcRow ? [rpcRow] : [];
 
       if (!rows?.length) { setPlayerMsg('Too late, someone else took that trade. Refreshing offers.'); }
 
@@ -4619,9 +4621,11 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
     try {
 
-      const rows = await sbFetch(`/rest/v1/trades?id=eq.${row.id}&status=eq.accepted`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+      const rpcRow = await sbFetch('/rest/v1/rpc/claim_trade', { method: 'POST',
 
-        body: JSON.stringify({ status: 'completed' }) }, session.access_token);
+        body: JSON.stringify({ p_trade_id: row.id }) }, session.access_token);
+
+      const rows = rpcRow ? [rpcRow] : [];
 
       if (!rows?.length) { setPlayerMsg('Already claimed. Refreshing.'); }
 

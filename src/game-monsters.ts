@@ -831,141 +831,141 @@ export const SPECIES: Record<string, Species> = {
 
   soluma: { id: 'soluma', name: 'Soluma', type: 'Aurora', type2: 'Gale', desc: 'A dawn moth whose wings scatter first light.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'gust'], body: '#f7d774', accent: '#e08a2e', belly: '#fff3d6', feature: 'wings', sheet: 52, col: 0, row: 0, stage: 1 },
 
-  dawnsilk: { id: 'dawnsilk', name: 'Dawnsilk', type: 'Aurora', type2: 'Gale', desc: 'Its silk wings now trail ribbons of dawn that linger after it passes.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'gust'], body: '#f7d774', accent: '#e08a2e', belly: '#fff3d6', feature: 'wings', sheet: 52, col: 1, row: 0, stage: 2 },
+  dawnsilk: { id: 'dawnsilk', name: 'Dawnsilk', type: 'Aurora', type2: 'Gale', desc: 'Its silk wings now trail ribbons of dawn that linger after it passes.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'gust'], body: '#f7d774', accent: '#e08a2e', belly: '#fff3d6', feature: 'wings', sheet: 52, col: 1, row: 0, stage: 2, scale: 1.18 },
 
-  solmothra: { id: 'solmothra', name: 'Solmothra', type: 'Aurora', type2: 'Gale', desc: 'A majestic moth whose wingbeats scatter first light across whole valleys.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['auroraveil', 'cyclone'], body: '#f7d774', accent: '#e08a2e', belly: '#fff3d6', feature: 'wings', sheet: 52, col: 0, row: 1, stage: 3, scale: 1.25 },
+  solmothra: { id: 'solmothra', name: 'Solmothra', type: 'Aurora', type2: 'Gale', desc: 'A majestic moth whose wingbeats scatter first light across whole valleys.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['auroraveil', 'cyclone'], body: '#f7d774', accent: '#e08a2e', belly: '#fff3d6', feature: 'wings', sheet: 52, col: 0, row: 1, stage: 3, scale: 1.38 },
 
   glimfaun: { id: 'glimfaun', name: 'Glimfaun', type: 'Aurora', type2: 'Leaf', desc: 'A glow deer with lantern-bright antlers.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'vine'], body: '#b8e6a0', accent: '#4c9a4c', belly: '#f4ffd6', feature: 'antlers', sheet: 52, col: 1, row: 1, stage: 1 },
 
-  glowstag: { id: 'glowstag', name: 'Glowstag', type: 'Aurora', type2: 'Leaf', desc: 'Its antlers burn brighter, guiding lost travellers through Verdigris nights.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'vine'], body: '#b8e6a0', accent: '#4c9a4c', belly: '#f4ffd6', feature: 'antlers', sheet: 53, col: 0, row: 0, stage: 2 },
+  glowstag: { id: 'glowstag', name: 'Glowstag', type: 'Aurora', type2: 'Leaf', desc: 'Its antlers burn brighter, guiding lost travellers through Verdigris nights.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'vine'], body: '#b8e6a0', accent: '#4c9a4c', belly: '#f4ffd6', feature: 'antlers', sheet: 53, col: 0, row: 0, stage: 2, scale: 1.22 },
 
-  radiantler: { id: 'radiantler', name: 'Radiantler', type: 'Aurora', type2: 'Leaf', desc: 'A radiant stag whose crown of light can be seen from three towns away.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['auroraveil', 'spore'], body: '#b8e6a0', accent: '#4c9a4c', belly: '#f4ffd6', feature: 'antlers', sheet: 53, col: 1, row: 0, stage: 3, scale: 1.25 },
+  radiantler: { id: 'radiantler', name: 'Radiantler', type: 'Aurora', type2: 'Leaf', desc: 'A radiant stag whose crown of light can be seen from three towns away.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['auroraveil', 'spore'], body: '#b8e6a0', accent: '#4c9a4c', belly: '#f4ffd6', feature: 'antlers', sheet: 53, col: 1, row: 0, stage: 3, scale: 1.38 },
 
   prislet: { id: 'prislet', name: 'Prislet', type: 'Splash', type2: 'Stone', desc: 'A crystal otter that polishes river gems on its belly.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['bubble', 'pebble'], body: '#7fd4e8', accent: '#2e86c9', belly: '#e3f6fd', feature: 'tail', sheet: 55, col: 1, row: 1, stage: 1 },
 
-  crystotter: { id: 'crystotter', name: 'Crystotter', type: 'Splash', type2: 'Stone', desc: 'It juggles polished gems to show off, and rarely drops one.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'pebble'], body: '#7fd4e8', accent: '#2e86c9', belly: '#e3f6fd', feature: 'tail', sheet: 56, col: 0, row: 0, stage: 2 },
+  crystotter: { id: 'crystotter', name: 'Crystotter', type: 'Splash', type2: 'Stone', desc: 'It juggles polished gems to show off, and rarely drops one.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'pebble'], body: '#7fd4e8', accent: '#2e86c9', belly: '#e3f6fd', feature: 'tail', sheet: 56, col: 0, row: 0, stage: 2, scale: 1.2 },
 
-  prismotter: { id: 'prismotter', name: 'Prismotter', type: 'Splash', type2: 'Stone', desc: 'A prismatic otter whose crystal coat splits sunlight into rainbows.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'rockroll'], body: '#7fd4e8', accent: '#2e86c9', belly: '#e3f6fd', feature: 'tail', sheet: 56, col: 1, row: 0, stage: 3, scale: 1.25 },
+  prismotter: { id: 'prismotter', name: 'Prismotter', type: 'Splash', type2: 'Stone', desc: 'A prismatic otter whose crystal coat splits sunlight into rainbows.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'rockroll'], body: '#7fd4e8', accent: '#2e86c9', belly: '#e3f6fd', feature: 'tail', sheet: 56, col: 1, row: 0, stage: 3, scale: 1.38 },
 
   lunajell: { id: 'lunajell', name: 'Lunajell', type: 'Splash', type2: 'Shade', desc: 'A tide jelly that glows with moonlight.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['bubble', 'shade'], body: '#a8c8f0', accent: '#5a4a9a', belly: '#e8f0ff', feature: 'tentacles', sheet: 56, col: 0, row: 1, stage: 1 },
 
-  tideveil: { id: 'tideveil', name: 'Tideveil', type: 'Splash', type2: 'Shade', desc: 'Its veil-like bell drifts with the tide, glowing brighter as the moon rises.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'shade'], body: '#a8c8f0', accent: '#5a4a9a', belly: '#e8f0ff', feature: 'tentacles', sheet: 56, col: 1, row: 1, stage: 2 },
+  tideveil: { id: 'tideveil', name: 'Tideveil', type: 'Splash', type2: 'Shade', desc: 'Its veil-like bell drifts with the tide, glowing brighter as the moon rises.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'shade'], body: '#a8c8f0', accent: '#5a4a9a', belly: '#e8f0ff', feature: 'tentacles', sheet: 56, col: 1, row: 1, stage: 2, scale: 1.18 },
 
-  mareluna: { id: 'mareluna', name: 'Mareluna', type: 'Splash', type2: 'Shade', desc: 'A moonlit jelly whose glow waxes and wanes with the lunar cycle.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'umbral'], body: '#a8c8f0', accent: '#5a4a9a', belly: '#e8f0ff', feature: 'tentacles', sheet: 57, col: 0, row: 0, stage: 3, scale: 1.25 },
+  mareluna: { id: 'mareluna', name: 'Mareluna', type: 'Splash', type2: 'Shade', desc: 'A moonlit jelly whose glow waxes and wanes with the lunar cycle.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'umbral'], body: '#a8c8f0', accent: '#5a4a9a', belly: '#e8f0ff', feature: 'tentacles', sheet: 57, col: 0, row: 0, stage: 3, scale: 1.38 },
 
   embertle: { id: 'embertle', name: 'Embertle', type: 'Ember', type2: 'Stone', desc: 'A magma tortoise with a vaulted obsidian shell.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['ember', 'pebble'], body: '#e88a4a', accent: '#8a3a1a', belly: '#ffe3c2', feature: 'shell', sheet: 57, col: 1, row: 0, stage: 1 },
 
-  magmatle: { id: 'magmatle', name: 'Magmatle', type: 'Ember', type2: 'Stone', desc: 'Magma seams glow through cracks in its obsidian shell when it is angry.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'pebble'], body: '#e88a4a', accent: '#8a3a1a', belly: '#ffe3c2', feature: 'shell', sheet: 57, col: 0, row: 1, stage: 2 },
+  magmatle: { id: 'magmatle', name: 'Magmatle', type: 'Ember', type2: 'Stone', desc: 'Magma seams glow through cracks in its obsidian shell when it is angry.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'pebble'], body: '#e88a4a', accent: '#8a3a1a', belly: '#ffe3c2', feature: 'shell', sheet: 57, col: 0, row: 1, stage: 2, scale: 1.24 },
 
-  vaultortoise: { id: 'vaultortoise', name: 'Vaultortoise', type: 'Ember', type2: 'Stone', desc: 'A living vault: its shell door has never been forced open.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'rockroll'], body: '#e88a4a', accent: '#8a3a1a', belly: '#ffe3c2', feature: 'shell', sheet: 57, col: 1, row: 1, stage: 3, scale: 1.25 },
+  vaultortoise: { id: 'vaultortoise', name: 'Vaultortoise', type: 'Ember', type2: 'Stone', desc: 'A living vault: its shell door has never been forced open.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'rockroll'], body: '#e88a4a', accent: '#8a3a1a', belly: '#ffe3c2', feature: 'shell', sheet: 57, col: 1, row: 1, stage: 3, scale: 1.38 },
 
   cindbug: { id: 'cindbug', name: 'Cindbug', type: 'Ember', type2: 'Stone', desc: 'A forge beetle that hammers hot metal with its horn.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['ember', 'pebble'], body: '#c96a3a', accent: '#5a3a2a', belly: '#ffd9b0', feature: 'horn', sheet: 58, col: 0, row: 0, stage: 1 },
 
-  forgebeetle: { id: 'forgebeetle', name: 'Forgebeetle', type: 'Ember', type2: 'Stone', desc: 'Smiths prize its shed horn-caps, which hold an edge like good steel.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'pebble'], body: '#c96a3a', accent: '#5a3a2a', belly: '#ffd9b0', feature: 'horn', sheet: 58, col: 1, row: 0, stage: 2 },
+  forgebeetle: { id: 'forgebeetle', name: 'Forgebeetle', type: 'Ember', type2: 'Stone', desc: 'Smiths prize its shed horn-caps, which hold an edge like good steel.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'pebble'], body: '#c96a3a', accent: '#5a3a2a', belly: '#ffd9b0', feature: 'horn', sheet: 58, col: 1, row: 0, stage: 2, scale: 1.2 },
 
-  anvilisk: { id: 'anvilisk', name: 'Anvilisk', type: 'Ember', type2: 'Stone', desc: 'A walking anvil whose hammer blows ring across Cindervault at dawn.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'rockroll'], body: '#c96a3a', accent: '#5a3a2a', belly: '#ffd9b0', feature: 'horn', sheet: 58, col: 0, row: 1, stage: 3, scale: 1.25 },
+  anvilisk: { id: 'anvilisk', name: 'Anvilisk', type: 'Ember', type2: 'Stone', desc: 'A walking anvil whose hammer blows ring across Cindervault at dawn.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'rockroll'], body: '#c96a3a', accent: '#5a3a2a', belly: '#ffd9b0', feature: 'horn', sheet: 58, col: 0, row: 1, stage: 3, scale: 1.38 },
 
   verdlet: { id: 'verdlet', name: 'Verdlet', type: 'Leaf', type2: 'Stone', desc: 'A verdigris statue golem overgrown with moss.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['vine', 'pebble'], body: '#7ab8a0', accent: '#3a7a6a', belly: '#e0f0e8', feature: 'crown', sheet: 58, col: 1, row: 1, stage: 1 },
 
-  patinolem: { id: 'patinolem', name: 'Patinolem', type: 'Leaf', type2: 'Stone', desc: 'Moss and copper-green patina spread across its statue-still frame.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['vine', 'pebble'], body: '#7ab8a0', accent: '#3a7a6a', belly: '#e0f0e8', feature: 'crown', sheet: 59, col: 0, row: 0, stage: 2 },
+  patinolem: { id: 'patinolem', name: 'Patinolem', type: 'Leaf', type2: 'Stone', desc: 'Moss and copper-green patina spread across its statue-still frame.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['vine', 'pebble'], body: '#7ab8a0', accent: '#3a7a6a', belly: '#e0f0e8', feature: 'crown', sheet: 59, col: 0, row: 0, stage: 2, scale: 1.24 },
 
-  verdigrarch: { id: 'verdigrarch', name: 'Verdigrarch', type: 'Leaf', type2: 'Stone', desc: 'An ancient verdigris archon; birds nest in the moss on its shoulders.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['spore', 'rockroll'], body: '#7ab8a0', accent: '#3a7a6a', belly: '#e0f0e8', feature: 'crown', sheet: 59, col: 1, row: 0, stage: 3, scale: 1.25 },
+  verdigrarch: { id: 'verdigrarch', name: 'Verdigrarch', type: 'Leaf', type2: 'Stone', desc: 'An ancient verdigris archon; birds nest in the moss on its shoulders.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['spore', 'rockroll'], body: '#7ab8a0', accent: '#3a7a6a', belly: '#e0f0e8', feature: 'crown', sheet: 59, col: 1, row: 0, stage: 3, scale: 1.38 },
 
   sproutail: { id: 'sproutail', name: 'Sproutail', type: 'Leaf', type2: 'Gale', desc: 'A vine peacock with a copper-green tail fan.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['vine', 'gust'], body: '#6ac88a', accent: '#2a7a5a', belly: '#e8ffd6', feature: 'tail', sheet: 59, col: 0, row: 1, stage: 1 },
 
-  peavine: { id: 'peavine', name: 'Peavine', type: 'Leaf', type2: 'Gale', desc: 'Its tail fan unfurls copper-green eyespots that shimmer like wet leaves.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['vine', 'gust'], body: '#6ac88a', accent: '#2a7a5a', belly: '#e8ffd6', feature: 'tail', sheet: 59, col: 1, row: 1, stage: 2 },
+  peavine: { id: 'peavine', name: 'Peavine', type: 'Leaf', type2: 'Gale', desc: 'Its tail fan unfurls copper-green eyespots that shimmer like wet leaves.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['vine', 'gust'], body: '#6ac88a', accent: '#2a7a5a', belly: '#e8ffd6', feature: 'tail', sheet: 59, col: 1, row: 1, stage: 2, scale: 1.2 },
 
-  patinacock: { id: 'patinacock', name: 'Patinacock', type: 'Leaf', type2: 'Gale', desc: 'A proud peacock whose patina fan turns sunlight into green fire.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['spore', 'cyclone'], body: '#6ac88a', accent: '#2a7a5a', belly: '#e8ffd6', feature: 'tail', sheet: 60, col: 0, row: 0, stage: 3, scale: 1.25 },
+  patinacock: { id: 'patinacock', name: 'Patinacock', type: 'Leaf', type2: 'Gale', desc: 'A proud peacock whose patina fan turns sunlight into green fire.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['spore', 'cyclone'], body: '#6ac88a', accent: '#2a7a5a', belly: '#e8ffd6', feature: 'tail', sheet: 60, col: 0, row: 0, stage: 3, scale: 1.38 },
 
   zephlet: { id: 'zephlet', name: 'Zephlet', type: 'Gale', type2: 'Spark', desc: 'A storm falcon that rides thunderheads.', hp: 46, atk: 54, def: 48, spd: 62, moves: ['gust', 'zap'], body: '#a8d8f0', accent: '#3a6ac9', belly: '#ffffff', feature: 'wings', sheet: 60, col: 1, row: 0, stage: 1 },
 
-  galewing: { id: 'galewing', name: 'Galewing', type: 'Gale', type2: 'Spark', desc: 'It stoops through thunderheads, wings crackling with static.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['gust', 'zap'], body: '#a8d8f0', accent: '#3a6ac9', belly: '#ffffff', feature: 'wings', sheet: 60, col: 0, row: 1, stage: 2 },
+  galewing: { id: 'galewing', name: 'Galewing', type: 'Gale', type2: 'Spark', desc: 'It stoops through thunderheads, wings crackling with static.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['gust', 'zap'], body: '#a8d8f0', accent: '#3a6ac9', belly: '#ffffff', feature: 'wings', sheet: 60, col: 0, row: 1, stage: 2, scale: 1.18 },
 
-  galestrel: { id: 'galestrel', name: 'Galestrel', type: 'Gale', type2: 'Spark', desc: 'A storm falcon said to outfly the gales it was born in.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['cyclone', 'voltbite'], body: '#a8d8f0', accent: '#3a6ac9', belly: '#ffffff', feature: 'wings', sheet: 60, col: 1, row: 1, stage: 3, scale: 1.25 },
+  galestrel: { id: 'galestrel', name: 'Galestrel', type: 'Gale', type2: 'Spark', desc: 'A storm falcon said to outfly the gales it was born in.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['cyclone', 'voltbite'], body: '#a8d8f0', accent: '#3a6ac9', belly: '#ffffff', feature: 'wings', sheet: 60, col: 1, row: 1, stage: 3, scale: 1.38 },
 
   breezray: { id: 'breezray', name: 'Breezray', type: 'Gale', type2: 'Splash', desc: 'A kite ray that glides on cliff updrafts.', hp: 46, atk: 54, def: 48, spd: 62, moves: ['gust', 'bubble'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 61, col: 0, row: 0, stage: 1 },
 
-  kitely: { id: 'kitely', name: 'Kitely', type: 'Gale', type2: 'Splash', desc: 'It rides cliff updrafts for hours without a single flap.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['gust', 'bubble'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 61, col: 1, row: 0, stage: 2 },
+  kitely: { id: 'kitely', name: 'Kitely', type: 'Gale', type2: 'Splash', desc: 'It rides cliff updrafts for hours without a single flap.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['gust', 'bubble'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 61, col: 1, row: 0, stage: 2, scale: 1.18 },
 
-  stratoray: { id: 'stratoray', name: 'Stratoray', type: 'Gale', type2: 'Splash', desc: 'A vast ray that cruises the stratosphere above Galewatch.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['cyclone', 'tide'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 61, col: 0, row: 1, stage: 3, scale: 1.25 },
+  stratoray: { id: 'stratoray', name: 'Stratoray', type: 'Gale', type2: 'Splash', desc: 'A vast ray that cruises the stratosphere above Galewatch.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['cyclone', 'tide'], body: '#b0e0e8', accent: '#4a8ab8', belly: '#f0fbff', feature: 'wings', sheet: 61, col: 0, row: 1, stage: 3, scale: 1.38 },
 
   rimekit: { id: 'rimekit', name: 'Rimekit', type: 'Frost', type2: 'Aurora', desc: 'An aurora fox whose tail paints the night sky.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'gust'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 61, col: 1, row: 1, stage: 1 },
 
-  rimelune: { id: 'rimelune', name: 'Rimelune', type: 'Frost', type2: 'Aurora', desc: 'Its tail paints aurora ribbons that fade only at sunrise.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'gust'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 62, col: 0, row: 0, stage: 2 },
+  rimelune: { id: 'rimelune', name: 'Rimelune', type: 'Frost', type2: 'Aurora', desc: 'Its tail paints aurora ribbons that fade only at sunrise.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'gust'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 62, col: 0, row: 0, stage: 2, scale: 1.2 },
 
-  boreavix: { id: 'boreavix', name: 'Boreavix', type: 'Frost', type2: 'Aurora', desc: 'A nine-tailed aurora fox; each tail holds a different colour of the northern lights.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['icicle', 'auroraveil'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 62, col: 1, row: 0, stage: 3, scale: 1.25 },
+  boreavix: { id: 'boreavix', name: 'Boreavix', type: 'Frost', type2: 'Aurora', desc: 'A nine-tailed aurora fox; each tail holds a different colour of the northern lights.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['icicle', 'auroraveil'], body: '#d8f0ff', accent: '#6ac8a8', belly: '#ffffff', feature: 'ears', sheet: 62, col: 1, row: 0, stage: 3, scale: 1.38 },
 
   glacub: { id: 'glacub', name: 'Glacub', type: 'Frost', type2: 'Shade', desc: 'A snow leopard that hunts by starlight.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['frost', 'shade'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 62, col: 0, row: 1, stage: 1 },
 
-  snowpard: { id: 'snowpard', name: 'Snowpard', type: 'Frost', type2: 'Shade', desc: 'It stalks Frostveil drifts, visible only by its starlit spots.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'shade'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 62, col: 1, row: 1, stage: 2 },
+  snowpard: { id: 'snowpard', name: 'Snowpard', type: 'Frost', type2: 'Shade', desc: 'It stalks Frostveil drifts, visible only by its starlit spots.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['frost', 'shade'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 62, col: 1, row: 1, stage: 2, scale: 1.22 },
 
-  noctipard: { id: 'noctipard', name: 'Noctipard', type: 'Frost', type2: 'Shade', desc: 'A night leopard whose spots are a perfect map of the winter sky.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['icicle', 'umbral'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 63, col: 0, row: 0, stage: 3, scale: 1.25 },
+  noctipard: { id: 'noctipard', name: 'Noctipard', type: 'Frost', type2: 'Shade', desc: 'A night leopard whose spots are a perfect map of the winter sky.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['icicle', 'umbral'], body: '#e8eef8', accent: '#3a4a6a', belly: '#ffffff', feature: 'ears', sheet: 63, col: 0, row: 0, stage: 3, scale: 1.38 },
 
   shroomlet: { id: 'shroomlet', name: 'Shroomlet', type: 'Shade', type2: 'Leaf', desc: 'A fungus toad crowned with glowing mushrooms.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'vine'], body: '#a88ac8', accent: '#4a3a6a', belly: '#e8e0f8', feature: 'cap', sheet: 63, col: 1, row: 0, stage: 1 },
 
-  fungoad: { id: 'fungoad', name: 'Fungoad', type: 'Shade', type2: 'Leaf', desc: 'Glowing mushrooms sprout along its back in a crooked crown.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'vine'], body: '#a88ac8', accent: '#4a3a6a', belly: '#e8e0f8', feature: 'cap', sheet: 63, col: 0, row: 1, stage: 2 },
+  fungoad: { id: 'fungoad', name: 'Fungoad', type: 'Shade', type2: 'Leaf', desc: 'Glowing mushrooms sprout along its back in a crooked crown.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'vine'], body: '#a88ac8', accent: '#4a3a6a', belly: '#e8e0f8', feature: 'cap', sheet: 63, col: 0, row: 1, stage: 2, scale: 1.2 },
 
-  mycelord: { id: 'mycelord', name: 'Mycelord', type: 'Shade', type2: 'Leaf', desc: 'A fungus lord whose spores light Umbrafen paths for those it favours.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['umbral', 'spore'], body: '#a88ac8', accent: '#4a3a6a', belly: '#e8e0f8', feature: 'cap', sheet: 63, col: 1, row: 1, stage: 3, scale: 1.25 },
+  mycelord: { id: 'mycelord', name: 'Mycelord', type: 'Shade', type2: 'Leaf', desc: 'A fungus lord whose spores light Umbrafen paths for those it favours.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['umbral', 'spore'], body: '#a88ac8', accent: '#4a3a6a', belly: '#e8e0f8', feature: 'cap', sheet: 63, col: 1, row: 1, stage: 3, scale: 1.38 },
 
   shadlet: { id: 'shadlet', name: 'Shadlet', type: 'Shade', type2: 'Splash', desc: 'A shadow eel from black marsh water.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'bubble'], body: '#5a6aa8', accent: '#222a4a', belly: '#c8d0f0', feature: 'fins', sheet: 64, col: 0, row: 0, stage: 1 },
 
-  umbraeel: { id: 'umbraeel', name: 'Umbraeel', type: 'Shade', type2: 'Splash', desc: 'It slips through black water leaving no ripple, only colder water.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'bubble'], body: '#5a6aa8', accent: '#222a4a', belly: '#c8d0f0', feature: 'fins', sheet: 64, col: 1, row: 0, stage: 2 },
+  umbraeel: { id: 'umbraeel', name: 'Umbraeel', type: 'Shade', type2: 'Splash', desc: 'It slips through black water leaving no ripple, only colder water.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'bubble'], body: '#5a6aa8', accent: '#222a4a', belly: '#c8d0f0', feature: 'fins', sheet: 64, col: 1, row: 0, stage: 2, scale: 1.18 },
 
-  abyssombra: { id: 'abyssombra', name: 'Abyssombra', type: 'Shade', type2: 'Splash', desc: 'A shadow eel so dark that lantern light bends around it.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['umbral', 'tide'], body: '#5a6aa8', accent: '#222a4a', belly: '#c8d0f0', feature: 'fins', sheet: 64, col: 0, row: 1, stage: 3, scale: 1.25 },
+  abyssombra: { id: 'abyssombra', name: 'Abyssombra', type: 'Shade', type2: 'Splash', desc: 'A shadow eel so dark that lantern light bends around it.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['umbral', 'tide'], body: '#5a6aa8', accent: '#222a4a', belly: '#c8d0f0', feature: 'fins', sheet: 64, col: 0, row: 1, stage: 3, scale: 1.38 },
 
 
   novlet: { id: 'novlet', name: 'Novlet', type: 'Celestial', type2: 'Stone', desc: 'A star knight sworn to the Astral Citadel.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'pebble'], body: '#f0e0a8', accent: '#8a7a3a', belly: '#fffbe8', feature: 'horn', sheet: 64, col: 1, row: 1, stage: 1 },
 
 
-  astralancer: { id: 'astralancer', name: 'Astralancer', type: 'Celestial', type2: 'Stone', desc: 'Its star-lance never dulls; it drills at dawn outside the Citadel.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'pebble'], body: '#f0e0a8', accent: '#8a7a3a', belly: '#fffbe8', feature: 'horn', sheet: 65, col: 0, row: 0, stage: 2 },
+  astralancer: { id: 'astralancer', name: 'Astralancer', type: 'Celestial', type2: 'Stone', desc: 'Its star-lance never dulls; it drills at dawn outside the Citadel.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'pebble'], body: '#f0e0a8', accent: '#8a7a3a', belly: '#fffbe8', feature: 'horn', sheet: 65, col: 0, row: 0, stage: 2, scale: 1.22 },
 
 
-  celestiknight: { id: 'celestiknight', name: 'Celestiknight', type: 'Celestial', type2: 'Stone', desc: 'A celestial knight whose oath is written in constellations.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'rockroll'], body: '#f0e0a8', accent: '#8a7a3a', belly: '#fffbe8', feature: 'horn', sheet: 65, col: 1, row: 0, stage: 3, scale: 1.25 },
+  celestiknight: { id: 'celestiknight', name: 'Celestiknight', type: 'Celestial', type2: 'Stone', desc: 'A celestial knight whose oath is written in constellations.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'rockroll'], body: '#f0e0a8', accent: '#8a7a3a', belly: '#fffbe8', feature: 'horn', sheet: 65, col: 1, row: 0, stage: 3, scale: 1.38 },
 
 
   comlet: { id: 'comlet', name: 'Comlet', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon trailing stardust.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'gust'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 65, col: 0, row: 1, stage: 1 },
 
 
-  cometdrake: { id: 'cometdrake', name: 'Cometdrake', type: 'Celestial', type2: 'Gale', desc: 'Its stardust trail burns brighter the faster it flies.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'gust'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 65, col: 1, row: 1, stage: 2 },
+  cometdrake: { id: 'cometdrake', name: 'Cometdrake', type: 'Celestial', type2: 'Gale', desc: 'Its stardust trail burns brighter the faster it flies.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'gust'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 65, col: 1, row: 1, stage: 2, scale: 1.24 },
 
 
-  astralagon: { id: 'astralagon', name: 'Astralagon', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon that circles Astra Reach once a year, trailing a meteor shower.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'cyclone'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 66, col: 0, row: 0, stage: 3, scale: 1.25 },
+  astralagon: { id: 'astralagon', name: 'Astralagon', type: 'Celestial', type2: 'Gale', desc: 'A comet dragon that circles Astra Reach once a year, trailing a meteor shower.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'cyclone'], body: '#c8b8f0', accent: '#5a4a9a', belly: '#f0eaff', feature: 'wings', sheet: 66, col: 0, row: 0, stage: 3, scale: 1.38 },
 
 
   solkit: { id: 'solkit', name: 'Solkit', type: 'Ember', type2: 'Aurora', desc: 'A solar lion cub with a sunrise mane.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 53, col: 0, row: 1, stage: 1 },
 
 
-  embermane: { id: 'embermane', name: 'Embermane', type: 'Ember', type2: 'Aurora', desc: 'Its mane flares at noon and dims to embers at dusk.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 54, col: 1, row: 0, stage: 2 },
+  embermane: { id: 'embermane', name: 'Embermane', type: 'Ember', type2: 'Aurora', desc: 'Its mane flares at noon and dims to embers at dusk.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['ember', 'frost'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 54, col: 1, row: 0, stage: 2, scale: 1.22 },
 
 
-  heliorion: { id: 'heliorion', name: 'Heliorion', type: 'Ember', type2: 'Aurora', desc: 'A solar lion whose roar is said to raise the sun over the Citadel.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'auroraveil'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 54, col: 0, row: 1, stage: 3, scale: 1.25 },
+  heliorion: { id: 'heliorion', name: 'Heliorion', type: 'Ember', type2: 'Aurora', desc: 'A solar lion whose roar is said to raise the sun over the Citadel.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['flamefang', 'auroraveil'], body: '#f7b84a', accent: '#c65a1a', belly: '#fff0d6', feature: 'mane', sheet: 54, col: 0, row: 1, stage: 3, scale: 1.38 },
 
 
   lunaxo: { id: 'lunaxo', name: 'Lunaxo', type: 'Splash', type2: 'Shade', desc: 'A lunar axolotl that dreams in moonpools.', hp: 56, atk: 54, def: 48, spd: 52, moves: ['bubble', 'shade'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 53, col: 1, row: 1, stage: 1 },
 
 
-  tidelotl: { id: 'tidelotl', name: 'Tidelotl', type: 'Splash', type2: 'Shade', desc: 'It dreams in moonpools, gills glowing with reflected moonlight.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'shade'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 54, col: 1, row: 1, stage: 2 },
+  tidelotl: { id: 'tidelotl', name: 'Tidelotl', type: 'Splash', type2: 'Shade', desc: 'It dreams in moonpools, gills glowing with reflected moonlight.', hp: 74, atk: 74, def: 66, spd: 70, moves: ['bubble', 'shade'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 54, col: 1, row: 1, stage: 2, scale: 1.18 },
 
 
-  selenotl: { id: 'selenotl', name: 'Selenotl', type: 'Splash', type2: 'Shade', desc: 'A lunar axolotl whose dreams are said to predict the tides.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'umbral'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 55, col: 0, row: 0, stage: 3, scale: 1.25 },
+  selenotl: { id: 'selenotl', name: 'Selenotl', type: 'Splash', type2: 'Shade', desc: 'A lunar axolotl whose dreams are said to predict the tides.', hp: 98, atk: 102, def: 90, spd: 94, moves: ['tide', 'umbral'], body: '#f0c8e0', accent: '#7a4a8a', belly: '#fff0f8', feature: 'fins', sheet: 55, col: 0, row: 0, stage: 3, scale: 1.38 },
 
 
   stellit: { id: 'stellit', name: 'Stellit', type: 'Spark', type2: 'Celestial', desc: 'A stellar sparrow that sings at dusk.', hp: 46, atk: 54, def: 48, spd: 62, moves: ['zap', 'shade'], body: '#f7e08a', accent: '#c9a02e', belly: '#fffbe0', feature: 'wings', sheet: 54, col: 0, row: 0, stage: 1 },
 
 
-  novawing: { id: 'novawing', name: 'Novawing', type: 'Spark', type2: 'Celestial', desc: 'Its dusk song carries across Prismere like a struck bell.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['zap', 'shade'], body: '#f7e08a', accent: '#c9a02e', belly: '#fffbe0', feature: 'wings', sheet: 55, col: 1, row: 0, stage: 2 },
+  novawing: { id: 'novawing', name: 'Novawing', type: 'Spark', type2: 'Celestial', desc: 'Its dusk song carries across Prismere like a struck bell.', hp: 64, atk: 74, def: 66, spd: 80, moves: ['zap', 'shade'], body: '#f7e08a', accent: '#c9a02e', belly: '#fffbe0', feature: 'wings', sheet: 55, col: 1, row: 0, stage: 2, scale: 1.2 },
 
 
-  astralark: { id: 'astralark', name: 'Astralark', type: 'Spark', type2: 'Celestial', desc: 'A stellar ark-bird; sailors navigate by the star chart on its wings.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['voltbite', 'celestialjudgment'], body: '#f7e08a', accent: '#c9a02e', belly: '#fffbe0', feature: 'wings', sheet: 55, col: 0, row: 1, stage: 3, scale: 1.25 },
+  astralark: { id: 'astralark', name: 'Astralark', type: 'Spark', type2: 'Celestial', desc: 'A stellar ark-bird; sailors navigate by the star chart on its wings.', hp: 88, atk: 102, def: 90, spd: 104, moves: ['voltbite', 'celestialjudgment'], body: '#f7e08a', accent: '#c9a02e', belly: '#fffbe0', feature: 'wings', sheet: 55, col: 0, row: 1, stage: 3, scale: 1.38 },
 
 
   neblet: { id: 'neblet', name: 'Neblet', type: 'Celestial', type2: 'Shade', desc: 'A nebula snail carrying a tiny galaxy.', hp: 50, atk: 54, def: 48, spd: 52, moves: ['shade', 'tackle'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 1, row: 0, stage: 1 },
 
 
-  staraslug: { id: 'staraslug', name: 'Staraslug', type: 'Celestial', type2: 'Shade', desc: 'The galaxy on its shell has grown spiral arms.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'tackle'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 0, row: 1, stage: 2 },
+  staraslug: { id: 'staraslug', name: 'Staraslug', type: 'Celestial', type2: 'Shade', desc: 'The galaxy on its shell has grown spiral arms.', hp: 68, atk: 74, def: 66, spd: 70, moves: ['shade', 'tackle'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 0, row: 1, stage: 2, scale: 1.18 },
 
 
-  galaxopod: { id: 'galaxopod', name: 'Galaxopod', type: 'Celestial', type2: 'Shade', desc: 'A nebula snail carrying a whole galaxy; astronomers follow its trail.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'umbral'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 1, row: 1, stage: 3, scale: 1.25 },
+  galaxopod: { id: 'galaxopod', name: 'Galaxopod', type: 'Celestial', type2: 'Shade', desc: 'A nebula snail carrying a whole galaxy; astronomers follow its trail.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'umbral'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 1, row: 1, stage: 3, scale: 1.38 },
 
 
   aurorath: { id: 'aurorath', name: 'Aurorath', type: 'Frost', type2: 'Aurora', desc: 'An aurora whale that swims through Frostveil skies.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['icicle', 'auroraveil'], body: '#b8e8f8', accent: '#3a9a8a', belly: '#ffffff', feature: 'fins', sheet: 67, col: 0, row: 0, stage: 3, scale: 1.5, legendary: true },

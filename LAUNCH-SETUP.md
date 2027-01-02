@@ -67,4 +67,4 @@ The game files (App.tsx, game-*.ts/tsx, apex sheets) go where they always go.
   pages before public launch; Stripe may ask for them during activation.
 
 
-- Checkout is intentionally card-only in `api/create-checkout.js` (`allowed_payment_method_types[0]=card`), so Klarna/Link-style options are not offered for Beast Gems. Apple Pay / Google Pay can still appear through card checkout where supported.
+- Checkout is intentionally card-only in `api/create-checkout.js` (`allowed_payment_method_types[0]=card`), so Klarna/Link-style options are not offered for Beast Gems. Link/Onelink is hidden per Checkout Session with `wallet_options[link][display]=never`. Apple Pay / Google Pay can still appear through card checkout where supported.

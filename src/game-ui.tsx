@@ -16,7 +16,7 @@ import { stageLabel } from './game-monsters';
 
 import { COSMETICS, COSMETIC_SLOTS, PREMIUM_PETS, PREMIUM_UPGRADES, GEM_BOOSTS, GEM_BUNDLES, SPECIAL_OFFERS } from './game-systems';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type * as React from 'react';
 
@@ -4141,6 +4141,26 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
   const [dexType, setDexType] = useState('all');
 
+  const [dexRegion, setDexRegion] = useState<'all' | 'vale' | 'astra'>('all');
+
+  /* Spawn regions: a beast shows under every region it spawns wild in,
+     so the 8 Vale familiar-line beasts also appear under Astra Reach. */
+  const dexSpawnRegions = useMemo(() => {
+
+    const m = new Map<string, string[]>();
+
+    Object.values(SPECIES).forEach((s) => m.set(s.id, speciesSpawnRegions(s.id)));
+
+    return m;
+
+  }, []);
+
+  const dexInRegion = (s: Species, r: 'all' | 'vale' | 'astra') => r === 'all' || (dexSpawnRegions.get(s.id) || []).includes(r);
+
+  const dexRegionSpecies = Object.values(SPECIES).filter((s) => dexInRegion(s, dexRegion));
+
+  const dexRegionIds = new Set(dexRegionSpecies.map((s) => s.id));
+
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
 
   const [releaseUid, setReleaseUid] = useState<string | null>(null);
@@ -5212,13 +5232,39 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                     <p className="mt-1 text-sm font-bold text-white/70">
 
-                      Seen {dex.seen.length}/{Object.keys(SPECIES).length} · Caught {dex.caught.length} · Evolved into {dex.evolved.length}
+                      Seen {dex.seen.filter((id) => dexRegionIds.has(id)).length}/{dexRegionSpecies.length} · Caught {dex.caught.filter((id) => dexRegionIds.has(id)).length} · Evolved into {dex.evolved.filter((id) => dexRegionIds.has(id)).length}
 
-                      {' '}· <span className="text-[#ffd54d]">✨ Shiny seen {dex.shinySeen.length} · Shiny caught {dex.shinyCaught.length}</span>
+                      {' '}· <span className="text-[#ffd54d]">✨ Shiny seen {dex.shinySeen.filter((id) => dexRegionIds.has(id)).length} · Shiny caught {dex.shinyCaught.filter((id) => dexRegionIds.has(id)).length}</span>
 
                     </p>
 
                     <div className="mt-3 grid gap-2">
+
+                      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Filter by region">
+
+                        {(['all', 'vale', 'astra'] as const).map((r) => {
+
+                          const total = Object.values(SPECIES).filter((s) => dexInRegion(s, r)).length;
+
+                          const caught = dex.caught.filter((id) => { const s = SPECIES[id]; return s && dexInRegion(s, r); }).length;
+
+                          return (
+
+                            <button key={r} type="button" aria-pressed={dexRegion === r} onClick={() => setDexRegion(r)}
+
+                              className={`rounded-xl border px-2 py-2 text-[12px] font-black leading-tight ${dexRegion === r ? 'border-[#3fd9c9] bg-[#3fd9c9]/85 text-[#04302b]' : 'border-white/25 bg-white/10 text-white/75'}`}>
+
+                              {r === 'all' ? 'All regions' : r === 'vale' ? 'Vale' : 'Astra Reach'}
+
+                              <span className="block text-[10px] font-bold opacity-75">{caught}/{total} caught</span>
+
+                            </button>
+
+                          );
+
+                        })}
+
+                      </div>
 
                       <input value={dexQuery} onChange={(e) => setDexQuery(e.target.value)} placeholder="🔍 Search by name…"
 
@@ -5254,7 +5300,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                       ['', Object.values(SPECIES).filter((s) => !s.legendary)],
 
-                      [`★ Legendaries (${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught)`,
+                      [`★ Legendaries (${Object.values(SPECIES).filter((s) => s.legendary && dexRegionIds.has(s.id) && dex.caught.includes(s.id)).length}/${Object.values(SPECIES).filter((s) => s.legendary && dexRegionIds.has(s.id)).length} caught)`,
 
                         Object.values(SPECIES).filter((s) => s.legendary)],
 
@@ -5263,6 +5309,8 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
                       .map(([sectionTitle, list]) => [sectionTitle, list.filter((s) =>
 
                         (!dexQuery.trim() || (dex.seen.includes(s.id) && s.name.toLowerCase().includes(dexQuery.trim().toLowerCase()))) &&
+
+                        dexInRegion(s, dexRegion) &&
 
                         (dexType === 'all' || s.type === dexType || s.type2 === dexType) &&
 

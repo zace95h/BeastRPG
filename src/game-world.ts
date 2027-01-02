@@ -2916,6 +2916,10 @@ export function setActiveRegion(id: RegionId) {
 
 export function speciesSpawnRegions(speciesId: string): RegionId[] {
 
+  /* Special legendary encounters, not in any pool: Pelagorath at Mirror Lake,
+     Solarix at Cinder Hills and Emberfall Basin. Both Vale only. */
+  if (speciesId === 'solarix' || speciesId === 'pelagorath') return ['vale'];
+
   const out: RegionId[] = [];
 
   for (const id of ['vale', 'astra'] as RegionId[]) {

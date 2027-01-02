@@ -556,6 +556,8 @@ isAdminSaveId(savedRecordRef.current?.id) && !flags.admin_player_view };
 
   const startedRef = useRef(false);
 
+  const autoResumeRef = useRef<any>(null);
+
   const guestRef = useRef(false);
 
   const saveStateRef = useRef({ party, box, money, inventory, xpBoostLeft, flags, badge, dex, trainerName, createdAt: profileCreatedAt, gems, cosmeticsOwned, 
@@ -1183,7 +1185,7 @@ chooseStarter } = useAuthSetup({
 started, setChat, chatScrollRef, chat, chatOpen, setFlags, posRef, faceRef, zoneRef, roamerPresenceRef, roamerHiddenRef, trackDailyZone, setLocation, 
 lastTileRef, setBattle, setPanel, setShrinePopup, setLogoutArmed, startedRef, setStarted, setWorldLoading, setLoadStage, showToast, setTrainerXp, setGuestMode, 
 guestRef, setPendingTrainerName, newTrainerName, profiles, recoveryPassword, setRecoveryPassword, recoveryConfirm, setRecoveryConfirm, setNameAvailability, 
-creatingProfile, guestMode, pendingTrainerName, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, 
+creatingProfile, guestMode, pendingTrainerName, autoResumeRef, setParty, setMoney, setInventory, setXpBoostLeft, setPickerItem, setShopMsg, setGems, setCosmeticsOwned, 
 setCosmeticsEquipped, setGemBoosts, setPurchaseHistory, setMonthlyPass, updateDaily, updateCounters, setClaimedAchievements, setQuestTab, setQuestNotice, 
 prevClaimableRef, setStoreOpen, setCheckout, setPendingSpend, setInsufficient, setStoreMsg, setBadge, setDex, setDexShinyIds, setEvoQueue, evoCancelledRef, 
 setTrainerName, setProfileCreatedAt, setSavedRecord, savedRecordRef, lastSavedJsonRef, lastSavedPosRef, setAutosaveStatus, setLastSavedTime, pendingSaveRef, 
@@ -1205,6 +1207,8 @@ setLogoutArmed, setStarted, setBattle, setPanel, setShrinePopup, setEvoQueue, se
 deleteConfirmText, setDeleteError, setDeleteTarget, setDeleteConfirmText, region, regionStash, trainerXp, lastHealByRegion, setArenaStreak, setAstraStarterChoice, evoAppliedRef, trainerXpRef,
 
   });
+
+  autoResumeRef.current = openProfile;
 
   /* ---------- battles ---------- */
 
@@ -1796,7 +1800,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.6`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.8`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 
@@ -1898,7 +1902,7 @@ battleSpeed, setBattleSpeed }} />
 
           @media (orientation: landscape) and (max-height: 540px) {
 
-            .hud-card { transform: scale(.68) !important; transform-origin: top left !important; }
+            .hud-card { transform: scale(.82) !important; transform-origin: top left !important; }
 
             .minimap-wrap { transform: scale(1) !important; transform-origin: top right !important; }
 
@@ -1908,21 +1912,14 @@ battleSpeed, setBattleSpeed }} />
 
             .hotbar-row { bottom: 8px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: bottom center !important; }
 
-            .enemy-card { transform: scale(.8); transform-origin: top left; }
+            .enemy-card { transform: scale(.85); transform-origin: top right; }
 
-            .battle-log { top: 6px !important; left: 50% !important; width: min(430px, 46vw) !important; transform: translateX(-50%) scale(.85) !important; transform-origin: top center; }
+            /* Battle positions come from BattleScene classes (own beast
+               bottom-left, enemy upper-right); only shrink cards/commands
+               here so short landscape screens keep everything on-screen. */
+            .player-card { transform: scale(.9); transform-origin: bottom left; }
 
-            .enemy-mon { top: 26% !important; left: 9% !important; }
-
-            .enemy-mon .anim-bob { width: 150px !important; height: 150px !important; }
-
-            .player-mon { bottom: 22% !important; right: 7% !important; }
-
-            .player-mon .anim-bob { width: 176px !important; height: 176px !important; }
-
-            .player-card { bottom: 8px !important; right: 8px !important; transform: scale(.8); transform-origin: bottom right; }
-
-            .battle-cmds { bottom: 8px !important; left: 50% !important; transform: translateX(-50%) scale(.82) !important; transform-origin: bottom center; }
+            .battle-cmds { bottom: 8px !important; transform: scale(.85) !important; transform-origin: bottom right; }
 
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
 

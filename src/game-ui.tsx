@@ -1224,7 +1224,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
               @media (orientation: landscape) and (max-height: 540px) {
 
-                .hud-card { transform: scale(.7); transform-origin: top left; }
+                .hud-card { transform: scale(.82); transform-origin: top left; }
 
                 .minimap-wrap { transform: scale(1); transform-origin: top right; }
 
@@ -1252,7 +1252,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
 
-              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(-27vw,-30vh) rotate(-320deg) scale(1)} 100%{transform:translate(-56vw,-17vh) rotate(-640deg) scale(1.05);opacity:1} }
+              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(28vw,-34vh) rotate(320deg) scale(1)} 100%{transform:translate(56vw,-24vh) rotate(640deg) scale(1.05);opacity:1} }
 
               @keyframes bv-ball-drop { 0%{transform:translateY(-17vh) rotate(0deg)} 55%{transform:translateY(0) rotate(-14deg)} 72%{transform:translateY(-14px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
 
@@ -1355,7 +1355,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* enemy */}
 
-            <div className={`enemy-card mmo-panel absolute left-2 top-[calc(17%+10.4rem)] z-20 w-[min(62vw,280px)] px-3 py-2 sm:left-10 sm:top-[calc(17%+16.4rem)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(62vw,250px)] px-3 py-2 sm:left-auto sm:right-[24%] sm:top-3 sm:w-[min(30vw,250px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 
@@ -1409,7 +1409,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             </div>
 
-            <div key={enemy.uid} className={`enemy-mon absolute left-[5%] top-[17%] z-10 sm:left-[12.5%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
+            <div key={enemy.uid} className={`enemy-mon absolute right-[3%] top-[20%] z-10 sm:right-[9%] sm:top-[18%] ${lunge === 'enemy' ? 'anim-lunge-l' : ''} ${hitSide === 'enemy' ? 'anim-hit' : ''}`}
 
               style={{ animation: battle.capture?.stage === 'suck' ? 'bv-suck .6s ease forwards'
 
@@ -1417,7 +1417,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
                 : battle.capture?.stage === 'break' ? 'bv-breakout .55s ease'
 
-                : 'bv-enter-l .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+                : 'bv-enter-r .55s ease', ...(enemy.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
 
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
 
@@ -1429,11 +1429,11 @@ export function BattleScene(ctx: Record<string, any>) {
 
               )}
 
-              <MonsterSprite species={speciesOf(enemy)} fainted={enemy.hp <= 0} shiny={!!enemy.shiny}
+              <MonsterSprite species={speciesOf(enemy)} flip fainted={enemy.hp <= 0} shiny={!!enemy.shiny}
 
                 scale={(speciesOf(enemy).scale ?? 1) * (speciesOf(enemy).legendary ? 1.18 : 1)}
 
-                className="anim-bob relative h-40 w-40 sm:h-64 sm:w-64" />
+                className="anim-bob relative h-[38dvh] max-h-60 w-[38dvh] max-w-60" />
 
               {enemy.shiny && enemy.hp > 0 && (
 
@@ -1490,9 +1490,9 @@ export function BattleScene(ctx: Record<string, any>) {
 
                 style={battle.capture.stage === 'throw'
 
-                  ? { left: '72%', top: '56%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
+                  ? { left: '18%', top: '58%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
 
-                  : { left: '16%', top: '54%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                  : { left: '74%', top: '34%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
 
                       : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
 
@@ -1506,9 +1506,9 @@ export function BattleScene(ctx: Record<string, any>) {
 
             )}
 
-<div key={activeMon.uid} className={`player-mon absolute bottom-[31%] right-[2%] z-10 sm:bottom-[24%] sm:right-[8.5%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
+<div key={activeMon.uid} className={`player-mon absolute bottom-[30%] left-[3%] z-10 sm:bottom-[22%] sm:left-[6%] ${lunge === 'player' ? 'anim-lunge-r' : ''} ${hitSide === 'player' ? 'anim-hit' : ''}`}
 
-              style={{ animation: 'bv-enter-r .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
+              style={{ animation: 'bv-enter-l .55s ease', ...(activeMon.hp <= 0 ? { transform: 'translateY(34px) rotate(-14deg)', opacity: 0.35, transition: 'all .7s ease' } : {}) }}>
 
               <div className="absolute -bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[6px]" />
 
@@ -1522,9 +1522,9 @@ export function BattleScene(ctx: Record<string, any>) {
 
               )}
 
-              <MonsterSprite species={speciesOf(activeMon)} flip fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
+              <MonsterSprite species={speciesOf(activeMon)} fainted={activeMon.hp <= 0} shiny={!!activeMon.shiny} scale={speciesOf(activeMon).scale ?? 1}
 
-                className="anim-bob relative h-48 w-48 sm:h-80 sm:w-80" />
+                className="anim-bob relative h-[48dvh] max-h-80 w-[48dvh] max-w-80" />
 
               {activeMon.shiny && activeMon.hp > 0 && <ShinySparkles />}
 
@@ -1566,7 +1566,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             </div>
 
-            <div className="player-card mmo-panel absolute bottom-[27%] right-2 z-20 w-[min(62vw,300px)] px-3 py-2 sm:bottom-6 sm:right-4" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+            <div className="player-card mmo-panel absolute bottom-36 left-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:bottom-4 sm:left-4 sm:w-[min(32vw,280px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 
@@ -1615,13 +1615,13 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* battle log */}
 
-            <div className="battle-log mmo-panel absolute left-2 top-[41%] z-20 w-[56vw] px-3 py-1.5 text-left sm:left-1/2 sm:top-4 sm:w-[min(540px,94vw)] sm:-translate-x-1/2 sm:px-4 sm:py-2 sm:text-center" aria-live="polite">
+            <div className="battle-log mmo-panel absolute left-2 top-2 z-20 max-h-[16dvh] w-[72vw] overflow-y-auto px-3 py-1.5 text-left sm:left-3 sm:top-3 sm:max-h-[30dvh] sm:w-[min(400px,34vw)] sm:px-3.5 sm:py-2" aria-live="polite">
 
-              <p className="text-[10px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()} · {WEATHER_ICON[getBattleWeather() as keyof typeof WEATHER_ICON]} {getBattleWeather()}</p>
+              <p className="text-[9px] font-black tracking-[0.22em] text-[#7ec8f7]">{battle.title.toUpperCase()} · {WEATHER_ICON[getBattleWeather() as keyof typeof WEATHER_ICON]} {getBattleWeather()}</p>
 
               {battle.log.map((line, i) => (
 
-                <p key={i} className="wrap-anywhere text-[13px] font-bold leading-snug sm:text-[15px]"
+                <p key={i} className="wrap-anywhere text-[12px] font-bold leading-snug sm:text-[13px]"
 
                   style={line.includes('critical') ? { color: '#ffd54d' }
 
@@ -1650,7 +1650,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* commands */}
 
-            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-6 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)]' : 'w-[min(430px,96vw)]'}`}>
+            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-4 sm:left-auto sm:right-4 sm:translate-x-0 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)] sm:w-[min(520px,56vw)]' : 'w-[min(430px,96vw)] sm:w-[min(400px,50vw)]'}`}>
 
               {battle.phase === 'busy' && (
 
@@ -1926,7 +1926,7 @@ export function FloatingMsg({ msg, onClose, tone }: { msg: string; onClose: () =
 
   return (
 
-    <div className="pointer-events-none fixed inset-x-0 top-[max(4.5rem,var(--safe-area-inset-top))] z-[80] flex justify-center px-3">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(6rem,var(--safe-area-inset-top))] z-[80] flex justify-center px-3">
 
       <button type="button" onClick={onClose} aria-live="polite" aria-label={`${msg} Tap to dismiss`}
 
@@ -1951,7 +1951,7 @@ export function Hud(ctx: Record<string, any>) {
 
   const [returnArmedUid, setReturnArmedUid] = useState<string | null>(null);
 
-  const [cardOpen, setCardOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(true); /* trainer card open by default each session */
 
   const { lead, knob, toast, gatePopup, closeGatePopup, balls, ultraBalls, potions, achievements, autosaveLabel, autosaveStatus, badge, battle, bonusReady, camHeightRef, camYawRef, chat, chatInput, chatOpen, chatScrollRef, claimAchievement, claimDaily, claimDailyBonus, claimableCount, clock, currentEvo, dex, dialogue, dialogueAction, effectiveDaily, equippedFrame, equippedNameColor, flags, gemBoosts, gems, guestMode, interact, inventory, joyActiveRef, joyBaseRef, joyEnd, joyStart, joyUpdate, location, logout, minimapRef, money, nearbyTrainerId, nearbyTrainerRef, notice, objectives, openStore, panel, party, box, setBox, setParty, setFlags, showNotice, partyCap, playerLevel, trainerXpInto, trainerXpNeedNext, prompt, questOpen, questTab, saveGame, sendChat, setChatInput, setChatOpen, setDialogue, setNearbyTrainerId, setPanel, setQuestOpen, setQuestTab, setShopMsg, setShrinePopup, shrinePopup, startShrineBattle, startTrainer, storeNow, storeOpen, todaysDailyDefs, trainerName, viewActiveRef, viewEnd, viewStart, viewUpdate, pinnedQuest, setPinnedQuest, mapMarker, setMapMarker } = ctx;
 
@@ -6137,7 +6137,7 @@ export function TitleScreens(ctx: Record<string, any>) {
 
                     <div className="mt-2.5 flex flex-wrap gap-2">
 
-                      <button type="button" className="btn btn-teal !min-h-[40px]" onClick={() => void loadProfiles()}>
+                      <button type="button" className="btn btn-teal !min-h-[40px]" onClick={() => void loadProfiles(true)}>
 
                         <RefreshCw size={16} /> Retry
 

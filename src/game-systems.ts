@@ -28,11 +28,50 @@ export const SB_KEY = 'sb_publishable_bFYOHlsxbU-Nq5GkZCedzA_HOjL5-Qb';
 
 export const SB_SESSION_KEY = 'beast-rpg-supabase-session-v1';
 
+export const SB_LAST_PROFILE_KEY = 'beast-rpg-last-profile-v1';
+
+/* The username-auth Edge Function may return expires_in instead of
+   expires_at (or neither). Without a stored expiry the old code treated
+   every refresh as an expired session and tried to rotate the refresh
+   token on page load, which could clear the session and dump the player
+   back on the login form. Derive the expiry from expires_at, then
+   expires_in, then the JWT exp claim itself. */
+export function sbJwtExpiry(token?: string): number {
+  try {
+    const part = String(token || '').split('.')[1]; if (!part) return 0;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    const exp = Number(JSON.parse(json).exp || 0);
+    return Number.isFinite(exp) ? exp : 0;
+  } catch { return 0; }
+}
+
+export function sbNormalizeSession(data: any): SbSession | null {
+  if (!data || !data.access_token || !data.user) return null;
+  let exp = Number(data.expires_at || 0);
+  if (exp > 1e12) exp = Math.floor(exp / 1000);
+  if (!exp && data.expires_in) exp = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+  if (!exp) exp = sbJwtExpiry(data.access_token);
+  if (!exp) exp = Math.floor(Date.now() / 1000) + 3600;
+  return { access_token: data.access_token, refresh_token: data.refresh_token || '', expires_at: exp, user: data.user };
+}
+
+export function sbRememberProfile(id: string, name: string) {
+  try { localStorage.setItem(SB_LAST_PROFILE_KEY, JSON.stringify({ id, name })); } catch { /* ignore */ }
+}
+
+export function sbForgetProfile() {
+  try { localStorage.removeItem(SB_LAST_PROFILE_KEY); } catch { /* ignore */ }
+}
+
+export function sbLastProfile(): { id?: string; name?: string } | null {
+  try { const v = JSON.parse(localStorage.getItem(SB_LAST_PROFILE_KEY) || 'null'); return v && (v.id || v.name) ? v : null; } catch { return null; }
+}
+
 export type SbSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
 
 export function sbLoadSession(): SbSession | null {
 
-  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); return v && v.access_token && v.user ? v : null; } catch { return null; }
+  try { const v = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); if (!v || !v.access_token || !v.user) return null; if (!v.expires_at) v.expires_at = sbJwtExpiry(v.access_token) || undefined; return v; } catch { return null; }
 
 }
 
@@ -110,11 +149,14 @@ export async function sbEnsureSession(): Promise<SbSession | null> {
 
   const cur = sbLoadSession(); if (!cur) return null;
 
-  const exp = cur.expires_at || 0;
+  const exp = cur.expires_at || sbJwtExpiry(cur.access_token);
 
   if (exp > Date.now() / 1000 + 60) return cur;
 
-  if (!cur.refresh_token) { sbStoreSession(null); return null; }
+  if (!cur.refresh_token) {
+    if (exp > Date.now() / 1000) return cur;
+    sbStoreSession(null); return null;
+  }
 
   if (sbRefreshInFlight) return sbRefreshInFlight;
 
@@ -130,7 +172,7 @@ export async function sbEnsureSession(): Promise<SbSession | null> {
 
       if (gen !== sbSessionGen) return sbLoadSession();
 
-      const next: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+      const next = sbNormalizeSession(data); if (!next) throw new Error('Session refresh returned no session');
 
       sbStoreSession(next); return next;
 
@@ -138,7 +180,12 @@ export async function sbEnsureSession(): Promise<SbSession | null> {
 
       if (gen !== sbSessionGen) return sbLoadSession();
 
-      if (e && (e.status === 400 || e.status === 401 || e.status === 403)) { sbStoreSession(null); return null; }
+      /* A failed rotation must not log the player out while the access
+         token itself is still valid (already-used refresh token races,
+         transient 4xx). Only clear when the token has truly expired. */
+      if (sbJwtExpiry(cur.access_token) > Date.now() / 1000 + 30) return cur;
+
+      if (e && (e.status === 400 || e.status === 401 || e.status === 403)) { sbStoreSession(null); sbForgetProfile(); return null; }
 
       throw e;
 
@@ -156,13 +203,9 @@ export async function sbAuth(mode: 'login' | 'signup', email: string, password: 
 
   const data = await sbFetch(path, { method: 'POST', body: JSON.stringify({ email, password }) });
 
-  if (data && data.access_token && data.user) {
+  const session = sbNormalizeSession(data);
 
-    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
-
-    sbStoreSession(session); return session;
-
-  }
+  if (session) { sbStoreSession(session); return session; }
 
   return null; /* email confirmation still on */
 
@@ -184,11 +227,11 @@ export async function sbUsernameAuth(action: 'login' | 'recover', username: stri
 
   });
 
-  if (action === 'login' && data && data.access_token && data.user) {
+  if (action === 'login') {
 
-    const session: SbSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at, user: data.user };
+    const session = sbNormalizeSession(data);
 
-    sbStoreSession(session); return session;
+    if (session) { sbStoreSession(session); return session; }
 
   }
 
@@ -246,7 +289,7 @@ export async function sbSignOut() {
 
   if (cur) { try { await sbFetch('/auth/v1/logout', { method: 'POST' }, cur.access_token); } catch { /* ignore */ } }
 
-  sbStoreSession(null);
+  sbStoreSession(null); sbForgetProfile();
 
 }
 
@@ -2210,7 +2253,11 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
   /* Load every trainer profile: one game_saves record per profile. */
 
-  async function loadProfiles() {
+  async function loadProfiles(autoResume = false) {
+
+    /* Show the stored account immediately so a slow or failed profile
+       fetch never flashes the login form at a signed-in player. */
+    const stored = sbLoadSession(); if (stored) setSbUser(stored.user);
 
     setLoadingSave(true);
 
@@ -2247,6 +2294,18 @@ export function useAuthSetup(ctx: Record<string, any>) {
       records.sort((a, b) => stamp(b).localeCompare(stamp(a)));
 
       setProfiles(records);
+
+      /* Refresh resume: re-enter the last played trainer automatically
+         instead of landing on the profile screen (which read as being
+         logged out). Falls back to the only trainer on the account so
+         the first refresh after this update also resumes. Manual login
+         passes autoResume=false, so profile management stays reachable. */
+      if (autoResume && records.length && ctx.autoResumeRef && ctx.autoResumeRef.current && !ctx.autoResumeRef.done && !(ctx.startedRef && ctx.startedRef.current)) {
+        const last = sbLastProfile();
+        const target = records.find((r) => last && ((last.id && r.id === last.id) || (last.name && String(r.value.trainerName || '').toLowerCase() === String(last.name).toLowerCase())))
+          || (records.length === 1 ? records[0] : null);
+        if (target) { ctx.autoResumeRef.done = true; ctx.autoResumeRef.current(target); }
+      }
 
     } catch {
 
@@ -2414,7 +2473,7 @@ export function useAuthSetup(ctx: Record<string, any>) {
 
     }
 
-    void loadProfiles();
+    void loadProfiles(true);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
 
@@ -2821,6 +2880,8 @@ export function useSaveProfile(ctx: Record<string, any>) {
     const loadedParty = sanitizeMonsterList(v.party, seenUids);
 
     if (!loadedParty.length) { showNotice('That save has no usable beasts and cannot be loaded.'); return; }
+
+    sbRememberProfile(profile.id, name);
 
     setGuestMode(false); guestRef.current = false;
 

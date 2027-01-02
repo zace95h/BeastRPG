@@ -1330,7 +1330,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
           const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
 
-          const lw = b.kind === 'house' ? 3.0 : 4.1; label.userData.baseW = lw;
+          const lw = b.kind === 'house' ? 2.6 : 3.4; label.userData.baseW = lw;
 
           label.scale.set(lw, lw * 112 / 512, 1);
 
@@ -2968,7 +2968,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
             label.material.opacity = near * far;
 
-            const grow = Math.max(1, Math.min(1.4, camD / 17));
+            const grow = Math.max(1, Math.min(1.25, camD / 17));
 
             label.scale.set(label.userData.baseW * grow, label.userData.baseW * grow * 112 / 512, 1);
 

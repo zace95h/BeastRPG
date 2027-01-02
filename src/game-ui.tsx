@@ -869,7 +869,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail 
 
       /* beast platforms under the sprite positions */
 
-      for (const [px, pz] of [[-8.0, -2.4], [6.7, 2.1]] as const) {
+      for (const [px, pz] of [[-6.3, 2.8], [8.9, -1.2]] as const) {
 
         const side = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
 
@@ -1252,7 +1252,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
 
-              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(28vw,-34vh) rotate(320deg) scale(1)} 100%{transform:translate(56vw,-24vh) rotate(640deg) scale(1.05);opacity:1} }
+              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(31vw,-32vh) rotate(320deg) scale(1)} 100%{transform:translate(62vw,-22vh) rotate(640deg) scale(1.05);opacity:1} }
 
               @keyframes bv-ball-drop { 0%{transform:translateY(-17vh) rotate(0deg)} 55%{transform:translateY(0) rotate(-14deg)} 72%{transform:translateY(-14px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
 
@@ -1355,7 +1355,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* enemy */}
 
-            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(62vw,250px)] px-3 py-2 sm:left-auto sm:right-[24%] sm:top-3 sm:w-[min(30vw,250px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(56vw,205px)] px-2.5 py-1.5 sm:left-auto sm:right-[13%] sm:top-3 sm:w-[min(26vw,205px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 
@@ -1492,7 +1492,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
                   ? { left: '18%', top: '58%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
 
-                  : { left: '74%', top: '34%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                  : { left: '80%', top: '36%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
 
                       : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
 
@@ -1566,7 +1566,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             </div>
 
-            <div className="player-card mmo-panel absolute bottom-36 left-2 z-20 w-[min(62vw,280px)] px-3 py-2 sm:bottom-4 sm:left-4 sm:w-[min(32vw,280px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
+            <div className="player-card mmo-panel absolute bottom-36 left-2 z-20 w-[min(56vw,215px)] px-2.5 py-1.5 sm:bottom-4 sm:left-[4%] sm:w-[min(27vw,215px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 
@@ -1650,7 +1650,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* commands */}
 
-            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-4 sm:left-auto sm:right-4 sm:translate-x-0 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)] sm:w-[min(520px,56vw)]' : 'w-[min(430px,96vw)] sm:w-[min(400px,50vw)]'}`}>
+            <div className={`battle-cmds absolute bottom-3 left-1/2 z-30 -translate-x-1/2 sm:bottom-4 ${battle.phase === 'items' || battle.phase === 'party' ? 'w-[min(600px,96vw)] sm:w-[min(520px,56vw)]' : 'w-[min(400px,96vw)] sm:w-[min(350px,46vw)]'}`}>
 
               {battle.phase === 'busy' && (
 

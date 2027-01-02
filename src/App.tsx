@@ -1800,7 +1800,7 @@ setChatInput,
 
     : autosaveStatus === 'saving' ? 'Saving…'
 
-    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.8`
+    : autosaveStatus === 'saved' ? `Saved ✓ ${lastSavedTime} · 2027 V1.9`
 
     : autosaveStatus === 'error' ? 'Autosave failed · will retry'
 
@@ -1919,7 +1919,7 @@ battleSpeed, setBattleSpeed }} />
                here so short landscape screens keep everything on-screen. */
             .player-card { transform: scale(.9); transform-origin: bottom left; }
 
-            .battle-cmds { bottom: 8px !important; transform: scale(.85) !important; transform-origin: bottom right; }
+            .battle-cmds { bottom: 8px !important; transform: translateX(-50%) scale(.85) !important; transform-origin: bottom center; }
 
             .menu-row { top: 8px !important; bottom: auto !important; right: auto !important; left: 50% !important; flex-direction: row !important; gap: 6px !important; transform: translateX(-50%) scale(.8) !important; transform-origin: top center !important; }
 

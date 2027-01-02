@@ -22,7 +22,7 @@ import type * as React from 'react';
 
 import { SHEETS, SPRITE_IMGS, preloadSprites } from './game-assets';
 
-import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, applyHit, abilityOf, natureOf, statusBlock, statusChip, STATUS_ICON, getBattleWeather, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
+import { ITEMS, ITEM_LIST, MOVES, TYPE_COLORS, applyHit, abilityOf, natureOf, statusBlock, statusChip, STATUS_ICON, moveEffectLabel, getBattleWeather, damageCalc, effectiveness, maxHp, movesOf, ppMax, shinyFilter, speciesOf, xpNeed, SPECIES } from './game-monsters';
 
 import type { ItemDef, Monster, Species } from './game-monsters';
 
@@ -869,7 +869,7 @@ export function BattleArena3D({ title, weather, lunge, hitSide, onReady, onFail 
 
       /* beast platforms under the sprite positions */
 
-      for (const [px, pz] of [[-6.3, 2.8], [8.9, -1.2]] as const) {
+      for (const [px, pz] of [[-6.0, 2.8], [8.4, -1.7]] as const) {
 
         const side = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
 
@@ -1252,7 +1252,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
               @keyframes bv-enter-r { 0%{transform:translateX(46vw);opacity:0} 100%{transform:translateX(0);opacity:1} }
 
-              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(31vw,-32vh) rotate(320deg) scale(1)} 100%{transform:translate(62vw,-22vh) rotate(640deg) scale(1.05);opacity:1} }
+              @keyframes bv-ball-throw { 0%{transform:translate(0,0) rotate(0deg) scale(.7);opacity:0} 12%{opacity:1} 55%{transform:translate(32vw,-30vh) rotate(320deg) scale(1)} 100%{transform:translate(65vw,-15vh) rotate(640deg) scale(1.05);opacity:1} }
 
               @keyframes bv-ball-drop { 0%{transform:translateY(-17vh) rotate(0deg)} 55%{transform:translateY(0) rotate(-14deg)} 72%{transform:translateY(-14px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
 
@@ -1328,7 +1328,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
             <button type="button" aria-label="Toggle battle animation speed"
 
-              className="absolute right-2 top-2 z-30 rounded-full bg-black/55 px-3 py-1.5 text-sm font-black text-white backdrop-blur transition hover:bg-black/75 sm:right-4 sm:top-4"
+              className="absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sm font-black text-white backdrop-blur transition hover:bg-black/75 sm:top-3"
 
               onClick={() => setBattleSpeed(battleSpeed === 2 ? 1 : 2)}>
 
@@ -1355,15 +1355,17 @@ export function BattleScene(ctx: Record<string, any>) {
 
             {/* enemy */}
 
-            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(56vw,205px)] px-2.5 py-1.5 sm:left-auto sm:right-[13%] sm:top-3 sm:w-[min(26vw,205px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
+            <div className={`enemy-card mmo-panel absolute left-2 top-[19%] z-20 w-[min(56vw,205px)] px-2.5 py-1.5 sm:left-auto sm:right-[4%] sm:top-3 sm:w-[min(26vw,205px)] ${speciesOf(enemy).legendary ? '!border-2 !border-[#ffd54d] shadow-[0_0_22px_rgba(255,213,77,.55)]' : ''}`}>
 
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex flex-nowrap items-center gap-x-1.5">
 
-                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(enemy).name}</span>
+                <span className="whitespace-nowrap font-display text-base font-bold leading-none">{speciesOf(enemy).name}</span>
 
                 <TypeChip type={speciesOf(enemy).type} type2={speciesOf(enemy).type2} />
 
                 <span className="text-xs font-black text-white/75">Lv {enemy.level}</span>
+
+                        {enemy.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[enemy.status]} {enemy.status}</span>}
 
               </div>
 
@@ -1492,7 +1494,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
                   ? { left: '18%', top: '58%', animation: `bv-ball-throw ${0.65 / battleSpeed}s cubic-bezier(.3,.7,.4,1) forwards` }
 
-                  : { left: '80%', top: '36%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
+                  : { left: '83%', top: '43%', animation: battle.capture.stage === 'suck' ? `bv-ball-drop ${0.65 / battleSpeed}s ease forwards`
 
                       : battle.capture.stage === 'wiggle' ? `bv-ball-wiggle ${0.65 / battleSpeed}s ease-in-out infinite`
 
@@ -1568,13 +1570,15 @@ export function BattleScene(ctx: Record<string, any>) {
 
             <div className="player-card mmo-panel absolute bottom-36 left-2 z-20 w-[min(56vw,215px)] px-2.5 py-1.5 sm:bottom-4 sm:left-[4%] sm:w-[min(27vw,215px)]" style={activeMon.hp > 0 && activeMon.hp / maxHp(activeMon) < 0.25 ? { borderColor: '#e63b2e', boxShadow: '0 0 18px rgba(230,59,46,.65)' } : undefined}>
 
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex flex-nowrap items-center gap-x-1.5">
 
-                <span className="wrap-anywhere font-display text-lg font-bold leading-none">{speciesOf(activeMon).name}</span>
+                <span className="whitespace-nowrap font-display text-base font-bold leading-none">{speciesOf(activeMon).name}</span>
 
                 <TypeChip type={speciesOf(activeMon).type} type2={speciesOf(activeMon).type2} />
 
                 <span className="text-xs font-black text-white/75">Lv {activeMon.level}</span>
+
+                        {activeMon.status && <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[11px] font-black">{STATUS_ICON[activeMon.status]} {activeMon.status}</span>}
 
               </div>
 
@@ -1718,7 +1722,7 @@ export function BattleScene(ctx: Record<string, any>) {
 
                           <span className="wrap-anywhere block leading-tight">{mv.name}</span>
 
-                          <span className="block text-[11px] font-black text-white/85">{mv.type} · Pow {mv.power}{(() => { const e = effectiveness(mv.type, speciesOf(enemy).type) * (speciesOf(enemy).type2 ? effectiveness(mv.type, speciesOf(enemy).type2!) : 1); return e > 1 ? ' · 🔥 Super effective!' : e < 1 ? ' · weak vs foe' : ''; })()}</span>
+                          <span className="block text-[11px] font-black text-white/85">{mv.type} · {mv.power > 0 ? `Pow ${mv.power}` : mv.heal ? 'Heal' : 'Status'}{moveEffectLabel(mv) ? ` · ${moveEffectLabel(mv)}` : ''}{mv.power > 0 ? (() => { const e = effectiveness(mv.type, speciesOf(enemy).type) * (speciesOf(enemy).type2 ? effectiveness(mv.type, speciesOf(enemy).type2!) : 1); return e > 1 ? ' · 🔥 Super effective!' : e < 1 ? ' · weak vs foe' : ''; })() : ''} · Acc {mv.acc}</span>
 
                         </span>
 
@@ -2643,9 +2647,15 @@ export function Hud(ctx: Record<string, any>) {
 
               const sp = SPECIES[shrine.speciesId];
 
-              const dormant = !!flags[`legend_caught_${sp.id}`];
+              const caught = !!flags[`legend_caught_${sp.id}`];
 
-              const seen = dex.seen.includes(sp.id) || dormant;
+              const sealed = !!shrine.dormant;
+
+              const archonLocked = !!shrine.requiresArchon && !flags.archon_defeated;
+
+              const dormant = caught || sealed || archonLocked;
+
+              const seen = dex.seen.includes(sp.id) || caught;
 
               const allFainted = party.every((m) => m.hp <= 0);
 
@@ -2665,13 +2675,13 @@ export function Hud(ctx: Record<string, any>) {
 
                     role="dialog" aria-label={`Shrine of ${sp.name}`} onClick={(e) => e.stopPropagation()}>
 
-                    <p className="text-[11px] font-black tracking-[0.24em] text-[#ffd54d]">★ LEGENDARY SHRINE ★</p>
+                    <p className="text-[11px] font-black tracking-[0.24em] text-[#ffd54d]">{sealed ? '⛩ SEALED ANCIENT SHRINE ⛩' : archonLocked ? '★ CITADEL SHRINE · SEALED ★' : '★ LEGENDARY SHRINE ★'}</p>
 
                     <div className="relative mx-auto flex h-28 items-center justify-center overflow-hidden sm:h-36">
 
                       {!dormant && <div aria-hidden="true" className="evo-glow-ring absolute h-24 w-24 rounded-full sm:h-32 sm:w-32" />}
 
-                      <MonsterSprite species={sp} silhouette={!seen}
+                      <MonsterSprite species={sp} silhouette={sealed || !seen}
 
                         scale={Math.min(1.35, sp.scale ?? 1)} className="anim-bob relative h-24 w-24 sm:h-32 sm:w-32" />
 
@@ -2679,7 +2689,7 @@ export function Hud(ctx: Record<string, any>) {
 
                     <p className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
 
-                      {dormant ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
+                      {sealed ? 'Sealed Ancient Shrine' : archonLocked ? `${sp.name} · sealed` : caught ? `${sp.name} · caught` : seen ? sp.name : `??? · ${sp.name} sleeps here`}
 
                       {dex.shinyCaught.includes(sp.id) && <> <ShinyBadge /></>}
 
@@ -2691,7 +2701,7 @@ export function Hud(ctx: Record<string, any>) {
 
                       <span className="inline-block rounded-full bg-black/40 px-2 py-0.5 text-[11px] font-black text-[#ffd54d]">
 
-                        Lv {shrine.level} · {zoneAt(shrine.x, shrine.y)}
+                        {sealed ? `Sealed · ${zoneAt(shrine.x, shrine.y)}` : `Lv ${shrine.level} · ${zoneAt(shrine.x, shrine.y)}${archonLocked ? ' · defeat the Archon first' : ''}`}
 
                       </span>
 
@@ -2701,15 +2711,23 @@ export function Hud(ctx: Record<string, any>) {
 
                     <p className="mt-1.5 text-xs font-black leading-snug text-[#7ec8f7] sm:text-[13px]">
 
-                      {dormant
+                      {sealed
 
-                        ? owned
+                        ? 'This shrine is sealed and dormant. No legendary can be challenged here.'
 
-                          ? `This shrine is dormant. Return your Lv ${owned.level}${owned.shiny ? ' ✨shiny' : ''} ${sp.name} to the shrine and it will awaken again — but that ${sp.name}, its build and held item are gone for good.`
+                        : archonLocked
 
-                          : 'This shrine is dormant — its legendary travels with you now. Bring that legendary here if you ever want to return it and awaken the shrine again.'
+                          ? 'Citadarch sleeps behind the seal. Defeat the Archon in the Astral Citadel, then return to challenge it.'
 
-                        : `Signature move: ${MOVES[sp.evoMove!].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
+                          : caught
+
+                            ? owned
+
+                              ? `This shrine is dormant. Return your Lv ${owned.level}${owned.shiny ? ' ✨shiny' : ''} ${sp.name} to the shrine and it will awaken again — but that ${sp.name}, its build and held item are gone for good.`
+
+                              : 'This shrine is dormant — its legendary travels with you now. Bring that legendary here if you ever want to return it and awaken the shrine again.'
+
+                            : `Signature move: ${MOVES[sp.evoMove ?? sp.moves[0]].name}. Very hard to catch — weaken it and use Ultra Balls (×${ultraBalls}). Running rarely works.`}
 
                     </p>
 
@@ -2733,7 +2751,7 @@ export function Hud(ctx: Record<string, any>) {
 
                       )}
 
-                      {dormant && owned && (
+                      {caught && !sealed && owned && (
 
                         <button type="button" className="btn !bg-gradient-to-b !from-[#ff8a5c] !to-[#c93a12] text-white" disabled={returnBlocked}
 
@@ -4221,7 +4239,7 @@ gemBoosts, saveId, posRef, showNotice } = ctx;
 
           <p className="text-xs font-black text-[#7ee2c0]">{stageLabel(s)}{EVOLUTIONS[s.id] ? ` · Evolves at Lv${EVOLUTIONS[s.id].level} into ${SPECIES[EVOLUTIONS[s.id].to].name}` : s.legendary ? ' · Does not evolve' : ' · Final form'}</p>
 
-          <p className="mt-2 text-sm font-bold">{movesOf(m).map((mv: string) => `${MOVES[mv].name} (${MOVES[mv].type} ${MOVES[mv].power})`).join(' · ')}</p>
+          <p className="mt-2 text-sm font-bold">{movesOf(m).map((mv: string) => `${MOVES[mv].name} (${MOVES[mv].type}${MOVES[mv].power > 0 ? ` ${MOVES[mv].power}` : ''}${moveEffectLabel(MOVES[mv]) ? ` · ${moveEffectLabel(MOVES[mv])}` : ''})`).join(' · ')}</p>
 
           <div className="mt-2 rounded-xl bg-black/25 px-3 py-2">
 
@@ -5191,7 +5209,7 @@ ${speciesOf(mine).name} is waiting for them to claim.`);
 
                       <li><span className="mr-1 font-black text-[#e63b2e]">✕</span> Your marked location, with gold trail</li>
 
-                      <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — 8 legendary shrines ({SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 discovered)</li>
+                      <li><span className="mr-1 text-[#ffd54d]">★</span> Gold stars — {SHRINES.filter((s) => !s.dormant).length} active legendary shrine{SHRINES.filter((s) => !s.dormant).length === 1 ? '' : 's'} ({SHRINES.filter((s) => !s.dormant && flags[`shrine_discovered_${s.speciesId}`]).length}/{SHRINES.filter((s) => !s.dormant).length} discovered){SHRINES.some((s) => s.dormant) ? ' · gray stars are sealed ancient shrines' : ''}</li>
 
                     </ul>
 

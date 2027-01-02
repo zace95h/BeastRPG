@@ -28,7 +28,7 @@ if (typeof window !== 'undefined' && !(window as any).__beastErrTrap) {
 /* ---------------- data ---------------- */
 
 
-export type MoveDef = { name: string; type: string; power: number; acc: number; fx?: string };
+export type MoveDef = { name: string; type: string; power: number; acc: number; fx?: string; pp?: number; priority?: number; status?: StatusKind; statusChance?: number; drain?: number; recoil?: number; heal?: number };
 
 export const MOVES: Record<string, MoveDef> = {
 
@@ -42,23 +42,23 @@ export const MOVES: Record<string, MoveDef> = {
 
   hmfly: { name: 'Sky Soar', type: 'Gale', power: 90, acc: 95 },
 
-  quickjab: { name: 'Quick Jab', type: 'Plain', power: 34, acc: 100 },
+  quickjab: { name: 'Quick Jab', type: 'Plain', power: 34, acc: 100, pp: 20, priority: 1 },
 
-  ember: { name: 'Ember Puff', type: 'Ember', power: 46, acc: 95 },
+  ember: { name: 'Ember Puff', type: 'Ember', power: 46, acc: 95, status: 'burn', statusChance: 0.1 },
 
-  flamefang: { name: 'Flame Fang', type: 'Ember', power: 58, acc: 90 },
+  flamefang: { name: 'Flame Fang', type: 'Ember', power: 58, acc: 90, status: 'burn', statusChance: 0.15 },
 
   vine: { name: 'Vine Snap', type: 'Leaf', power: 46, acc: 95 },
 
-  spore: { name: 'Spore Burst', type: 'Leaf', power: 56, acc: 88 },
+  spore: { name: 'Spore Burst', type: 'Leaf', power: 56, acc: 88, status: 'poison', statusChance: 0.2 },
 
   bubble: { name: 'Bubble Jet', type: 'Splash', power: 46, acc: 95 },
 
   tide: { name: 'Tide Slap', type: 'Splash', power: 58, acc: 90 },
 
-  zap: { name: 'Static Zap', type: 'Spark', power: 46, acc: 95 },
+  zap: { name: 'Static Zap', type: 'Spark', power: 46, acc: 95, status: 'paralysis', statusChance: 0.1 },
 
-  voltbite: { name: 'Volt Bite', type: 'Spark', power: 58, acc: 90 },
+  voltbite: { name: 'Volt Bite', type: 'Spark', power: 58, acc: 90, status: 'paralysis', statusChance: 0.15 },
 
   pebble: { name: 'Pebble Toss', type: 'Stone', power: 48, acc: 92 },
 
@@ -68,17 +68,17 @@ export const MOVES: Record<string, MoveDef> = {
 
   cyclone: { name: 'Cyclone Spin', type: 'Gale', power: 58, acc: 88 },
 
-  shade: { name: 'Shade Nip', type: 'Shade', power: 50, acc: 94 },
+  shade: { name: 'Shade Nip', type: 'Shade', power: 50, acc: 94, drain: 0.35 },
 
-  umbral: { name: 'Umbral Claw', type: 'Shade', power: 60, acc: 88 },
+  umbral: { name: 'Umbral Claw', type: 'Shade', power: 60, acc: 88, recoil: 0.15 },
 
-  frost: { name: 'Frost Breath', type: 'Frost', power: 48, acc: 94 },
+  frost: { name: 'Frost Breath', type: 'Frost', power: 48, acc: 94, status: 'freeze', statusChance: 0.08 },
 
-  icicle: { name: 'Icicle Jab', type: 'Frost', power: 60, acc: 88 },
+  icicle: { name: 'Icicle Jab', type: 'Frost', power: 60, acc: 88, status: 'freeze', statusChance: 0.1 },
 
   coral: { name: 'Coral Spike', type: 'Splash', power: 54, acc: 92 },
 
-  thorn: { name: 'Thorn Rush', type: 'Leaf', power: 56, acc: 90 },
+  thorn: { name: 'Thorn Rush', type: 'Leaf', power: 56, acc: 90, recoil: 0.2 },
 
   fernlash: { name: 'Fern Lash', type: 'Leaf', power: 54, acc: 92 },
 
@@ -94,9 +94,9 @@ export const MOVES: Record<string, MoveDef> = {
 
   glintshard: { name: 'Glint Shard', type: 'Frost', power: 58, acc: 90 },
 
-  petaldance: { name: 'Petal Dance', type: 'Gale', power: 56, acc: 92 },
+  petaldance: { name: 'Petal Dance', type: 'Gale', power: 56, acc: 92, status: 'sleep', statusChance: 0.12 },
 
-  moonbeam: { name: 'Moonbeam', type: 'Shade', power: 58, acc: 92 },
+  moonbeam: { name: 'Moonbeam', type: 'Shade', power: 58, acc: 92, drain: 0.4 },
 
   solflare: { name: 'Sol Flare', type: 'Ember', power: 60, acc: 90 },
 
@@ -150,21 +150,51 @@ export const MOVES: Record<string, MoveDef> = {
 
   leviathansurge: { name: 'Leviathan Surge', type: 'Splash', power: 92, acc: 88 },
 
-  celestialjudgment: { name: 'Celestial Judgment', type: 'Celestial', power: 104, acc: 90, fx: 'Golden rings of light crash down from the heavens!' },
+  celestialjudgment: { name: 'Celestial Judgment', type: 'Celestial', power: 104, acc: 90, pp: 5, fx: 'Golden rings of light crash down from the heavens!' },
 
-  voidcollapse: { name: 'Void Collapse', type: 'Void', power: 104, acc: 90, fx: 'A galaxy-black rift tears open and implodes!' },
+  voidcollapse: { name: 'Void Collapse', type: 'Void', power: 104, acc: 90, pp: 5, recoil: 0.2, fx: 'A galaxy-black rift tears open and implodes!' },
 
-  tectonicwrath: { name: 'Tectonic Wrath', type: 'Earth', power: 106, acc: 88, fx: 'The whole hillside rises up and slams down!' },
+  tectonicwrath: { name: 'Tectonic Wrath', type: 'Earth', power: 106, acc: 88, pp: 5, recoil: 0.15, fx: 'The whole hillside rises up and slams down!' },
 
-  auroraveil: { name: 'Aurora Veil', type: 'Aurora', power: 100, acc: 92, fx: 'Ribbons of aurora light freeze the air solid!' },
+  auroraveil: { name: 'Aurora Veil', type: 'Aurora', power: 100, acc: 92, pp: 5, status: 'freeze', statusChance: 0.2, fx: 'Ribbons of aurora light freeze the air solid!' },
 
-  tempestfang: { name: 'Tempest Fang', type: 'Spark', power: 102, acc: 90, fx: 'A thunderhead bites down with fangs of lightning!' },
+  tempestfang: { name: 'Tempest Fang', type: 'Spark', power: 102, acc: 90, pp: 5, status: 'paralysis', statusChance: 0.25, fx: 'A thunderhead bites down with fangs of lightning!' },
 
-  bloomrequiem: { name: 'Bloom Requiem', type: 'Life', power: 100, acc: 92, fx: 'A storm of blossoms blooms and withers in one breath!' },
+  bloomrequiem: { name: 'Bloom Requiem', type: 'Life', power: 100, acc: 92, pp: 5, drain: 0.5, fx: 'A storm of blossoms blooms and withers in one breath!' },
 
-  magmaeruption: { name: 'Magma Eruption', type: 'Ember', power: 106, acc: 88, fx: 'The ground splits and a volcano erupts beneath the foe!' },
+  magmaeruption: { name: 'Magma Eruption', type: 'Ember', power: 106, acc: 88, pp: 5, status: 'burn', statusChance: 0.25, fx: 'The ground splits and a volcano erupts beneath the foe!' },
 
-  chronostrike: { name: 'Chrono Strike', type: 'Time', power: 102, acc: 90, fx: 'Clock hands spin backwards — the blow lands before it is thrown!' },
+  chronostrike: { name: 'Chrono Strike', type: 'Time', power: 102, acc: 90, pp: 5, priority: 1, fx: 'Clock hands spin backwards — the blow lands before it is thrown!' },
+
+  /* ---- status / utility moves (power 0 = no direct damage) ---- */
+
+  emberbrand: { name: 'Ember Brand', type: 'Ember', power: 0, acc: 85, pp: 10, status: 'burn', statusChance: 1 },
+
+  sporecloud: { name: 'Spore Cloud', type: 'Leaf', power: 0, acc: 80, pp: 10, status: 'sleep', statusChance: 1 },
+
+  venomspray: { name: 'Venom Spray', type: 'Leaf', power: 0, acc: 90, pp: 10, status: 'poison', statusChance: 1 },
+
+  staticweb: { name: 'Static Web', type: 'Spark', power: 0, acc: 90, pp: 10, status: 'paralysis', statusChance: 1 },
+
+  frostseal: { name: 'Frost Seal', type: 'Frost', power: 0, acc: 80, pp: 10, status: 'freeze', statusChance: 1 },
+
+  moonlullaby: { name: 'Moon Lullaby', type: 'Shade', power: 0, acc: 80, pp: 10, status: 'sleep', statusChance: 1 },
+
+  lifedrain: { name: 'Life Drain', type: 'Leaf', power: 52, acc: 95, pp: 10, drain: 0.6 },
+
+  bloodfang: { name: 'Blood Fang', type: 'Shade', power: 58, acc: 92, pp: 10, drain: 0.5 },
+
+  recklesscharge: { name: 'Reckless Charge', type: 'Plain', power: 78, acc: 90, pp: 10, recoil: 0.25 },
+
+  galefeint: { name: 'Gale Feint', type: 'Gale', power: 42, acc: 100, pp: 15, priority: 1 },
+
+  shadowstep: { name: 'Shadow Step', type: 'Shade', power: 44, acc: 100, pp: 15, priority: 1 },
+
+  restorativebloom: { name: 'Restorative Bloom', type: 'Leaf', power: 0, acc: 100, pp: 5, heal: 0.5 },
+
+  moonlitrest: { name: 'Moonlit Rest', type: 'Shade', power: 0, acc: 100, pp: 5, heal: 0.5 },
+
+  tideblessing: { name: 'Tide Blessing', type: 'Splash', power: 0, acc: 100, pp: 5, heal: 0.5 },
 
   /* ---- final-form signature moves ---- */
 
@@ -968,16 +998,16 @@ export const SPECIES: Record<string, Species> = {
   galaxopod: { id: 'galaxopod', name: 'Galaxopod', type: 'Celestial', type2: 'Shade', desc: 'A nebula snail carrying a whole galaxy; astronomers follow its trail.', hp: 92, atk: 102, def: 90, spd: 94, moves: ['celestialjudgment', 'umbral'], body: '#b8a8e8', accent: '#4a3a8a', belly: '#efeaff', feature: 'shell', sheet: 66, col: 1, row: 1, stage: 3, scale: 1.38 },
 
 
-  aurorath: { id: 'aurorath', name: 'Aurorath', type: 'Frost', type2: 'Aurora', desc: 'An aurora whale that swims through Frostveil skies.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['icicle', 'auroraveil'], body: '#b8e8f8', accent: '#3a9a8a', belly: '#ffffff', feature: 'fins', sheet: 67, col: 0, row: 0, stage: 3, scale: 1.5, legendary: true },
+  aurorath: { id: 'aurorath', name: 'Aurorath', type: 'Frost', type2: 'Aurora', desc: 'An aurora whale that swims through Frostveil skies.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['icicle', 'auroraveil'], body: '#b8e8f8', accent: '#3a9a8a', belly: '#ffffff', feature: 'fins', sheet: 67, col: 0, row: 0, stage: 3, scale: 1.5, evoMove: 'auroraveil', legendary: true },
 
 
-  eclipsara: { id: 'eclipsara', name: 'Eclipsara', type: 'Shade', type2: 'Aurora', desc: 'An eclipse moth that blots out the moon.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['umbral', 'auroraveil'], body: '#4a3a6a', accent: '#f7d774', belly: '#cbbde8', feature: 'wings', sheet: 67, col: 1, row: 0, stage: 3, scale: 1.5, legendary: true },
+  eclipsara: { id: 'eclipsara', name: 'Eclipsara', type: 'Shade', type2: 'Aurora', desc: 'An eclipse moth that blots out the moon.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['umbral', 'auroraveil'], body: '#4a3a6a', accent: '#f7d774', belly: '#cbbde8', feature: 'wings', sheet: 67, col: 1, row: 0, stage: 3, scale: 1.5, evoMove: 'auroraveil', legendary: true },
 
 
-  citadarch: { id: 'citadarch', name: 'Citadarch', type: 'Celestial', type2: 'Stone', desc: 'A celestial guardian golem of the Astral Citadel.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['celestialjudgment', 'rockroll'], body: '#e8dcc0', accent: '#8a7a4a', belly: '#fffbe8', feature: 'crown', sheet: 67, col: 0, row: 1, stage: 3, scale: 1.5, legendary: true },
+  citadarch: { id: 'citadarch', name: 'Citadarch', type: 'Celestial', type2: 'Stone', desc: 'A celestial guardian golem of the Astral Citadel.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['celestialjudgment', 'rockroll'], body: '#e8dcc0', accent: '#8a7a4a', belly: '#fffbe8', feature: 'crown', sheet: 67, col: 0, row: 1, stage: 3, scale: 1.5, evoMove: 'celestialjudgment', legendary: true },
 
 
-  astralsteed: { id: 'astralsteed', name: 'Astralsteed', type: 'Celestial', type2: 'Gale', desc: 'A comet horse that gallops between regions.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['celestialjudgment', 'cyclone'], body: '#d8ccf8', accent: '#6a5ac9', belly: '#ffffff', feature: 'mane', sheet: 67, col: 1, row: 1, stage: 3, scale: 1.5, legendary: true },
+  astralsteed: { id: 'astralsteed', name: 'Astralsteed', type: 'Celestial', type2: 'Gale', desc: 'A comet horse that gallops between regions.', hp: 110, atk: 118, def: 104, spd: 100, moves: ['celestialjudgment', 'cyclone'], body: '#d8ccf8', accent: '#6a5ac9', belly: '#ffffff', feature: 'mane', sheet: 67, col: 1, row: 1, stage: 3, scale: 1.5, evoMove: 'celestialjudgment', legendary: true },
 
 
 };
@@ -1562,6 +1592,62 @@ export type StatusKind = 'burn' | 'poison' | 'paralysis' | 'sleep' | 'freeze';
 
 export const STATUS_ICON: Record<StatusKind, string> = { burn: '🔥', poison: '☠️', paralysis: '⚡', sleep: '💤', freeze: '🧊' };
 
+export const STATUS_LABEL: Record<StatusKind, string> = { burn: 'burned', poison: 'poisoned', paralysis: 'paralyzed', sleep: 'put to sleep', freeze: 'frozen' };
+
+export function moveEffectLabel(move: MoveDef): string {
+
+  const parts: string[] = [];
+
+  if (move.priority) parts.push('⚡ First');
+
+  if (move.heal) parts.push(`💚 Heal ${Math.round(move.heal * 100)}%`);
+
+  if (move.status) parts.push(`${STATUS_ICON[move.status]} ${move.status}${move.statusChance && move.statusChance < 1 ? ` ${Math.round(move.statusChance * 100)}%` : ''}`);
+
+  if (move.drain) parts.push(`🩸 Drain ${Math.round(move.drain * 100)}%`);
+
+  if (move.recoil) parts.push(`↩ Recoil ${Math.round(move.recoil * 100)}%`);
+
+  return parts.join(' · ');
+
+}
+
+/* Type immunities keep status moves from being universal: Ember cannot
+   burn, Frost cannot freeze, Spark cannot be paralyzed, Leaf cannot be
+   poisoned or put to sleep by spores. */
+
+export function statusImmune(mon: Monster, status: StatusKind): boolean {
+
+  const s = speciesOf(mon); const types = [s.type, s.type2].filter(Boolean) as string[];
+
+  if (status === 'burn') return types.includes('Ember');
+
+  if (status === 'freeze') return types.includes('Frost');
+
+  if (status === 'paralysis') return types.includes('Spark');
+
+  if (status === 'poison' || status === 'sleep') return types.includes('Leaf');
+
+  return false;
+
+}
+
+export function applyStatus(mon: Monster, status: StatusKind): { mon: Monster; applied: boolean; log?: string } {
+
+  const name = speciesOf(mon).name;
+
+  if (mon.hp <= 0) return { mon, applied: false };
+
+  if (mon.status) return { mon, applied: false, log: `${name} already has a status condition!` };
+
+  if (statusImmune(mon, status)) return { mon, applied: false, log: `${name} is immune to ${status}!` };
+
+  const turns = status === 'sleep' ? 2 + Math.floor(Math.random() * 2) : status === 'freeze' ? 2 : undefined;
+
+  return { mon: { ...mon, status, statusTurns: turns }, applied: true, log: `${STATUS_ICON[status]} ${name} was ${STATUS_LABEL[status]}!` };
+
+}
+
 export const NATURES: { name: string; up?: StatKey; down?: StatKey }[] = [
 
   { name: 'Hardy' }, { name: 'Docile' }, { name: 'Serious' },
@@ -1705,25 +1791,51 @@ export const statsOf = (m: Monster) => {
 
 export const xpNeed = (level: number) => Math.round(30 + level * 12 + level * level * 0.45);
 
+const TYPE_UTILITY: Record<string, string> = {
+
+  Ember: 'emberbrand', Leaf: 'sporecloud', Splash: 'tideblessing', Spark: 'staticweb',
+
+  Stone: 'recklesscharge', Gale: 'galefeint', Shade: 'moonlullaby', Frost: 'frostseal',
+
+  Plain: 'recklesscharge', Celestial: 'moonlitrest', Void: 'bloodfang', Earth: 'recklesscharge',
+
+  Aurora: 'frostseal', Life: 'restorativebloom', Time: 'shadowstep',
+
+};
+
 export function movesOf(m: Monster): string[] {
 
   const s = speciesOf(m);
 
   /* Evolved forms lead with the stronger move learned on evolution,
 
-     which takes the slot of the weakest old move. */
+     which takes the slot of the weakest old move. The fourth slot is a
 
-  const list = s.evoMove
+     type utility move (status / priority / drain / heal), so every beast
 
-    ? [s.evoMove, s.moves[0], TYPE_POWER[s.type], s.moves[1]]
+     has a non-damage option; taught TM/HM moves still take precedence. */
 
-    : [s.moves[0], TYPE_POWER[s.type], s.moves[1], 'quickjab'];
+  const utility = TYPE_UTILITY[s.type] || 'quickjab';
+
+  const coreCandidates = s.evoMove
+
+    ? [s.evoMove, TYPE_POWER[s.type], s.moves[0], s.moves[1]]
+
+    : [s.moves[0], TYPE_POWER[s.type], s.moves[1]];
+
+  const core: string[] = [];
+
+  for (const id of coreCandidates) if (MOVES[id] && id !== utility && !core.includes(id) && core.length < 3) core.push(id);
+
+  if (core.length < 3 && !core.includes('quickjab')) core.push('quickjab');
+
+  const list = [...core.slice(0, 3), utility];
 
   const out: string[] = [];
 
   for (const id of [...(m.tmMoves ?? []), ...list]) if (MOVES[id] && !out.includes(id)) out.push(id);
 
-  if (!out.includes('tackle')) out.push('tackle');
+  if (out.length < 4 && !out.includes('tackle')) out.push('tackle');
 
   return out.slice(0, 4);
 
@@ -1771,7 +1883,7 @@ export function teachMove(mon: Monster, moveId: string): { mon: Monster; forgot?
 
 }
 
-export const ppMax = (moveId: string) => (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId].power >= 44 ? 15 : 25);
+export const ppMax = (moveId: string) => MOVES[moveId]?.pp ?? (MOVES[moveId].power >= 56 ? 10 : MOVES[moveId].power >= 44 ? 15 : 25);
 
 
 /* ---------------- items / shop catalog ---------------- */
@@ -2073,6 +2185,18 @@ export function applyHit(def: Monster, move: MoveDef, dmg: number): { mon: Monst
 
   }
 
+  if (move.power <= 0) {
+
+    if (move.status && Math.random() < (move.statusChance ?? 1)) {
+
+      const st = applyStatus(mon, move.status); mon = st.mon; if (st.log) logs.push(st.log);
+
+    } else if (move.status) logs.push('But it failed!');
+
+    return { mon, logs };
+
+  }
+
   const wasFull = mon.hp >= maxHp(mon);
 
   mon.hp = Math.max(0, mon.hp - dmg);
@@ -2095,13 +2219,11 @@ export function applyHit(def: Monster, move: MoveDef, dmg: number): { mon: Monst
 
     const table: Record<string, [StatusKind, number]> = { Ember: ['burn', 0.1], Leaf: ['poison', 0.1], Spark: ['paralysis', 0.1], Frost: ['freeze', 0.1], Shade: ['sleep', 0.06] };
 
-    const roll = table[move.type];
+    const roll: [StatusKind, number] | undefined = move.status ? [move.status, move.statusChance ?? 1] : table[move.type];
 
-    if (roll && s.type !== move.type && s.type2 !== move.type && Math.random() < roll[1]) {
+    if (roll && (move.status || (s.type !== move.type && s.type2 !== move.type)) && Math.random() < roll[1]) {
 
-      mon.status = roll[0]; mon.statusTurns = roll[0] === 'sleep' || roll[0] === 'freeze' ? 2 + Math.floor(Math.random() * 2) : undefined;
-
-      logs.push(`${STATUS_ICON[roll[0]]} ${s.name} was ${roll[0] === 'burn' ? 'burned' : roll[0] === 'poison' ? 'poisoned' : roll[0] === 'paralysis' ? 'paralyzed' : roll[0] === 'sleep' ? 'put to sleep' : 'frozen'}!`);
+      const st = applyStatus(mon, roll[0]); mon = st.mon; if (st.log) logs.push(st.log);
 
     }
 
@@ -2161,7 +2283,7 @@ export function damageCalc(attacker: Monster, defender: Monster, move: MoveDef, 
 
   const rand = 0.88 + Math.random() * 0.24;
 
-  const dmg = Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.30 + attacker.level * 0.019) * eff * stab * bonus * crit * rand));
+  const dmg = move.power <= 0 ? 0 : Math.max(1, Math.round(move.power * ((a.atk * atkMult) / (d.def * defMult)) * (0.30 + attacker.level * 0.019) * eff * stab * bonus * crit * rand));
 
   return { dmg, eff, crit: crit > 1 };
 

@@ -989,11 +989,11 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
 
     {
 
-      label: 'Legendary shrines discovered',
+      label: SHRINES.some((s) => s.requiresArchon) ? 'Citadarch shrine discovered' : 'Legendary shrines discovered',
 
-      progress: `${SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length}/8 · gold stars on the map`,
+      progress: `${SHRINES.filter((s) => !s.dormant && flags[`shrine_discovered_${s.speciesId}`]).length}/${SHRINES.filter((s) => !s.dormant).length} · gold stars on the map${SHRINES.some((s) => s.dormant) ? ' · gray stars are sealed' : ''}`,
 
-      done: SHRINES.every((s) => flags[`shrine_discovered_${s.speciesId}`]),
+      done: SHRINES.filter((s) => !s.dormant).every((s) => flags[`shrine_discovered_${s.speciesId}`]),
 
     },
 
@@ -1039,9 +1039,9 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
 
       label: 'Astra legendaries',
 
-      progress: `${['aurorath','eclipsara','astralsteed'].filter((id) => dex.caught.includes(id)).length}/3 caught · Frostveil, Umbrafen, Citadel`,
+      progress: `${['aurorath','eclipsara','astralsteed','citadarch'].filter((id) => dex.caught.includes(id)).length}/4 caught · Frostveil, Umbrafen, Citadel · Citadarch shrine after the Archon`,
 
-      done: ['aurorath','eclipsara','astralsteed'].every((id) => dex.caught.includes(id)),
+      done: ['aurorath','eclipsara','astralsteed','citadarch'].every((id) => dex.caught.includes(id)),
 
     },
 
@@ -1049,7 +1049,7 @@ export function buildObjectives(partyLength: number, flags: Record<string, boole
 
       label: 'Catch legendaries',
 
-      progress: `${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/10 caught · shrines Lv45-55, bring Ultra Balls`,
+      progress: `${Object.values(SPECIES).filter((s) => s.legendary && dex.caught.includes(s.id)).length}/${Object.values(SPECIES).filter((s) => s.legendary).length} caught · Vale shrines Lv45-55 · Citadarch Lv58 after the Archon`,
 
       done: Object.values(SPECIES).filter((s) => s.legendary).every((s) => dex.caught.includes(s.id)),
 
@@ -1082,7 +1082,7 @@ export function buildQuestDerived(args: {
 
   const effectiveDaily = dailyQuests.date === todayKey ? dailyQuests : freshDaily(todayKey);
 
-  const shrinesDiscovered = SHRINES.filter((s) => flags[`shrine_discovered_${s.speciesId}`]).length;
+  const shrinesDiscovered = ['sakuriel','aurorune','voltris','solmira','chronowl','terrathos','nyxalor','pyrovex'].filter((id) => flags[`shrine_discovered_${id}`]).length;
 
   const legendariesCaughtDex = dex.caught.filter((id) => SPECIES[resolveSpeciesId(id)]?.legendary).length;
 

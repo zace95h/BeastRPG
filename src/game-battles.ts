@@ -1,4 +1,4 @@
-import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip } from './game-monsters';
+import { EVOLUTIONS, ITEMS, MOVES, SHRINE_LEGENDARIES, SPECIES, awardEvs, awardXp, damageCalc, effectiveness, makeMonster, maxHp, movesOf, ppMax, rollShiny, speciesOf, stageOf, statsOf, applyHit, setBattleWeather, statusBlock, statusChip, statusImmune } from './game-monsters';
 
 import type { ItemDef, Monster } from './game-monsters';
 
@@ -13,7 +13,89 @@ import { GYM_GATES, ZERO_BOOSTS } from './game-systems';
 import type { Battle, BattleBoosts } from './game-systems';
 
 
-export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS) {
+export function chooseEnemyMove(enemy: Monster, target: Monster): string {
+
+  const moves = movesOf(enemy); const ts = speciesOf(target);
+
+  const scored = moves.map((id) => {
+
+    const mv = MOVES[id]; let score: number;
+
+    if (mv.heal) score = enemy.hp < maxHp(enemy) * 0.35 ? 95 : enemy.hp < maxHp(enemy) * 0.6 ? 55 : -50;
+
+    else if (mv.power <= 0 && mv.status) {
+
+      score = target.status || statusImmune(target, mv.status) ? -40
+
+        : mv.status === 'sleep' || mv.status === 'freeze' ? 82
+
+        : mv.status === 'paralysis' ? 72 : 68;
+
+      score *= mv.acc / 100;
+
+    } else {
+
+      score = mv.power * effectiveness(mv.type, ts.type) * (ts.type2 ? effectiveness(mv.type, ts.type2) : 1) * (mv.acc / 100);
+
+      if (mv.priority && target.hp < maxHp(target) * 0.3) score += 18;
+
+      if (mv.drain && enemy.hp < maxHp(enemy) * 0.6) score += 10;
+
+      if (mv.recoil) score -= 6;
+
+      if (mv.status && !target.status && !statusImmune(target, mv.status)) score += 4;
+
+    }
+
+    return { id, score };
+
+  }).sort((a, b) => b.score - a.score);
+
+  if (speciesOf(enemy).legendary && Math.random() < 0.5 && scored.find((x) => x.id === moves[0])!.score > -20) return moves[0];
+
+  if (Math.random() < 0.7) return scored[0].id;
+
+  const usable = scored.filter((x) => x.score > -20);
+
+  return (usable.length ? usable : scored)[Math.floor(Math.random() * (usable.length ? usable.length : scored.length))].id;
+
+}
+
+function applyDrainRecoil(attacker: Monster, dealt: number, move: (typeof MOVES)[string], logs: string[]) {
+
+  if (dealt <= 0 || attacker.hp <= 0) return;
+
+  if (move.drain) {
+
+    const healed = Math.min(maxHp(attacker) - attacker.hp, Math.max(1, Math.floor(dealt * move.drain)));
+
+    if (healed > 0) { attacker.hp += healed; logs.push(`🩸 ${speciesOf(attacker).name} drained ${healed} HP!`); }
+
+  }
+
+  if (move.recoil) {
+
+    const recoil = Math.min(Math.max(0, attacker.hp - 1), Math.max(1, Math.floor(dealt * move.recoil)));
+
+    if (recoil > 0) { attacker.hp -= recoil; logs.push(`↩ ${speciesOf(attacker).name} took ${recoil} recoil damage!`); }
+
+  }
+
+}
+
+function applyHealMove(user: Monster, move: (typeof MOVES)[string], logs: string[]) {
+
+  const amount = Math.floor(maxHp(user) * (move.heal ?? 0));
+
+  const healed = Math.min(maxHp(user) - user.hp, amount);
+
+  if (healed > 0) { user.hp += healed; logs.push(`💚 ${speciesOf(user).name} restored ${healed} HP!`); }
+
+  else logs.push(`${speciesOf(user).name} is already at full HP!`);
+
+}
+
+export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy: Monster, boosts: BattleBoosts = ZERO_BOOSTS, forcedMoveId?: string) {
 
   const party = partyIn.map((m) => ({ ...m }));
 
@@ -35,23 +117,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
   const enemyMoves = movesOf(enemy);
 
-  /* Legendaries lean on signature; others usually pick best move vs
-
-     target types (power x effectiveness x accuracy), else random. */
-
-  const ts0 = speciesOf(party[activeIndex]);
-
-  const scored = enemyMoves.map((id) => { const mv = MOVES[id];
-
-    return { id, score: mv.power * effectiveness(mv.type, ts0.type) * (ts0.type2 ? effectiveness(mv.type, ts0.type2) : 1) * (mv.acc / 100) }; })
-
-    .sort((a, b) => b.score - a.score);
-
-  const moveId = speciesOf(enemy).legendary && Math.random() < 0.5 ? enemyMoves[0]
-
-    : Math.random() < 0.7 ? scored[0].id
-
-    : enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
+  const moveId = forcedMoveId && enemyMoves.includes(forcedMoveId) ? forcedMoveId : chooseEnemyMove(enemy, party[activeIndex]);
 
   const move = MOVES[moveId];
 
@@ -85,15 +151,37 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
   }
 
+  if (move.heal) {
+
+    applyHealMove(enemy, move, logs);
+
+    const chipH = statusChip(target); Object.assign(target, chipH.mon); logs.push(...chipH.logs);
+
+    if (target.heldItem === 'leftovers' && target.hp > 0 && target.hp < maxHp(target)) {
+
+      target.hp = Math.min(maxHp(target), target.hp + Math.max(1, Math.floor(maxHp(target) / 16)));
+
+      logs.push(`🍱 ${speciesOf(target).name} restored HP with its Leftovers!`);
+
+    }
+
+    return { party, activeIndex, logs, lost: false, hit: undefined as undefined | { dmg: number; crit: boolean; eff: number; type: string } };
+
+  }
+
+  const targetHpBefore = target.hp;
+
   const { dmg, eff, crit } = damageCalc(enemy, target, move, 1, 1 + 0.3 * boosts.def);
 
   const hitRes = applyHit(target, move, dmg); Object.assign(target, hitRes.mon); logs.push(...hitRes.logs);
 
-  if (crit) logs.push('A critical hit!');
+  applyDrainRecoil(enemy, Math.max(0, targetHpBefore - target.hp), move, logs);
 
-  if (eff > 1) logs.push("It's super effective!");
+  if (move.power > 0 && crit) logs.push('A critical hit!');
 
-  if (eff < 1) logs.push("It's not very effective...");
+  if (move.power > 0 && eff > 1) logs.push("It's super effective!");
+
+  if (move.power > 0 && eff < 1) logs.push("It's not very effective...");
 
   if (target.hp <= 0) {
 
@@ -101,11 +189,11 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
     const next = party.findIndex((m) => m.hp > 0);
 
-    if (next === -1) return { party, activeIndex, logs, lost: true, hit: { dmg, crit, eff, type: move.type } };
+    if (next === -1) return { party, activeIndex, logs, lost: true, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
 
     logs.push(`Go, ${speciesOf(party[next]).name}!`);
 
-    return { party, activeIndex: next, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+    return { party, activeIndex: next, logs, lost: false, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
 
   }
 
@@ -119,7 +207,7 @@ export function resolveEnemyTurn(partyIn: Monster[], activeIndex: number, enemy:
 
   }
 
-  return { party, activeIndex, logs, lost: false, hit: { dmg, crit, eff, type: move.type } };
+  return { party, activeIndex, logs, lost: false, hit: move.power > 0 ? { dmg, crit, eff, type: move.type } : undefined };
 
 }
 
@@ -212,6 +300,12 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
   function startShrineBattle(shrine: Shrine) {
 
+    if (shrine.dormant) { setShrinePopup(null); showNotice('⛩️ This ancient shrine is sealed. Nothing answers from within.'); return; }
+
+    if (shrine.requiresArchon && !flags.archon_defeated) { setShrinePopup(null); showNotice('⛩️ Citadarch will wake only for a trainer who has defeated the Archon.'); return; }
+
+    if (flags[`legend_caught_${shrine.speciesId}`]) { setShrinePopup(null); showNotice('⛩️ This shrine is dormant — its legendary travels with you.'); return; }
+
     setShrinePopup(null);
 
     announceLegend('encounter', shrine.speciesId);
@@ -250,7 +344,7 @@ export function useBattleStarters(ctx: Record<string, any>) {
 
        (skipped once it has been caught — one per save). */
 
-    const roaming = SHRINES.filter((s) => zoneAt(s.x, s.y) === zone && !flags[`legend_caught_${s.speciesId}`]);
+    const roaming = SHRINES.filter((s) => !s.dormant && !s.requiresArchon && zoneAt(s.x, s.y) === zone && !flags[`legend_caught_${s.speciesId}`]);
 
     if (roaming.length && Math.random() < 0.005) {
 
@@ -854,11 +948,17 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     const enemySpd = statsOf(foe).spd;
 
-    if (enemySpd > playerSpd || (enemySpd === playerSpd && Math.random() < 0.5)) {
+    const enemyMoveId = chooseEnemyMove(foe, newParty[newActive]);
+
+    const playerPriority = move.priority ?? 0;
+
+    const enemyPriority = MOVES[enemyMoveId].priority ?? 0;
+
+    if (enemyPriority > playerPriority || (enemyPriority === playerPriority && (enemySpd > playerSpd || (enemySpd === playerSpd && Math.random() < 0.5)))) {
 
       enemyActed = true;
 
-      const r0 = resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+      const r0 = resolveEnemyTurn(newParty, newActive, foe, battle.boosts, enemyMoveId);
 
       newParty = r0.party; logs.unshift(...r0.logs);
 
@@ -898,7 +998,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
       playFx('enemy', move.type, false, 1, 200, true);
 
-      const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+      const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts, enemyMoveId);
 
       newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
 
@@ -912,19 +1012,33 @@ export function useBattleActions(ctx: Record<string, any>) {
 
     } else {
 
-      const { dmg, eff, crit } = damageCalc(activeMon, foe, move, 1 + 0.3 * battle.boosts.atk);
+      if (move.heal) {
 
-      const hitRes = applyHit(foe, move, dmg); Object.assign(foe, hitRes.mon); logs.push(...hitRes.logs);
+        applyHealMove(newParty[newActive], move, logs);
 
-      showDmgPop('enemy', { dmg, crit, eff });
+        playFx('player', move.type, false, 1);
 
-      playFx('enemy', move.type, crit, eff);
+      } else {
 
-      if (crit) logs.push('A critical hit!');
+        const foeHpBefore = foe.hp;
 
-      if (eff > 1) logs.push("It's super effective!");
+        const { dmg, eff, crit } = damageCalc(newParty[newActive], foe, move, 1 + 0.3 * battle.boosts.atk);
 
-      if (eff < 1) logs.push("It's not very effective...");
+        const hitRes = applyHit(foe, move, dmg); Object.assign(foe, hitRes.mon); logs.push(...hitRes.logs);
+
+        applyDrainRecoil(newParty[newActive], Math.max(0, foeHpBefore - foe.hp), move, logs);
+
+        if (move.power > 0) showDmgPop('enemy', { dmg, crit, eff });
+
+        playFx('enemy', move.type, crit, eff);
+
+        if (move.power > 0 && crit) logs.push('A critical hit!');
+
+        if (move.power > 0 && eff > 1) logs.push("It's super effective!");
+
+        if (move.power > 0 && eff < 1) logs.push("It's not very effective...");
+
+      }
 
       if (foe.hp <= 0) {
 
@@ -1004,7 +1118,7 @@ export function useBattleActions(ctx: Record<string, any>) {
 
         const chip = statusChip(foe); Object.assign(foe, chip.mon); logs.push(...chip.logs);
 
-        const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts);
+        const r = enemyActed ? { party: newParty, activeIndex: newActive, logs: [] as string[], lost: false, hit: undefined } : resolveEnemyTurn(newParty, newActive, foe, battle.boosts, enemyMoveId);
 
         newParty = r.party; newActive = r.activeIndex; logs.push(...r.logs);
 

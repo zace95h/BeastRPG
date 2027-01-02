@@ -1407,7 +1407,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
         crystal.scale.y = 1.9; crystal.position.y = 1.85; crystal.castShadow = true; g.add(crystal);
 
-        shrineCrystals.push({ crystal, crystalMat, ringMat, color: shrine.color, speciesId: shrine.speciesId, phase: shrine.x * 0.7 });
+        shrineCrystals.push({ crystal, crystalMat, ringMat, color: shrine.color, speciesId: shrine.speciesId, phase: shrine.x * 0.7, dormant: !!(shrine as any).dormant, requiresArchon: !!(shrine as any).requiresArchon });
 
         g.position.set(shrine.x, 0, shrine.y);
 
@@ -2632,7 +2632,7 @@ export function use3DRenderer(ctx: Record<string, any>) {
 
         for (const sc of shrineCrystals) {
 
-          const dormant = sc.speciesId === 'portal' || !!stateRef.current.flags[`legend_caught_${sc.speciesId}`];
+          const dormant = sc.speciesId === 'portal' || sc.dormant || (sc.requiresArchon && !stateRef.current.flags.archon_defeated) || !!stateRef.current.flags[`legend_caught_${sc.speciesId}`];
 
           sc.crystal.rotation.y = now / 1400 + sc.phase;
 
@@ -5154,7 +5154,11 @@ export function useCanvasWorld(ctx: Record<string, any>) {
 
           draw: () => {
 
-            const dormant = !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
+            const sealed = !!(shrine as any).dormant;
+
+            const archonLocked = !!(shrine as any).requiresArchon && !stateRef.current.flags.archon_defeated;
+
+            const dormant = sealed || archonLocked || !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
 
             const discovered = !!stateRef.current.flags[`shrine_discovered_${shrine.speciesId}`];
 
@@ -5342,7 +5346,11 @@ export function useCanvasWorld(ctx: Record<string, any>) {
 
               nameplate(shrine.x, shrine.y + 0.45, TILE * 1.85,
 
-                dormant ? `${(SPECIES[shrine.speciesId]?.name || 'Ancient')} Shrine · dormant`
+                sealed ? 'Sealed Ancient Shrine'
+
+                  : archonLocked ? 'Citadarch Shrine · sealed'
+
+                  : dormant ? `${(SPECIES[shrine.speciesId]?.name || 'Ancient')} Shrine · dormant`
 
                   : discovered ? `Shrine of ${(SPECIES[shrine.speciesId]?.name || 'Ancient')}` : 'Ancient Shrine',
 
@@ -5784,7 +5792,7 @@ export function useCanvasWorld(ctx: Record<string, any>) {
 
     for (const shrine of [...SHRINES, { speciesId: 'portal', ...PORTAL_SHRINE }]) {
 
-      const dormant = shrine.speciesId === 'portal' || !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
+      const dormant = shrine.speciesId === 'portal' || !!(shrine as any).dormant || (!!(shrine as any).requiresArchon && !stateRef.current.flags.archon_defeated) || !!stateRef.current.flags[`legend_caught_${shrine.speciesId}`];
 
       const cxp = shrine.x * cw; const cyp = shrine.y * ch;
 

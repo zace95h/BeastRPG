@@ -364,7 +364,7 @@ export let FOUNTAIN = { x: 21, y: 101 };
    between the starter town and the last town ---- */
 
 
-export type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string };
+export type Shrine = { speciesId: string; x: number; y: number; level: number; color: string; hint: string; lore: string; dormant?: boolean; requiresArchon?: boolean };
 
 
 export let SHRINES: Shrine[] = [
@@ -2036,7 +2036,7 @@ export const tileAt = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W ||
 
 export function nearestSpawnPoint(speciesId: string, from: { x: number; y: number }): { x: number; y: number; zone: string } | null {
 
-  const shrine = SHRINES.find((s) => s.speciesId === speciesId);
+  const shrine = SHRINES.find((s) => s.speciesId === speciesId && !s.dormant);
 
   if (shrine) return { x: shrine.x, y: shrine.y, zone: zoneAt(shrine.x, shrine.y) };
 
@@ -2401,6 +2401,23 @@ NPCS.forEach((n) => {
 
   if (n.id === 'bibi') { n.x = 88; n.y = 68; }
 
+  /* Placement validation: these landed inside buildings / on solid tiles
+     after the town-cluster shifts, so pin them to nearby plaza/road tiles. */
+
+  if (n.id === 'fisher') { n.x = 118.5; n.y = 43.5; }
+
+  if (n.id === 'miner') { n.x = 185.5; n.y = 98.5; }
+
+  if (n.id === 'vega') { n.x = 193.5; n.y = 34.5; }
+
+  if (n.id === 'brannock') { n.x = 197.5; n.y = 98.5; }
+
+  if (n.id === 'dario') { n.x = 46.5; n.y = 65.5; }
+
+  if (n.id === 'falk') { n.x = 187.5; n.y = 12.5; }
+
+  if (n.id === 'marco') { n.x = 160.5; n.y = 100.5; }
+
 });
 
 WILD_ROAMERS.forEach((r) => { const q = oldPosShift(r.x, r.y); r.x = q.x; r.y = q.y; });
@@ -2411,15 +2428,36 @@ WILD_ROAMERS.forEach((r) => {
 
   if (r.speciesId === 'pebblepaw') { r.x = 48; r.y = 108; }
 
-  if (r.speciesId === 'noctivane') { r.x = 48; r.y = 20; }
+  if (r.speciesId === 'noctivane') { r.x = 48.5; r.y = 24.5; }
 
   if (r.speciesId === 'cindervix') { r.x = 56; r.y = 88; }
 
-  if (r.speciesId === 'shellume') { r.x = 84; r.y = 64; }
+  if (r.speciesId === 'shellume') { r.x = 84.5; r.y = 66.5; }
 
-  if (r.speciesId === 'lagoonaga') { r.x = 90; r.y = 62; }
+  if (r.speciesId === 'lagoonaga') { r.x = 90.5; r.y = 66.5; }
 
   if (r.speciesId === 'alloyhorn') { r.x = 164; r.y = 84; r.level = 44; }
+
+  /* Placement validation: keep every roamer on reachable grass outside
+     town cores, with its whole wander footprint clear of solids/water. */
+
+  if (r.speciesId === 'petalume') { r.x = 43.5; r.y = 88.5; }
+
+  if (r.speciesId === 'lagoonix') { r.x = 80.5; r.y = 66.5; }
+
+  if (r.speciesId === 'chillipen') { r.x = 120.5; r.y = 51.5; }
+
+  if (r.speciesId === 'verdanodon') { r.x = 40.5; r.y = 64.5; }
+
+  if (r.speciesId === 'magmaclaw') { r.x = 127.5; r.y = 118.5; }
+
+  if (r.speciesId === 'erupticlaw') { r.x = 151.5; r.y = 117.5; }
+
+  if (r.speciesId === 'solcub') { r.x = 180.5; r.y = 113.5; }
+
+  if (r.speciesId === 'solmane') { r.x = 171.5; r.y = 87.5; }
+
+  if (r.speciesId === 'infernovix') { r.x = 187.5; r.y = 76.5; }
 
 });
 
@@ -2853,13 +2891,13 @@ const ASTRA_REGION: RegionData = {
 
   shrines: [
 
-    { speciesId: 'aurorath', x: 56, y: 24, level: 78, color: '#7ec8f7', hint: 'Frostveil', lore: 'An aurora whale circles the Frostveil sky, singing in colours.' },
+    { speciesId: 'aurorath', x: 56, y: 24, level: 50, color: '#7ec8f7', hint: 'Frostveil', lore: 'A sealed ancient shrine. The aurora bends around it, but nothing answers from within.', dormant: true },
 
-    { speciesId: 'eclipsara', x: 136, y: 24, level: 80, color: '#5b4a7a', hint: 'Umbrafen', lore: 'The marsh fungi dim when Eclipsara folds its wings over the moon.' },
+    { speciesId: 'eclipsara', x: 136, y: 24, level: 50, color: '#5b4a7a', hint: 'Umbrafen', lore: 'A sealed ancient shrine. The marsh fungi dim around its cold, silent altar.', dormant: true },
 
-    { speciesId: 'astralsteed', x: 160, y: 56, level: 76, color: '#3d6ac9', hint: 'Galewatch', lore: 'Hoofbeats on the wind cliffs, always one gust ahead of the storm.' },
+    { speciesId: 'astralsteed', x: 160, y: 56, level: 55, color: '#3d6ac9', hint: 'Galewatch', lore: 'A sealed ancient shrine. Wind circles the altar, but no hoofbeats answer.', dormant: true },
 
-    { speciesId: 'citadarch', x: 96, y: 16, level: 85, color: '#b8860b', hint: 'Astral Citadel', lore: 'The Citadel guardian has not moved in a thousand years. It is awake.' },
+    { speciesId: 'citadarch', x: 96, y: 16, level: 58, color: '#b8860b', hint: 'Astral Citadel', lore: 'The Citadel guardian has not moved in a thousand years. It will wake only for a trainer who has defeated the Archon.', requiresArchon: true },
 
   ], portal: { x: 96, y: 108, color: '#c9b8ff' },
 
@@ -2875,7 +2913,7 @@ const ASTRA_REGION: RegionData = {
 
   roamers: [
 
-    { speciesId: 'celestiknight', x: 96, y: 36, r: 6, phase: 0, level: 80, tier: 'final' },
+    { speciesId: 'celestiknight', x: 105.5, y: 33.5, r: 2.2, phase: 0, level: 52, tier: 'final' },
 
   ],
 
@@ -2920,13 +2958,15 @@ export function speciesSpawnRegions(speciesId: string): RegionId[] {
      Solarix at Cinder Hills and Emberfall Basin. Both Vale only. */
   if (speciesId === 'solarix' || speciesId === 'pelagorath') return ['vale'];
 
+  if (ASTRA_LEGENDARIES.some((l) => l.id === speciesId)) return ['astra'];
+
   const out: RegionId[] = [];
 
   for (const id of ['vale', 'astra'] as RegionId[]) {
 
     const r = REGIONS[id];
 
-    const hit = r.shrines.some((sh) => sh.speciesId === speciesId)
+    const hit = r.shrines.some((sh) => sh.speciesId === speciesId && !sh.dormant)
 
       || r.roamers.some((ro) => ro.speciesId === speciesId)
 

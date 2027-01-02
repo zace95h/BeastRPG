@@ -435,7 +435,13 @@ export function useOverworld(ctx: Record<string, any>) {
 
     for (const shrine of SHRINES) {
 
-      const dormant = !!flags[`legend_caught_${shrine.speciesId}`];
+      const caught = !!flags[`legend_caught_${shrine.speciesId}`];
+
+      const sealed = !!shrine.dormant;
+
+      const archonLocked = !!shrine.requiresArchon && !flags.archon_defeated;
+
+      const dormant = caught || sealed || archonLocked;
 
       const discovered = !!flags[`shrine_discovered_${shrine.speciesId}`];
 
@@ -443,7 +449,11 @@ export function useOverworld(ctx: Record<string, any>) {
 
         key: `shrine:${shrine.speciesId}`,
 
-        label: dormant ? `Dormant shrine of ${SPECIES[shrine.speciesId].name}`
+        label: sealed ? 'Examine sealed ancient shrine'
+
+          : archonLocked ? 'Examine the sealed Citadarch shrine'
+
+          : caught ? `Dormant shrine of ${SPECIES[shrine.speciesId].name}`
 
           : discovered ? `Shrine of ${SPECIES[shrine.speciesId].name}` : 'Examine ancient shrine',
 
